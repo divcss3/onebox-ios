@@ -1,0 +1,4 @@
+// 复制成 frontend/iOS/Local.xcconfig（已被 git 忽略）并填上自己的值，才能把 App 装到真机上；只在模拟器上跑不需要它。
+// 这里只放占位，真实的团队 ID 与 Bundle ID 不要提交。
+DEVELOPMENT_TEAM = CHANGE_ME
+PRODUCT_BUNDLE_IDENTIFIER = CHANGE_ME

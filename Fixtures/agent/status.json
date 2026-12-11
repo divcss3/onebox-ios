@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "connected": true,
+    "installed": true,
+    "agent": "codex-fixture 1.0.0",
+    "workdir": "/srv/example-workdir",
+    "notes": [],
+    "providers": [
+      { "id": "deepseek", "name": "DeepSeek", "ready": true, "model": "", "problem": "" },
+      { "id": "openrouter", "name": "OpenRouter", "ready": true, "model": "fixture/model-a:free", "problem": "" }
+    ]
+  }
+}

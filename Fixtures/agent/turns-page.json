@@ -1,0 +1,33 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "turns": [
+      {
+        "id": "fixture-turn-0",
+        "status": "completed",
+        "durationMs": 5000,
+        "error": null,
+        "items": [
+          {
+            "type": "userMessage",
+            "id": "fixture-item-0",
+            "content": [{ "type": "text", "text": "你好" }]
+          },
+          {
+            "type": "agentMessage",
+            "id": "fixture-item-0b",
+            "text": "你好，需要我在这台服务器上查看什么？"
+          }
+        ]
+      }
+    ],
+    "next_cursor": "",
+    "usage": {
+      "thread": { "input": 18234, "cached": 12000, "output": 1520, "cost": 0.0123 },
+      "turns": {
+        "fixture-turn-0": { "input": 600, "cached": 0, "output": 40, "cost": 0.0004 }
+      }
+    }
+  }
+}

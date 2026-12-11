@@ -1,0 +1,1 @@
+{"code":0,"message":"ok","data":{"installed":false,"service":{"reachable":false,"version":"","state":"unknown","uptime_sec":null,"shutting_down":false,"error":""},"release":{"latest":"","url":"","checked_at":"","error":"","error_at":"","update_available":null},"pending_apply":false,"schedule":null,"run":null,"accounts":[],"history":[],"errors":[],"degraded":[]}}

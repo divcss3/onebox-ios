@@ -1,0 +1,190 @@
+import Foundation
+import Observation
+import OneBoxCore
+import OneBoxDesign
+
+/// BinanceChartModel 管行情卡里默认折叠的 K 线图：展开时每 5 秒读一次，收起就停；每个周期读过的 K 线留在内存里，
+/// 折叠后再展开、切到别的周期再切回来，都先拿它画，只补最新的几根（合并规则见 `BinanceKlineStore`）。
+/// 行为对齐 Web 的 `KlineChart.vue` 与 `MarketCard.vue`：读失败时图上的东西原样留着，在图下面说明原因并自动重试；
+/// 同一时刻只认最后发出的那次读取。
+@MainActor @Observable
+public final class BinanceChartModel {
+    /// pollInterval 是展开时读 K 线的间隔：OneBox 的 K 线缓存两秒一刷，轮询比它慢一点，
+    /// 最新一根的收盘价跟得上，又不会让每个人的页面都在满速打它。
+    public static let pollInterval: Duration = .seconds(5)
+
+    /// isOpen 是图展开着没有。
+    public private(set) var isOpen = false
+    /// interval 是此刻看的周期。
+    public private(set) var interval = BinanceKlineInterval.standard
+    /// candles 是手上这个周期的 K 线，按开盘时间升序；`averages` 是三条均线，与 `BinanceEMALine.allCases` 一一对应、与 `candles` 等长。
+    public private(set) var candles: [BinanceCandle] = []
+    public private(set) var averages: [[Double?]] = BinanceEMALine.allCases.map { _ in [] }
+    /// isLoaded 为真时这个周期读到过回答（哪怕是空的）：内存里有，或者刚读成功。
+    public private(set) var isLoaded = false
+    /// failure 是最近一次读取失败的原因；空串是没有失败。
+    public private(set) var failure = ""
+    /// offset 是图往回翻了多少根；0 是贴着最新。
+    public private(set) var offset = 0
+    /// selectedOpenTime 是点中的那一根的开盘时间；没点中是 nil，读数回到最新一根。
+    public private(set) var selectedOpenTime: Int64?
+
+    private let api: any BinanceKlineAPI
+    private let clock: any Clock<Duration>
+    private let store = BinanceKlineStore()
+    private let gate = LatestGate()
+    @ObservationIgnored private var polling: PollingLoop?
+
+    public init(api: any BinanceKlineAPI, clock: any Clock<Duration> = ContinuousClock()) {
+        self.api = api
+        self.clock = clock
+    }
+
+    /// 页面被换掉时视图模型随之释放，轮询要跟着停。
+    isolated deinit {
+        polling?.stop()
+    }
+
+    // MARK: 派生
+
+    /// frame 是此刻要画的那一屏。
+    var frame: BinanceKlineFrame {
+        BinanceKlineFrame(candles: candles, averages: averages, offset: offset, interval: interval)
+    }
+
+    /// readout 是图上方的读数；一根 K 线都没有时是 nil。
+    var readout: BinanceKlineReadout? {
+        BinanceKlineReadout(
+            candles: candles, averages: averages, selectedOpenTime: selectedOpenTime, interval: interval)
+    }
+
+    /// note 是图的位置上写的一句话。有图时没有；读到过却是空的，说云服务没有这个周期的数据；还在读才说正在读取；
+    /// 读失败了不写，原因写在图下面（`failureText`）。
+    public var note: String? {
+        if !candles.isEmpty { return nil }
+        if isLoaded { return BinanceMessages.klineEmpty }
+        return failure.isEmpty ? BinanceMessages.klineLoading : nil
+    }
+
+    /// failureText 是图下面的一句说明；没有失败时是 nil。
+    public var failureText: String? {
+        failure.isEmpty ? nil : BinanceMessages.klineFailure(failure)
+    }
+
+    /// canShowLatest 为真时图翻到了更早的地方，可以回到最新。
+    public var canShowLatest: Bool { offset > 0 }
+
+    // MARK: 展开与周期
+
+    /// setOpen 展开或收起图。展开时先用内存里读过的画，并立刻读一次；收起就停止轮询，在路上的读取结果也不再采用。
+    public func setOpen(_ open: Bool) {
+        guard open != isOpen else { return }
+        isOpen = open
+        if open {
+            showKept()
+            startPolling()
+        } else {
+            _ = gate.begin()
+            polling?.stop()
+            polling = nil
+        }
+    }
+
+    /// choose 换周期：先用内存里读过的画，并立刻读一次新周期（不等下一次轮询）。位置与选中都回到初始，那是上一个周期的。
+    public func choose(_ next: BinanceKlineInterval) {
+        guard next != interval else { return }
+        interval = next
+        showKept()
+        if isOpen { startPolling() }
+    }
+
+    /// pause 与 resume 对应应用进入后台与回到前台：后台不轮询，回来立刻补读一次。
+    public func pause() { polling?.pause() }
+    public func resume() { polling?.resume() }
+
+    // MARK: 位置与选中
+
+    /// pan 把图翻到离最新 `target` 根的位置，收进能翻到的范围；位置变了，点中的那一根随之取消（它多半已经不在手指下面）。
+    public func pan(to target: Int) {
+        let next = BinanceKlineWindow(total: candles.count, offset: target).offset
+        guard next != offset else { return }
+        offset = next
+        selectedOpenTime = nil
+    }
+
+    /// showLatest 回到贴着最新一根的位置。
+    public func showLatest() { pan(to: 0) }
+
+    /// select 选中图上第 `slot` 格那一根；nil 是取消选中。空着的格子（贴着最新时右边留的）没有 K 线，点了不算。
+    public func select(slot: Int?) {
+        guard let slot else {
+            selectedOpenTime = nil
+            return
+        }
+        let range = BinanceKlineWindow(total: candles.count, offset: offset).range
+        let index = range.lowerBound + slot
+        guard slot >= 0, range.contains(index) else { return }
+        selectedOpenTime = candles[index].openTime
+    }
+
+    // MARK: 读取
+
+    private func startPolling() {
+        polling?.stop()
+        let loop = PollingLoop(interval: Self.pollInterval, clock: clock) { [weak self] in
+            await self?.load()
+        }
+        polling = loop
+        loop.start()
+    }
+
+    /// showKept 拿内存里读过的这个周期来画；没读过就是空的，等第一次读取回来。
+    private func showKept() {
+        let kept = store.candles(for: interval)
+        candles = kept
+        averages = Self.averages(of: kept)
+        isLoaded = !kept.isEmpty
+        failure = ""
+        offset = 0
+        selectedOpenTime = nil
+    }
+
+    /// load 读一次。收起与换周期都会取消在路上的那次读取，它收场时可能是各种错误，所以这样的结果一律不采用：
+    /// 晚于更新的一次发出的读取（收起时让它作废）、或已经换了周期的，结果直接丢掉（读到的 K 线仍在缓存里，下次展开时有用）；
+    /// 取消本身不是失败。
+    func load() async {
+        let target = interval
+        let ticket = gate.begin()
+        let result: Result<[BinanceCandle], any Error>
+        do {
+            result = .success(try await store.load(target, using: api))
+        } catch is CancellationError {
+            return
+        } catch {
+            result = .failure(error)
+        }
+        guard gate.isCurrent(ticket), target == interval else { return }
+        switch result {
+        case .success(let next):
+            adopt(next)
+        case .failure(let error):
+            failure = describeError(error, fallback: BinanceMessages.klineReadFailed)
+        }
+    }
+
+    /// adopt 把读到的 K 线换进来。往回翻着看的时候，右边缘的那根要仍在右边缘：新来的 K 线不能把读到一半的图推走；
+    /// 没有变化（轮询多数时候读到的和手上一样）就不动，免得白白重画与重算均线。
+    private func adopt(_ next: [BinanceCandle]) {
+        isLoaded = true
+        failure = ""
+        guard next != candles else { return }
+        offset = BinanceKlineWindow.anchoredOffset(offset, from: candles, to: next)
+        candles = next
+        averages = Self.averages(of: next)
+    }
+
+    private static func averages(of candles: [BinanceCandle]) -> [[Double?]] {
+        let closes = candles.map(\.close)
+        return BinanceEMALine.allCases.map { BinanceEMA.series(closes, period: $0.period) }
+    }
+}

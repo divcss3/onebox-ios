@@ -1,0 +1,227 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "thread": {
+      "id": "fixture-thread-1",
+      "title": "排查磁盘占用",
+      "created_at": "2026-12-08T10:00:00Z",
+      "updated_at": "2026-12-09T03:30:00Z",
+      "provider": "deepseek",
+      "running": false
+    },
+    "turns": [
+      {
+        "id": "fixture-rich-turn-1",
+        "status": "completed",
+        "durationMs": 48000,
+        "error": null,
+        "items": [
+          {
+            "type": "userMessage",
+            "id": "fixture-rich-item-1",
+            "content": [
+              {
+                "type": "text",
+                "text": "把 main.go 里的版本号改成 2，再清理 /tmp/old"
+              }
+            ]
+          },
+          {
+            "type": "reasoning",
+            "id": "fixture-rich-item-2",
+            "summary": [],
+            "content": [
+              "需要先看文件里版本号定义的位置，再改。"
+            ]
+          },
+          {
+            "type": "commandExecution",
+            "id": "fixture-rich-item-3",
+            "command": "/bin/bash -lc 'rm -rf /tmp/old'",
+            "cwd": "/srv/example-workdir",
+            "status": "declined",
+            "aggregatedOutput": ""
+          },
+          {
+            "type": "commandExecution",
+            "id": "fixture-rich-item-4",
+            "command": "/bin/bash -lc \"grep -rn 'version' .\nls -la\"",
+            "cwd": "/srv/example-workdir",
+            "status": "completed",
+            "aggregatedOutput": "./main.go:3:var version = 1\n./README.md:12:version 1 之后的变化见更新记录\n./docs/notes.md:4:版本说明\n./docs/notes.md:9:version 字段的含义\n./docs/notes.md:15:version 与构建号的关系\n./docs/notes.md:21:version 的默认值\n./docs/notes.md:27:升级 version 的步骤\n./docs/notes.md:33:回滚 version 的步骤\n./docs/notes.md:39:version 写进日志的格式\n./docs/notes.md:45:version 与配置文件的兼容\n./docs/notes.md:51:version 的取值范围\n./docs/notes.md:57:version 的历史记录\n./docs/notes.md:63:version 的命名规则\n./docs/notes.md:69:version 与发布分支\n./docs/notes.md:75:version 与标签\n./docs/notes.md:81:version 的自动递增\n./docs/notes.md:87:version 的手动覆盖\n./docs/notes.md:93:version 的检查脚本\ntotal 24\ndrwxr-xr-x 3 onebox onebox 4096 Dec  9 03:30 .\ndrwxr-xr-x 5 onebox onebox 4096 Dec  8 10:00 ..\n-rw-r--r-- 1 onebox onebox  120 Dec  9 03:30 main.go\n",
+            "outputTruncated": true,
+            "exitCode": 0,
+            "durationMs": 2300
+          },
+          {
+            "type": "fileChange",
+            "id": "fixture-rich-item-5",
+            "status": "completed",
+            "changes": [
+              {
+                "path": "/srv/example-workdir/main.go",
+                "kind": {
+                  "type": "update",
+                  "move_path": null
+                },
+                "diff": "--- a/main.go\n+++ b/main.go\n@@ -1,5 +1,5 @@\n package main\n \n-var version = 1\n+var version = 2\n \n func main() {}\n"
+              },
+              {
+                "path": "/srv/example-workdir/VERSION",
+                "kind": {
+                  "type": "add"
+                },
+                "diff": "2\n"
+              }
+            ]
+          },
+          {
+            "type": "mcpToolCall",
+            "id": "fixture-rich-item-6",
+            "server": "fixture",
+            "tool": "notify",
+            "status": "failed",
+            "error": {
+              "message": "工具超时，没有收到回应"
+            }
+          },
+          {
+            "type": "agentMessage",
+            "id": "fixture-rich-item-7",
+            "text": "版本号已经改成 2，`/tmp/old` 的清理被拒绝了，需要你确认后再做。"
+          }
+        ]
+      },
+      {
+        "id": "fixture-rich-turn-2",
+        "status": "interrupted",
+        "durationMs": 6000,
+        "error": null,
+        "items": [
+          {
+            "type": "userMessage",
+            "id": "fixture-rich-item-8",
+            "content": [
+              {
+                "type": "text",
+                "text": "再跑一遍所有测试"
+              }
+            ]
+          },
+          {
+            "type": "commandExecution",
+            "id": "fixture-rich-item-9",
+            "command": "/bin/bash -lc 'go test ./...'",
+            "cwd": "/srv/example-workdir",
+            "status": "inProgress",
+            "aggregatedOutput": "ok  \texample/app\t0.4s\n"
+          }
+        ]
+      },
+      {
+        "id": "fixture-rich-turn-3",
+        "status": "failed",
+        "durationMs": 1200,
+        "error": {
+          "message": "模型服务返回了错误：额度已用完"
+        },
+        "items": [
+          {
+            "type": "userMessage",
+            "id": "fixture-rich-item-10",
+            "content": [
+              {
+                "type": "text",
+                "text": "继续"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "next_cursor": "",
+    "running": true,
+    "live": {
+      "turn_id": "fixture-rich-turn-4",
+      "partial": false,
+      "events": [
+        {
+          "seq": 1,
+          "method": "turn/started",
+          "params": {
+            "threadId": "fixture-thread-1",
+            "turn": {
+              "id": "fixture-rich-turn-4",
+              "status": "inProgress"
+            }
+          }
+        },
+        {
+          "seq": 2,
+          "method": "item/started",
+          "params": {
+            "threadId": "fixture-thread-1",
+            "turnId": "fixture-rich-turn-4",
+            "item": {
+              "type": "userMessage",
+              "id": "fixture-rich-item-11",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "现在几点了？"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "seq": 3,
+          "method": "item/agentMessage/delta",
+          "params": {
+            "threadId": "fixture-thread-1",
+            "turnId": "fixture-rich-turn-4",
+            "itemId": "fixture-rich-item-12",
+            "delta": "我来看一下系统时间。"
+          }
+        }
+      ]
+    },
+    "usage": {
+      "thread": {
+        "input": 31000,
+        "cached": 20000,
+        "output": 2400,
+        "cost": 0.0211
+      },
+      "turns": {
+        "fixture-rich-turn-1": {
+          "input": 20000,
+          "cached": 15000,
+          "output": 1800,
+          "cost": 0.0151
+        },
+        "fixture-rich-turn-2": {
+          "input": 8000,
+          "cached": 5000,
+          "output": 500,
+          "cost": 0.0042
+        },
+        "fixture-rich-turn-3": {
+          "input": 3000,
+          "cached": 0,
+          "output": 100,
+          "cost": 0.0018
+        },
+        "fixture-rich-turn-4": {
+          "input": 500,
+          "cached": 0,
+          "output": 20,
+          "cost": 0.0003
+        }
+      }
+    },
+    "epoch": "fixture-epoch-1",
+    "seq": 3
+  }
+}

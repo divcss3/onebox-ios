@@ -1,0 +1,6 @@
+data: {"seq":6,"method":"item/agentMessage/delta","params":{"threadId":"fixture-thread-2","turnId":"fixture-turn-4","itemId":"fixture-item-24","delta":"，再决定备份放在哪一块。"}}
+
+data: {"seq":7,"method":"item/completed","params":{"threadId":"fixture-thread-2","turnId":"fixture-turn-4","item":{"type":"commandExecution","id":"fixture-item-23","command":"/bin/bash -lc 'lsblk -o NAME,SIZE,MOUNTPOINT'","cwd":"/srv/example-workdir","status":"completed","aggregatedOutput":"NAME   SIZE MOUNTPOINT\nsda    100G\nsdb    500G /srv/data\n","exitCode":0,"durationMs":40}}}
+
+data: {"seq":8,"method":"agent/usage","params":{"turnId":"fixture-turn-4","thread":{"input":2400,"cached":0,"output":260,"cost":0},"turn":{"input":300,"cached":0,"output":80,"cost":0}}}
+

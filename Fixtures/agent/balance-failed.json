@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "state": "failed",
+    "available": false,
+    "currency": "",
+    "total": "",
+    "granted": "",
+    "topped_up": "",
+    "message": "读取 DeepSeek 余额失败：连接超时",
+    "checked_at": ""
+  }
+}

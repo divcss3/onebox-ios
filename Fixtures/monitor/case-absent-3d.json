@@ -1,0 +1,1 @@
+{"code":0,"message":"ok","data":{"range":"3d","step":900,"now":1796695200,"sensor":{"state":"absent","message":"没有找到 CP2112：USB 还没插上，或系统没有加载 hid-cp2112 驱动"},"reading":null,"points":[]}}

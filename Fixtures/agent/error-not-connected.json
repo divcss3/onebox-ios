@@ -1,0 +1,5 @@
+{
+  "code": 503,
+  "message": "没连上 Codex 服务。请确认服务器上的 onebox-codex 服务在运行，安装步骤见 docs/agent.md",
+  "data": null
+}

@@ -1,0 +1,62 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "status": "0",
+    "page": 2,
+    "page_size": 10,
+    "has_more": false,
+    "counts": {
+      "pending": 13,
+      "success": 2,
+      "failed": 2
+    },
+    "items": [
+      {
+        "id": "20261200011",
+        "report_num": "FX20261200011",
+        "query_code": "Q000011",
+        "car_num": "粤B11111",
+        "car_type_label": "蓝牌",
+        "report_type_label": "占公交车道",
+        "illegal_time": "2026-12-06 08:21:30",
+        "report_time": "2026-12-06 09:21:12",
+        "location": "示例大道 11 号",
+        "description": "",
+        "remark": "",
+        "status": "0",
+        "failure_reason": ""
+      },
+      {
+        "id": "20261200012",
+        "report_num": "FX20261200012",
+        "query_code": "Q000012",
+        "car_num": "粤B22222",
+        "car_type_label": "蓝牌",
+        "report_type_label": "变道不打灯",
+        "illegal_time": "2026-12-06 08:22:30",
+        "report_time": "2026-12-06 09:22:12",
+        "location": "示例大道 12 号",
+        "description": "",
+        "remark": "",
+        "status": "0",
+        "failure_reason": ""
+      },
+      {
+        "id": "20261200013",
+        "report_num": "FX20261200013",
+        "query_code": "Q000013",
+        "car_num": "粤B33333",
+        "car_type_label": "蓝牌",
+        "report_type_label": "占公交车道",
+        "illegal_time": "2026-12-06 08:23:30",
+        "report_time": "2026-12-06 09:23:12",
+        "location": "示例大道 13 号",
+        "description": "示例补充描述：前方车辆未打转向灯变道。",
+        "remark": "",
+        "status": "0",
+        "failure_reason": ""
+      }
+    ]
+  }
+}

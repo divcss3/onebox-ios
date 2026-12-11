@@ -1,0 +1,14 @@
+build/
+.build/
+.artifacts/
+Local.xcconfig
+OneBox.xcodeproj/
+OneBox/Info.plist
+Packages/*/.build/
+Packages/*/.swiftpm/
+**/xcuserdata/
+*.xcuserstate
+*.xcresult
+*.ipa
+*.xcarchive
+*.dSYM/

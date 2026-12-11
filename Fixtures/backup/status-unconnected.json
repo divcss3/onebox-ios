@@ -1,0 +1,1 @@
+{"code":0,"message":"ok","data":{"setup":{"client":true,"passphrase":"ok","authorized":false,"auth_invalid":false},"ready":false,"running":false,"interval_hours":12,"keep_count":28,"next_run_at":null,"authorization":null,"warnings":[],"history":[]}}

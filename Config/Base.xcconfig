@@ -1,0 +1,8 @@
+// OneBox 的构建默认值。本机的签名与 Bundle ID 放在被 git 忽略的 Local.xcconfig 里覆盖（见 Local.xcconfig.example）。
+// 版本号由 scripts/ios.mjs 在构建时按仓库版本注入；这里的 0.0.0 只是直接用 Xcode 构建时的占位。
+PRODUCT_BUNDLE_IDENTIFIER = dev.onebox.app
+MARKETING_VERSION = 0.0.0
+CURRENT_PROJECT_VERSION = 1
+
+// 必须放在最后，Local.xcconfig 里的赋值才能覆盖上面的默认值；文件不存在时跳过。
+#include? "../Local.xcconfig"

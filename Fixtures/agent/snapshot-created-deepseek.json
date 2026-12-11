@@ -1,0 +1,53 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "thread": {
+      "id": "fixture-thread-new-deepseek",
+      "title": "DeepSeek 的新会话",
+      "created_at": "2026-12-09T04:10:00Z",
+      "updated_at": "2026-12-09T04:10:30Z",
+      "provider": "deepseek",
+      "running": false
+    },
+    "turns": [
+      {
+        "id": "fixture-turn-new-deepseek",
+        "status": "completed",
+        "durationMs": 4000,
+        "error": null,
+        "items": [
+          {
+            "type": "userMessage",
+            "id": "fixture-turn-new-deepseek-u",
+            "content": [
+              {
+                "type": "text",
+                "text": "你好"
+              }
+            ]
+          },
+          {
+            "type": "agentMessage",
+            "id": "fixture-turn-new-deepseek-a",
+            "text": "你好，需要我在这台服务器上查看什么？"
+          }
+        ]
+      }
+    ],
+    "next_cursor": "",
+    "running": false,
+    "live": null,
+    "usage": {
+      "thread": {
+        "input": 0,
+        "cached": 0,
+        "output": 0,
+        "cost": 0
+      },
+      "turns": {}
+    },
+    "epoch": "fixture-epoch-1",
+    "seq": 3
+  }
+}

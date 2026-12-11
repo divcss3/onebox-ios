@@ -1,0 +1,74 @@
+# 快层界面测试：日常改完代码先跑它，十几分钟能覆盖启动、认证、外壳与每个工具的关键流程。
+# 格式是 xcodebuild 的 -only-testing 标识符：OneBoxUITests/<测试类>/<test 方法>；
+# 空行与 # 开头的行会被忽略。全量留给发版前与夜间（node scripts/ios.mjs ui-test --full）。
+# 挑用例的原则：每个工具挑默认场景与一条交互，浅色标准字号即可；深色、无障碍大字号与
+# 边角状态留在全量，不要往这里加，否则快层会慢慢长回几个小时。
+
+OneBoxUITests/SmokeTests/testLaunchShowsTheConnectScreen
+
+# 认证与外壳：敲门、登录、标签栏、「更多」、离开确认
+OneBoxUITests/AuthFlowTests/testColdLaunchShowsTheConnectScreen
+OneBoxUITests/AuthFlowTests/testWrongSecretKeepsTheInputAndSaysSo
+OneBoxUITests/AuthFlowTests/testManualModeShowsTheValuesAndConnects
+OneBoxUITests/AuthFlowTests/testWrongCodeSaysSoAndTheRightOneSignsIn
+OneBoxUITests/AuthFlowTests/testSignedInLaunchCanOpenAToolDirectly
+OneBoxUITests/ShellTests/testTabBarShowsTheThreeToolsAndMore
+OneBoxUITests/ShellTests/testSwitchingTabsKeepsEachTabsNavigation
+OneBoxUITests/ShellTests/testMoreListsTheOtherToolsTheAccountAndTheFooter
+OneBoxUITests/ShellTests/testOpeningAToolFromMorePushesItWithABackButton
+OneBoxUITests/ShellTests/testLeaveGuardAsksBeforeLeavingAToolInMore
+
+# 文件
+OneBoxUITests/FilesTests/testDefaultListLight
+OneBoxUITests/FilesTests/testUploadMenuOffersFilesAndPhotos
+
+# 备份
+OneBoxUITests/BackupTests/testHealthyLight
+OneBoxUITests/BackupTests/testPendingAuthorizationShowsTheDeviceCode
+
+# Clash
+OneBoxUITests/ClashTests/testDefaultLight
+OneBoxUITests/ClashTests/testChoosingANodeShowsAToast
+
+# 系统管理
+OneBoxUITests/SystemTests/testGroupListLight
+OneBoxUITests/SystemTests/testSavingShowsAToast
+OneBoxUITests/SystemMembersTests/testMembersListLight
+
+# 微软积分
+OneBoxUITests/RewardsTests/testDefaultLight
+OneBoxUITests/RewardsEditTests/testAddFormLight
+
+# 服务器监控
+OneBoxUITests/MonitorTests/testDefaultLight
+OneBoxUITests/MonitorTests/testDetailTabs
+
+# 基金
+OneBoxUITests/FundTests/testDefaultLight
+OneBoxUITests/FundTests/testPageActionsLiveInTheNavigationBar
+OneBoxUITests/FundTests/testSortMenuReordersTheCards
+OneBoxUITests/FundManageTests/testOpeningACardShowsTheDetailPage
+OneBoxUITests/FundReturnsTests/testDefaultRangeShowsThirtyDays
+OneBoxUITests/FundEtfTests/testDefaultShowsTheWholeComparison
+
+# 币安
+OneBoxUITests/BinanceTests/testDefaultLight
+OneBoxUITests/BinanceTests/testDetailsOpenToTheFourFigures
+OneBoxUITests/BinanceTradeTests/testTheOpenFormStartsAtOneLotAndFiveDollars
+OneBoxUITests/BinanceKlineTests/testChartStartsCollapsedAndOpensToTheLatestBar
+OneBoxUITests/BinanceHistoryTests/testStatsShowTheFourPeriods
+
+# Agent
+OneBoxUITests/AgentTests/testNewSessionShowsTheIntroAndTheOpenRouterUsage
+OneBoxUITests/AgentTests/testTheThreadListShowsEveryThread
+OneBoxUITests/AgentConversationTests/testOpeningAThreadShowsItsConversationFromTheLatest
+
+# 违章举报
+OneBoxUITests/WeizhangTests/testDefaultLight
+OneBoxUITests/WeizhangTests/testTabsSwitch
+OneBoxUITests/WeizhangRecordsTests/testPendingLight
+OneBoxUITests/WeizhangReportActionsTests/testEveryCardOffersTheRightButtons
+OneBoxUITests/WeizhangDetailTests/testDetailOfAPendingReportLight
+OneBoxUITests/WeizhangFormTests/testPanelLocationAndFormLight
+OneBoxUITests/WeizhangVideoTests/testSampleVideoIsUploadedAndRecognizedLight
+OneBoxUITests/WeizhangMarksTests/testMarksListLight

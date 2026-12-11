@@ -1,0 +1,11 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "state": "ok",
+    "remaining": 37,
+    "limit": 50,
+    "message": "",
+    "checked_at": "2026-12-09T04:00:00Z"
+  }
+}

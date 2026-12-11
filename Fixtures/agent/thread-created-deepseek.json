@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "thread": {
+      "id": "fixture-thread-new-deepseek",
+      "title": "DeepSeek 的新会话",
+      "created_at": "2026-12-09T04:14:00Z",
+      "updated_at": "2026-12-09T04:14:00Z",
+      "provider": "deepseek",
+      "running": false
+    },
+    "turn_id": "fixture-turn-new-deepseek"
+  }
+}

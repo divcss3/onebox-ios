@@ -1,0 +1,1 @@
+{"code": 0, "message": "ok", "data": {"index": 3, "email": "carol@example.test", "has_password": true, "has_totp": false, "recovery_email": "", "geo_locale": "auto", "lang_code": "en", "proxy": null, "save_fingerprint_desktop": true, "save_fingerprint_mobile": true, "next_run_at": ""}}

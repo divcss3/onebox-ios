@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "connected": false,
+    "installed": false,
+    "agent": "",
+    "workdir": "",
+    "notes": [],
+    "providers": [
+      { "id": "deepseek", "name": "DeepSeek", "ready": true, "model": "", "problem": "" },
+      { "id": "openrouter", "name": "OpenRouter", "ready": true, "model": "fixture/model-a:free", "problem": "" }
+    ]
+  }
+}

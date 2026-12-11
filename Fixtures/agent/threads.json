@@ -1,0 +1,41 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "threads": [
+      {
+        "id": "fixture-thread-2",
+        "title": "写一个备份脚本",
+        "created_at": "2026-12-09T03:40:00Z",
+        "updated_at": "2026-12-09T03:58:00Z",
+        "provider": "openrouter",
+        "running": true
+      },
+      {
+        "id": "fixture-thread-1",
+        "title": "排查磁盘占用",
+        "created_at": "2026-12-08T10:00:00Z",
+        "updated_at": "2026-12-09T03:30:00Z",
+        "provider": "deepseek",
+        "running": false
+      },
+      {
+        "id": "fixture-thread-3",
+        "title": "",
+        "created_at": "2026-12-08T18:10:00Z",
+        "updated_at": "2026-12-08T18:20:00Z",
+        "provider": "deepseek",
+        "running": false
+      },
+      {
+        "id": "fixture-thread-4",
+        "title": "把 /var/log 里最近一周的错误日志整理成按服务分类的摘要，并统计每个服务出现错误的次数",
+        "created_at": "2026-12-07T08:30:00Z",
+        "updated_at": "2026-12-07T09:00:00Z",
+        "provider": "openrouter",
+        "running": false
+      }
+    ],
+    "next_cursor": "2026-12-07T09:00:00Z|fixture-thread-4"
+  }
+}

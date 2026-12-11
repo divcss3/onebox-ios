@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "state": "ok",
+    "available": false,
+    "currency": "CNY",
+    "total": "0.00",
+    "granted": "0.00",
+    "topped_up": "0.00",
+    "message": "",
+    "checked_at": "2026-12-09T04:00:00Z"
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "status": "3",
+    "page": 1,
+    "page_size": 10,
+    "has_more": false,
+    "counts": {
+      "pending": 13,
+      "success": 2,
+      "failed": 2
+    },
+    "items": [
+      {
+        "id": "20261200021",
+        "report_num": "FX20261200021",
+        "query_code": "Q000021",
+        "car_num": "粤B11111",
+        "car_type_label": "蓝牌",
+        "report_type_label": "占公交车道",
+        "illegal_time": "2026-12-06 08:31:30",
+        "report_time": "2026-12-06 09:31:12",
+        "location": "示例大道 21 号",
+        "description": "",
+        "remark": "",
+        "status": "3",
+        "failure_reason": "",
+        "local": {
+          "id": 5,
+          "status": "submitted",
+          "car_num": "粤B11111",
+          "car_type": "01",
+          "car_type_label": "蓝牌",
+          "report_type": 8,
+          "report_type_label": "变道不打灯",
+          "illegal_addr": "示例大道 21 号",
+          "locate_addr": "示例大道 21 号附近",
+          "description": "",
+          "illegal_time": "2026-12-06 08:30:30",
+          "lat": 22.5431,
+          "lng": 114.0579,
+          "clip_start": 3.5,
+          "clip_end": 12,
+          "video_name": "fixture-clip-5.mp4",
+          "video_size": 23456789,
+          "submit_at": "2026-12-06T01:00:00Z",
+          "attempts": 1,
+          "last_error": "",
+          "submitted_at": "2026-12-06T01:30:00Z",
+          "expires_at": "2026-12-16T01:30:00Z",
+          "created_at": "2026-12-06T00:30:00Z",
+          "shots": [
+            {
+              "seq": 1,
+              "video_time": 4.2,
+              "width": 1920,
+              "height": 1080,
+              "size": 345678
+            },
+            {
+              "seq": 2,
+              "video_time": 5.2,
+              "width": 1920,
+              "height": 1080,
+              "size": 345679
+            },
+            {
+              "seq": 3,
+              "video_time": 6.2,
+              "width": 1920,
+              "height": 1080,
+              "size": 345680
+            }
+          ]
+        }
+      },
+      {
+        "id": "20261200022",
+        "report_num": "FX20261200022",
+        "query_code": "Q000022",
+        "car_num": "粤B22222",
+        "car_type_label": "蓝牌",
+        "report_type_label": "变道不打灯",
+        "illegal_time": "2026-12-06 08:32:30",
+        "report_time": "2026-12-06 09:32:12",
+        "location": "示例大道 22 号",
+        "description": "示例补充描述：前方车辆未打转向灯变道。",
+        "remark": "",
+        "status": "3",
+        "failure_reason": ""
+      }
+    ]
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "thread": {
+      "id": "fixture-thread-1",
+      "title": "排查磁盘占用",
+      "created_at": "2026-12-08T10:00:00Z",
+      "updated_at": "2026-12-09T03:30:00Z",
+      "provider": "deepseek",
+      "running": false
+    },
+    "turns": [
+      {
+        "id": "fixture-turn-1",
+        "status": "completed",
+        "durationMs": 21500,
+        "error": null,
+        "items": [
+          {
+            "type": "userMessage",
+            "id": "fixture-item-1",
+            "content": [{ "type": "text", "text": "看一下磁盘占用最高的目录" }]
+          },
+          {
+            "type": "reasoning",
+            "id": "fixture-item-2",
+            "summary": ["先看整体使用率，再找最大的目录。"],
+            "content": []
+          },
+          {
+            "type": "commandExecution",
+            "id": "fixture-item-3",
+            "command": "/bin/bash -lc 'df -h /'",
+            "cwd": "/srv/example-workdir",
+            "status": "completed",
+            "aggregatedOutput": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1       100G   62G   38G  62% /\n",
+            "exitCode": 0,
+            "durationMs": 120
+          },
+          {
+            "type": "commandExecution",
+            "id": "fixture-item-4",
+            "command": "/bin/bash -lc \"du -xh /var --max-depth=1 | sort -h | tail -3\"",
+            "cwd": "/srv/example-workdir",
+            "status": "completed",
+            "aggregatedOutput": "2.1G\t/var/cache\n9.8G\t/var/lib\n13G\t/var\n",
+            "exitCode": 0,
+            "durationMs": 8400
+          },
+          {
+            "type": "agentMessage",
+            "id": "fixture-item-5",
+            "text": "根分区用了 **62%**，还剩 38G。\n\n占用最多的是 `/var`：\n\n- `/var/lib`：9.8G\n- `/var/cache`：2.1G\n\n| 目录 | 大小 |\n| --- | --- |\n| /var/lib | 9.8G |\n| /var/cache | 2.1G |\n\n要继续往下查 `/var/lib` 吗？"
+          }
+        ]
+      },
+      {
+        "id": "fixture-turn-2",
+        "status": "completed",
+        "durationMs": 34000,
+        "error": null,
+        "items": [
+          {
+            "type": "userMessage",
+            "id": "fixture-item-6",
+            "content": [{ "type": "text", "text": "把 /var/log 里超过 7 天的压缩日志清理掉，写成脚本" }]
+          },
+          {
+            "type": "plan",
+            "id": "fixture-item-7",
+            "text": "1. 列出可以清理的文件\n2. 写清理脚本\n3. 试运行并确认结果"
+          },
+          {
+            "type": "fileChange",
+            "id": "fixture-item-8",
+            "status": "completed",
+            "changes": [
+              {
+                "path": "/srv/example-workdir/cleanup.sh",
+                "kind": { "type": "add" },
+                "diff": "+#!/bin/sh\n+find /var/log -name '*.gz' -mtime +7 -delete\n"
+              }
+            ]
+          },
+          {
+            "type": "commandExecution",
+            "id": "fixture-item-9",
+            "command": "/bin/bash -lc 'sh /srv/example-workdir/cleanup.sh'",
+            "cwd": "/srv/example-workdir",
+            "status": "failed",
+            "aggregatedOutput": "find: '/var/log/private': Permission denied\n",
+            "exitCode": 1,
+            "durationMs": 310
+          },
+          {
+            "type": "mcpToolCall",
+            "id": "fixture-item-10",
+            "server": "fixture",
+            "tool": "lookup",
+            "status": "completed",
+            "error": null
+          },
+          {
+            "type": "webSearch",
+            "id": "fixture-item-11",
+            "query": "find -mtime 参数的含义"
+          },
+          {
+            "type": "contextCompaction",
+            "id": "fixture-item-12"
+          },
+          {
+            "type": "agentMessage",
+            "id": "fixture-item-13",
+            "text": "脚本写好了，但试运行时 `/var/log/private` 没有权限，需要用 root 才能清理那一部分。"
+          }
+        ]
+      }
+    ],
+    "next_cursor": "fixture-turns-cursor",
+    "running": false,
+    "live": null,
+    "usage": {
+      "thread": { "input": 18234, "cached": 12000, "output": 1520, "cost": 0.0123 },
+      "turns": {
+        "fixture-turn-1": { "input": 9000, "cached": 6000, "output": 700, "cost": 0.0061 },
+        "fixture-turn-2": { "input": 9234, "cached": 6000, "output": 820, "cost": 0.0062 }
+      }
+    },
+    "epoch": "fixture-epoch-1",
+    "seq": 14
+  }
+}

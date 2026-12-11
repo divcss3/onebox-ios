@@ -1,0 +1,18 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "connected": true,
+    "installed": true,
+    "agent": "codex-fixture 1.0.0",
+    "workdir": "/srv/example-workdir",
+    "notes": [
+      "「系统管理」里 Agent 的费用设置有误：输入价格不是数字，费用按 0 估算",
+      "节假日数据还没有取到，峰谷价按工作日估算"
+    ],
+    "providers": [
+      { "id": "deepseek", "name": "DeepSeek", "ready": true, "model": "", "problem": "" },
+      { "id": "openrouter", "name": "OpenRouter", "ready": true, "model": "fixture/model-a:free", "problem": "" }
+    ]
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "thread": {
+      "id": "fixture-thread-2",
+      "title": "写一个备份脚本",
+      "created_at": "2026-12-09T03:40:00Z",
+      "updated_at": "2026-12-09T03:58:00Z",
+      "provider": "openrouter",
+      "running": true
+    },
+    "turns": [
+      {
+        "id": "fixture-turn-3",
+        "status": "completed",
+        "durationMs": 9000,
+        "error": null,
+        "items": [
+          {
+            "type": "userMessage",
+            "id": "fixture-item-20",
+            "content": [{ "type": "text", "text": "用 rsync 写一个每天备份 /srv/data 的脚本" }]
+          },
+          {
+            "type": "agentMessage",
+            "id": "fixture-item-21",
+            "text": "可以。先确认备份到哪里：本机的另一块盘，还是远端？"
+          }
+        ]
+      }
+    ],
+    "next_cursor": "",
+    "running": true,
+    "live": {
+      "turn_id": "fixture-turn-4",
+      "partial": false,
+      "events": [
+        {
+          "seq": 1,
+          "method": "turn/started",
+          "params": { "threadId": "fixture-thread-2", "turn": { "id": "fixture-turn-4", "status": "inProgress" } }
+        },
+        {
+          "seq": 2,
+          "method": "item/started",
+          "params": {
+            "threadId": "fixture-thread-2",
+            "turnId": "fixture-turn-4",
+            "item": {
+              "type": "userMessage",
+              "id": "fixture-item-22",
+              "content": [{ "type": "text", "text": "备份到本机的另一块盘" }]
+            }
+          }
+        },
+        {
+          "seq": 3,
+          "method": "item/started",
+          "params": {
+            "threadId": "fixture-thread-2",
+            "turnId": "fixture-turn-4",
+            "item": {
+              "type": "commandExecution",
+              "id": "fixture-item-23",
+              "command": "/bin/bash -lc 'lsblk -o NAME,SIZE,MOUNTPOINT'",
+              "cwd": "/srv/example-workdir",
+              "status": "inProgress",
+              "aggregatedOutput": ""
+            }
+          }
+        },
+        {
+          "seq": 4,
+          "method": "item/commandExecution/outputDelta",
+          "params": {
+            "threadId": "fixture-thread-2",
+            "turnId": "fixture-turn-4",
+            "itemId": "fixture-item-23",
+            "delta": "NAME   SIZE MOUNTPOINT\nsda    100G\n"
+          }
+        },
+        {
+          "seq": 5,
+          "method": "item/agentMessage/delta",
+          "params": {
+            "threadId": "fixture-thread-2",
+            "turnId": "fixture-turn-4",
+            "itemId": "fixture-item-24",
+            "delta": "我先看看有哪些盘"
+          }
+        }
+      ]
+    },
+    "usage": {
+      "thread": { "input": 2100, "cached": 0, "output": 180, "cost": 0 },
+      "turns": {
+        "fixture-turn-3": { "input": 2100, "cached": 0, "output": 180, "cost": 0 }
+      }
+    },
+    "epoch": "fixture-epoch-1",
+    "seq": 5
+  }
+}

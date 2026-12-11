@@ -1,0 +1,357 @@
+import XCTest
+
+/// 基金界面测试（收益曲线与盈亏日历）：夹具回放，不连真实服务器。
+/// 夹具的曲线（`Fixtures/fund/history.json`）从 2026-08-17 到 2026-12-07，今天是 2026-12-08：
+/// 前一个半月累计收益在零线以下、之后越过零线，所以「全部」里红绿两种颜色都有；
+/// 十二月有赚、有亏、有一天持平，今天（12-08）净值还没公布，圣诞节（12-25）是将来的休息日。
+final class FundReturnsTests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    // MARK: 统计与曲线
+
+    @MainActor
+    func testDefaultRangeShowsThirtyDays() {
+        let app = launch(.light, .standard)
+        XCTAssertTrue(item("fund.returns.periodReturn", in: app).waitForExistence(timeout: 12))
+        XCTAssertEqual(item("fund.returns.periodReturn", in: app).label, "区间收益 +1,193.76")
+        XCTAssertEqual(item("fund.returns.winLoss", in: app).label, "盈/亏天数 13/6", "当日收益是 0 的那天不算盈也不算亏")
+        XCTAssertEqual(item("fund.returns.rate", in: app).label, "收益率 4.26%")
+        XCTAssertEqual(item("fund.returns.readout", in: app).label, "点一下曲线，查看每天的累计收益")
+        XCTAssertEqual(item("fund.returns.range", in: app).buttons.count, 5)
+        attachScreenshot("fund-returns-light-standard-top")
+
+        let chart = item("fund.returns.chart", in: app)
+        reveal(chart, in: app)
+        XCTAssertTrue(chart.exists)
+        XCTAssertTrue(chart.label.hasPrefix("累计收益折线图，20 天，2026-11-09 是 "), chart.label)
+        XCTAssertTrue(chart.label.contains("最高 2026-12-07 +2,162.23"), chart.label)
+        attachScreenshot("fund-returns-light-standard-chart")
+    }
+
+    @MainActor
+    func testWholeHistoryCrossesTheZeroLine() {
+        let app = launch(.light, .standard)
+        let range = item("fund.returns.range", in: app)
+        tapWhenSettled(range.buttons["全部"])
+        waitUntil(
+            item("fund.returns.periodReturn", in: app), "label == '区间收益 +2,162.23'", "换到「全部」，区间收益要跟着变")
+        XCTAssertEqual(item("fund.returns.winLoss", in: app).label, "盈/亏天数 48/25")
+        XCTAssertEqual(item("fund.returns.rate", in: app).label, "收益率 7.72%")
+        let chart = item("fund.returns.chart", in: app)
+        reveal(chart, in: app)
+        XCTAssertTrue(chart.label.hasPrefix("累计收益折线图，74 天，2026-08-17 是 -302.65"), chart.label)
+        XCTAssertTrue(chart.label.contains("最低 2026-09-14"), chart.label)
+        attachScreenshot("fund-returns-light-standard-all")
+    }
+
+    @MainActor
+    func testEveryRangeAnswers() {
+        let app = launch(.light, .standard)
+        let range = item("fund.returns.range", in: app)
+        XCTAssertTrue(range.waitForExistence(timeout: 12))
+        // 近 90 天、近 1 年、今年：后两个把整段曲线都装进去，所以数一样。
+        let expected = [
+            ("近90天", "区间收益 +2,633.60", "盈/亏天数 40/17"),
+            ("近1年", "区间收益 +2,162.23", "盈/亏天数 48/25"),
+            ("今年", "区间收益 +2,162.23", "盈/亏天数 48/25"),
+            ("近30天", "区间收益 +1,193.76", "盈/亏天数 13/6"),
+        ]
+        for (title, period, winLoss) in expected {
+            tapWhenSettled(range.buttons[title])
+            waitUntil(item("fund.returns.periodReturn", in: app), "label == '\(period)'", "\(title)：区间收益")
+            XCTAssertEqual(item("fund.returns.winLoss", in: app).label, winLoss, title)
+        }
+    }
+
+    @MainActor
+    func testTappingTheChartReadsThatDay() {
+        let app = launch(.light, .standard)
+        let chart = item("fund.returns.chart", in: app)
+        let readout = item("fund.returns.readout", in: app)
+        reveal(chart, in: app)
+        XCTAssertEqual(readout.label, "点一下曲线，查看每天的累计收益")
+
+        let spot = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+        spot.tap()
+        waitUntil(
+            readout, "label MATCHES '^2026-\\\\d\\\\d-\\\\d\\\\d · [+-]?[0-9,]+\\\\.[0-9]{2}$'", "点一下曲线，读数要换成那一天的累计收益",
+            timeout: 6)
+        XCTAssertEqual(chart.value as? String, readout.label, "读屏软件读到的图的值就是这一行")
+        attachScreenshot("fund-returns-light-standard-selected")
+
+        spot.tap()
+        waitUntil(readout, "label == '点一下曲线，查看每天的累计收益'", "再点同一处取消选择", timeout: 6)
+    }
+
+    @MainActor
+    func testChangingTheRangeLetsGoOfTheSelectedDay() {
+        let app = launch(.light, .standard)
+        let chart = item("fund.returns.chart", in: app)
+        let readout = item("fund.returns.readout", in: app)
+        reveal(chart, in: app)
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
+        waitUntil(readout, "label CONTAINS ' · '", "先选一天", timeout: 6)
+
+        // 区间选择在图的上面：滑回去点它，再看读数一行。
+        let range = item("fund.returns.range", in: app)
+        reveal(range, in: app)
+        tapWhenSettled(range.buttons["近90天"])
+        waitUntil(item("fund.returns.periodReturn", in: app), "label == '区间收益 +2,633.60'", "区间换了")
+        XCTAssertEqual(readout.label, "点一下曲线，查看每天的累计收益", "换了区间，下标指的不是同一天，选中的要放掉")
+    }
+
+    @MainActor
+    func testChartDark() {
+        let app = launch(.dark, .standard)
+        tapWhenSettled(item("fund.returns.range", in: app).buttons["全部"])
+        let chart = item("fund.returns.chart", in: app)
+        reveal(chart, in: app)
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)).tap()
+        attachScreenshot("fund-returns-dark-standard-chart")
+    }
+
+    @MainActor
+    func testChartAccessibilityXL() {
+        let app = launch(.light, .xl)
+        XCTAssertTrue(item("fund.returns.range", in: app).waitForExistence(timeout: 12))
+        XCTAssertTrue(item("fund.returns.periodReturn", in: app).exists, "大字号下统计上下排，仍然都在")
+        XCTAssertTrue(item("fund.returns.winLoss", in: app).exists)
+        XCTAssertTrue(item("fund.returns.rate", in: app).exists)
+        reveal(item("fund.returns.range", in: app), in: app)
+        attachScreenshot("fund-returns-light-xl-top")
+        reveal(item("fund.returns.chart", in: app), in: app)
+        attachScreenshot("fund-returns-light-xl-chart")
+    }
+
+    // MARK: 日历
+
+    @MainActor
+    func testCalendarMonthShowsEachKindOfDay() {
+        let app = launch(.light, .standard)
+        openCalendar(in: app)
+        XCTAssertEqual(item("fund.calendar.title", in: app).label, "2026-12")
+        // 有收益的、亏的、持平的、净值还没公布的今天、将来的休息日、今天之后的、周末。
+        XCTAssertEqual(label("2026-12-07", in: app), "2026-12-07 周一 · 当日收益 +210.49")
+        XCTAssertEqual(label("2026-12-03", in: app), "2026-12-03 周四 · 当日收益 -35.40")
+        XCTAssertEqual(label("2026-12-02", in: app), "2026-12-02 周三 · 当日收益 0.00")
+        XCTAssertEqual(label("2026-12-08", in: app), "2026-12-08 周二 · 净值还没公布（今天）")
+        XCTAssertEqual(label("2026-12-25", in: app), "2026-12-25 周五 · 休息日", "圣诞节是将来的休息日，提前标出来")
+        XCTAssertEqual(label("2026-12-09", in: app), "2026-12-09 周三 · 没有记录")
+        XCTAssertFalse(cell("2026-12-05", in: app).exists, "周末没有净值，不排")
+        XCTAssertFalse(cell("2026-12-06", in: app).exists)
+        attachScreenshot("fund-calendar-light-standard-month")
+    }
+
+    @MainActor
+    func testTappingADayShowsItsDetail() {
+        let app = launch(.light, .standard)
+        openCalendar(in: app)
+        XCTAssertEqual(item("fund.calendar.detail.hint", in: app).label, "点一格，查看明细")
+
+        tapWhenSettled(cell("2026-12-07", in: app))
+        XCTAssertEqual(
+            item("fund.calendar.detail.title", in: app).label, "2026-12-07 周一 · 当日收益 +210.49")
+        XCTAssertEqual(
+            item("fund.calendar.detail.more", in: app).label, "累计收益 +2,162.23 · 市值 30,042.23")
+        XCTAssertTrue(cell("2026-12-07", in: app).isSelected)
+        attachScreenshot("fund-calendar-light-standard-detail")
+
+        tapWhenSettled(cell("2026-12-25", in: app))
+        XCTAssertEqual(item("fund.calendar.detail.title", in: app).label, "2026-12-25 周五 · 休息日")
+        XCTAssertFalse(item("fund.calendar.detail.more", in: app).exists, "休息日没有第二行")
+
+        tapWhenSettled(cell("2026-12-25", in: app))
+        XCTAssertTrue(item("fund.calendar.detail.hint", in: app).waitForExistence(timeout: 5), "再点同一格放掉")
+    }
+
+    @MainActor
+    func testCalendarPaging() {
+        let app = launch(.light, .standard)
+        openCalendar(in: app)
+        let next = app.buttons["fund.calendar.next"]
+        let previous = app.buttons["fund.calendar.previous"]
+        XCTAssertFalse(next.isEnabled, "今天所在的月之后翻不动")
+        XCTAssertTrue(previous.isEnabled)
+
+        tapWhenSettled(previous)
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026-11'", "往前翻一个月")
+        XCTAssertEqual(label("2026-11-26", in: app), "2026-11-26 周四 · 休息日", "美国感恩节")
+        XCTAssertEqual(label("2026-11-25", in: app), "2026-11-25 周三 · 当日收益 -13.85")
+        XCTAssertTrue(next.isEnabled)
+        attachScreenshot("fund-calendar-light-standard-november")
+
+        // 十月有一整个黄金周的休息日。
+        tapWhenSettled(previous)
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026-10'", "再往前")
+        XCTAssertEqual(label("2026-10-01", in: app), "2026-10-01 周四 · 休息日")
+        XCTAssertEqual(label("2026-10-07", in: app), "2026-10-07 周三 · 休息日")
+
+        tapWhenSettled(previous)
+        tapWhenSettled(previous)
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026-08'", "最早一条记录在八月")
+        XCTAssertFalse(previous.isEnabled, "最早一条记录所在的月之前翻不动")
+        XCTAssertEqual(label("2026-08-14", in: app), "2026-08-14 周五 · 没有记录", "第一条记录之前留空")
+        XCTAssertEqual(label("2026-08-17", in: app), "2026-08-17 周一 · 当日收益 +7.35")
+
+        tapWhenSettled(next)
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026-09'", "往后翻回去")
+    }
+
+    @MainActor
+    func testCalendarYear() {
+        let app = launch(.light, .standard)
+        openCalendar(in: app)
+        let mode = item("fund.calendar.mode", in: app)
+        tapWhenSettled(mode.buttons["年"])
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026年'", "年视图的标题")
+        XCTAssertEqual(item("fund.calendar.month.12", in: app).label, "2026年12月 · 当日收益 +303.29")
+        XCTAssertEqual(item("fund.calendar.month.11", in: app).label, "2026年11月 · 当日收益 +1,080.12")
+        XCTAssertEqual(item("fund.calendar.month.8", in: app).label, "2026年8月 · 当日收益 -180.49")
+        XCTAssertEqual(item("fund.calendar.month.1", in: app).label, "2026年1月 · 没有记录")
+        XCTAssertFalse(app.buttons["fund.calendar.next"].isEnabled, "今年之后翻不动")
+        XCTAssertFalse(app.buttons["fund.calendar.previous"].isEnabled, "最早一条记录在今年")
+        attachScreenshot("fund-calendar-light-standard-year")
+
+        tapWhenSettled(item("fund.calendar.month.11", in: app))
+        XCTAssertEqual(item("fund.calendar.detail.title", in: app).label, "2026年11月 · 当日收益 +1,080.12")
+        attachScreenshot("fund-calendar-light-standard-year-detail")
+
+        tapWhenSettled(mode.buttons["月"])
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026-12'", "回到月视图，仍是今天所在的月")
+    }
+
+    @MainActor
+    func testCalendarRestartsFromTodayEachTimeItIsOpened() {
+        let app = launch(.light, .standard)
+        openCalendar(in: app)
+        tapWhenSettled(app.buttons["fund.calendar.previous"])
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026-11'", "先翻到上个月")
+
+        // 切到曲线再切回来：日历重新造一份，回到今天所在的月（与 Web 一致）。
+        let mode = item("fund.returns.mode", in: app)
+        reveal(mode, in: app)
+        tapWhenSettled(mode.buttons["累计收益"])
+        XCTAssertTrue(item("fund.returns.chart", in: app).waitForExistence(timeout: 6))
+        tapWhenSettled(mode.buttons["单日盈亏"])
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026-12'", "回到今天所在的月")
+    }
+
+    @MainActor
+    func testCalendarDark() {
+        let app = launch(.dark, .standard)
+        openCalendar(in: app)
+        tapWhenSettled(cell("2026-12-03", in: app))
+        attachScreenshot("fund-calendar-dark-standard")
+    }
+
+    @MainActor
+    func testCalendarAccessibilityXL() {
+        let app = launch(.light, .xl)
+        openCalendar(in: app)
+        XCTAssertTrue(item("fund.calendar.title", in: app).exists)
+        XCTAssertTrue(cell("2026-12-07", in: app).exists, "大字号下格子还在，读屏软件读的是完整的一句话")
+        attachScreenshot("fund-calendar-light-xl")
+        tapWhenSettled(cell("2026-12-03", in: app))
+        XCTAssertEqual(item("fund.calendar.detail.title", in: app).label, "2026-12-03 周四 · 当日收益 -35.40")
+        attachScreenshot("fund-calendar-light-xl-detail")
+    }
+
+    // MARK: 空与失败
+
+    @MainActor
+    func testNoHistoryYetSaysSo() {
+        let app = launch(.light, .standard, scenario: "history-empty")
+        XCTAssertTrue(app.staticTexts["还没有历史曲线，添加基金并等净值公布后出现。"].waitForExistence(timeout: 12))
+        XCTAssertFalse(item("fund.returns.range", in: app).exists, "没有历史就没有区间选择")
+        XCTAssertFalse(item("fund.returns.chart", in: app).exists)
+        XCTAssertTrue(item("fund.summary.value", in: app).exists, "持仓页其余部分照常")
+        attachScreenshot("fund-returns-empty-light-standard")
+    }
+
+    @MainActor
+    func testNoFundsAtAllAlsoHasNoHistory() {
+        let app = launch(.light, .standard, scenario: "empty")
+        XCTAssertTrue(app.staticTexts["还没有历史曲线，添加基金并等净值公布后出现。"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["还没有持仓，点「添加基金」开始记账。"].exists)
+    }
+
+    @MainActor
+    func testHistoryFailureExplainsAndOffersRetry() {
+        let app = launch(.light, .standard, scenario: "history-error")
+        XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["无法读取收益"].exists)
+        XCTAssertTrue(app.staticTexts["基金服务暂时读不出历史曲线"].exists, "写服务器的原话")
+        XCTAssertTrue(item("fund.summary.value", in: app).exists, "曲线读不到不影响持仓")
+        XCTAssertFalse(item("fund.returns.range", in: app).exists)
+        attachScreenshot("fund-returns-error-light-standard")
+
+        app.buttons["重试"].tap()
+        XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 12), "夹具一直是失败的：重试后仍是失败提示")
+    }
+
+    @MainActor
+    func testHistoryFailureDark() {
+        let app = launch(.dark, .standard, scenario: "history-error")
+        XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 12))
+        attachScreenshot("fund-returns-error-dark-standard")
+    }
+
+    // MARK: 帮手
+
+    @MainActor
+    private func launch(
+        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+    ) -> XCUIApplication {
+        launchTool(
+            "fund", appearance, size, scenario: scenario,
+            arguments: ["-fund.sort", "", "-fund.holdings.open", ""])
+    }
+
+    @MainActor
+    private func item(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)[identifier]
+    }
+
+    /// cell 是日历里某一天的那一格。
+    @MainActor
+    private func cell(_ date: String, in app: XCUIApplication) -> XCUIElement {
+        item("fund.calendar.cell.\(date)", in: app)
+    }
+
+    @MainActor
+    private func label(_ date: String, in app: XCUIApplication) -> String {
+        cell(date, in: app).label
+    }
+
+    /// openCalendar 切到「单日盈亏」并滚到日历的标题处。
+    @MainActor
+    private func openCalendar(in app: XCUIApplication) {
+        let mode = item("fund.returns.mode", in: app)
+        XCTAssertTrue(mode.waitForExistence(timeout: 12))
+        reveal(mode, in: app)
+        choose("单日盈亏", in: mode, of: app)
+        XCTAssertTrue(item("fund.calendar.title", in: app).waitForExistence(timeout: 8))
+        reveal(item("fund.calendar.title", in: app), in: app)
+    }
+
+    /// choose 在分段控件里点一段；无障碍字号下它是点开的菜单，先点开再点菜单项。
+    @MainActor
+    private func choose(_ title: String, in picker: XCUIElement, of app: XCUIApplication) {
+        let segment = picker.buttons[title]
+        if segment.exists {
+            tapWhenSettled(segment)
+        } else {
+            tapWhenSettled(picker)
+            tapWhenSettled(app.buttons[title])
+        }
+    }
+
+    /// reveal 滑动页面，直到元素点得到：元素在屏幕上半以上就往下拉，否则往上推。
+    @MainActor
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, attempts: Int = 10) {
+        XCTAssertTrue(element.waitForExistence(timeout: 12), "要点的元素得先出现：\(element)")
+        for _ in 0..<attempts where !element.isHittable {
+            if element.frame.midY < app.frame.midY { app.swipeDown() } else { app.swipeUp() }
+        }
+    }
+}

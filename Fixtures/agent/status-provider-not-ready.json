@@ -1,0 +1,21 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "connected": true,
+    "installed": true,
+    "agent": "codex-fixture 1.0.0",
+    "workdir": "/srv/example-workdir",
+    "notes": [],
+    "providers": [
+      { "id": "deepseek", "name": "DeepSeek", "ready": true, "model": "", "problem": "" },
+      {
+        "id": "openrouter",
+        "name": "OpenRouter",
+        "ready": false,
+        "model": "",
+        "problem": "「系统管理」里还没有设置 OpenRouter 的 API Key 和模型，填好之后再试"
+      }
+    ]
+  }
+}

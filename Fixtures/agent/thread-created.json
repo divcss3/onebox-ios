@@ -1,0 +1,15 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "thread": {
+      "id": "fixture-thread-new",
+      "title": "新的会话",
+      "created_at": "2026-12-09T04:10:00Z",
+      "updated_at": "2026-12-09T04:10:00Z",
+      "provider": "openrouter",
+      "running": true
+    },
+    "turn_id": "fixture-turn-new"
+  }
+}

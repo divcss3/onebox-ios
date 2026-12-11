@@ -1,0 +1,1 @@
+{"code":0,"message":"ok","data":{"link":{"status":"not_configured","message":"还没有配置云服务：请到「系统管理」的「币安」组填写云服务地址和 HMAC 密钥。下单服务怎么安装见 docs/binance.md。"},"state":null,"stats":null}}

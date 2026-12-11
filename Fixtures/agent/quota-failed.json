@@ -1,0 +1,11 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "state": "failed",
+    "remaining": 0,
+    "limit": 0,
+    "message": "读取 OpenRouter 剩余次数失败：连接超时",
+    "checked_at": ""
+  }
+}
