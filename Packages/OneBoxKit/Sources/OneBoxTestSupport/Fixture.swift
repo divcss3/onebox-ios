@@ -34,7 +34,7 @@ public enum Fixture {
         throw FixtureError.rootNotFound(from: start.path)
     }
 
-    /// url 是夹具文件的位置，`relativePath` 相对于夹具目录，如 `vitals/stream.sse`。
+    /// url 是夹具文件的位置，`relativePath` 相对于夹具目录，如 `shell/me.json`。
     public static func url(_ relativePath: String) throws -> URL {
         try root().appendingPathComponent(relativePath)
     }

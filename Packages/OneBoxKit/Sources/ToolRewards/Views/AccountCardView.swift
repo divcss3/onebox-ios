@@ -2,8 +2,7 @@ import OneBoxDesign
 import SwiftUI
 
 /// AccountCardView 是一个账号一组：邮箱与基本设置、当前积分、上次运行的结果、计划，一行折叠起来的任务明细，
-/// 底下是这个账号自己的三个操作：只运行它、编辑、删除。三个操作排成一行三格（格间一条竖的发丝线）；
-/// 无障碍字号下三格并排放不下，改成各占一行。
+/// 底下是这个账号自己的三个操作：只运行它、编辑、删除，排成 `GroupedActionStrip`（一行三格，无障碍字号下各占一行）。
 struct AccountCardView: View {
     let account: Account
     let presentation: AccountPresentation
@@ -16,7 +15,6 @@ struct AccountCardView: View {
     let onDelete: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.displayScale) private var displayScale
 
     private var identifier: String { "rewards.account.\(account.index)" }
 
@@ -195,76 +193,21 @@ struct AccountCardView: View {
 // MARK: 操作
 
 extension AccountCardView {
-    /// actions 在标准字号下是一行三格（一个分组行）；无障碍字号下是三个分组行，各占一行，由分组自己画行间的线。
-    @ViewBuilder fileprivate var actions: some View {
-        if typeSize.isAccessibilitySize {
-            GroupedButtonRow(RewardsMessages.runOne, systemImage: "play.fill") { onRun() }
-                .disabled(!canRun)
-                .accessibilityLabel(RewardsMessages.runOneLabel(account.email))
-                .accessibilityIdentifier("\(identifier).run")
-            GroupedButtonRow(RewardsMessages.editOne, systemImage: "pencil") { onEdit() }
-                .accessibilityLabel(RewardsMessages.editOneLabel(account.email))
-                .accessibilityIdentifier("\(identifier).edit")
-            GroupedButtonRow(
-                RewardsMessages.deleteOne, systemImage: "trash", tone: .danger, isLoading: isRemoving
-            ) { onDelete() }
-            .accessibilityLabel(RewardsMessages.deleteOneLabel(account.email))
-            .accessibilityIdentifier("\(identifier).delete")
-        } else {
-            strip
-        }
-    }
-
-    private var strip: some View {
-        HStack(spacing: 0) {
-            cell(
-                RewardsMessages.runOne, systemImage: "play.fill", isEnabled: canRun,
-                label: RewardsMessages.runOneLabel(account.email), suffix: "run", action: onRun)
-            cellSeparator
-            cell(
-                RewardsMessages.editOne, systemImage: "pencil", label: RewardsMessages.editOneLabel(account.email),
-                suffix: "edit", action: onEdit)
-            cellSeparator
-            cell(
-                RewardsMessages.deleteOne, systemImage: "trash", tone: .danger, isLoading: isRemoving,
-                label: RewardsMessages.deleteOneLabel(account.email), suffix: "delete", action: onDelete)
-        }
-    }
-
-    /// cell 是一格：图标加两个字，整格都能点；不可点时变淡（自定义的按钮样式系统不会替我们变淡）。
-    private func cell(
-        _ title: String, systemImage: String, tone: GroupedButtonRow.Tone = .accent, isLoading: Bool = false,
-        isEnabled: Bool = true, label: String, suffix: String, action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.xs) {
-                if isLoading {
-                    ProgressView()
-                        .accessibilityHidden(true)
-                } else {
-                    Image(systemName: systemImage)
-                        .accessibilityHidden(true)
-                }
-                Text(title)
-            }
-            .font(Typography.rowTitle)
-            .foregroundStyle(tone == .danger ? Token.danger : Token.link)
-            .frame(maxWidth: .infinity, minHeight: Metrics.minTapTarget)
-        }
-        .buttonStyle(.groupedRow)
-        .disabled(!isEnabled || isLoading)
-        .opacity(isEnabled && !isLoading ? 1 : 0.5)
-        .accessibilityLabel(label)
-        .accessibilityValue(isLoading ? "正在处理" : "")
-        .accessibilityIdentifier("\(identifier).\(suffix)")
-    }
-
-    /// cellSeparator 是格与格之间一条竖的发丝线，上下各缩进一点，不顶到行的边。
-    private var cellSeparator: some View {
-        Rectangle()
-            .fill(Token.line)
-            .frame(width: 1 / displayScale)
-            .padding(.vertical, Spacing.sm)
-            .accessibilityHidden(true)
+    /// actions 是账号自己的三个操作：只运行它、编辑、删除。标准字号下是一行三格，无障碍字号下各占一行，都由 `GroupedActionStrip` 排。
+    fileprivate var actions: some View {
+        GroupedActionStrip([
+            GroupedAction(
+                id: "\(identifier).run", title: RewardsMessages.runOne, systemImage: "play.fill", isEnabled: canRun,
+                accessibilityLabel: RewardsMessages.runOneLabel(account.email)
+            ) { onRun() },
+            GroupedAction(
+                id: "\(identifier).edit", title: RewardsMessages.editOne, systemImage: "pencil",
+                accessibilityLabel: RewardsMessages.editOneLabel(account.email)
+            ) { onEdit() },
+            GroupedAction(
+                id: "\(identifier).delete", title: RewardsMessages.deleteOne, systemImage: "trash", tone: .danger,
+                isLoading: isRemoving, accessibilityLabel: RewardsMessages.deleteOneLabel(account.email)
+            ) { onDelete() },
+        ])
     }
 }
