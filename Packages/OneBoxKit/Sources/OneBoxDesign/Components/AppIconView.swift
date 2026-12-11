@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// ToolIconLibrary 从 App 包里取应用图标：Web 的 `public/icons/<id>.webp` 作为文件夹引用整个打进了 App，不复制、不转换。
+/// ToolIconLibrary 从 App 包里取应用图标：`Resources/icons/` 的 WebP 副本作为文件夹引用整个打进了 App。
 @MainActor
 enum ToolIconLibrary {
     private static var loaded: [String: UIImage?] = [:]

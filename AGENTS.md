@@ -38,6 +38,7 @@
 | `project.yml` | XcodeGen 配置；`# onebox:ios-deps` 是给脚手架插入工具依赖的标记 |
 | `Config/Base.xcconfig`、`Local.xcconfig.example` | 默认的 Bundle ID 与版本占位；本机的团队与 Bundle ID 写在被忽略的 `Local.xcconfig` 里（见下） |
 | `OneBox/` | App 壳：`OneBoxApp.swift`、`Launch.swift`（启动装配：生产用 `URLSessionTransport`、`KeychainSecretStore` 与真实的 `UserDefaults`；Debug 构建里夹具模式的启动参数先生效，夹具模式下根本不会构造真实的存储）、`ToolRegistry.swift`（iOS 端唯一的应用清单，与 Web 的 `registry.ts` 逐项对应；`// onebox:ios-imports`、`// onebox:ios-tools` 是脚手架插入的标记，一行一个应用）、`ShellLayout.swift`（哪几个应用上底部标签栏、每个应用的标签栏符号）与 `Assets.xcassets`（`AppIcon`、`AccentColor`、`LaunchBackground`）；`Debug/` 里是只在 Debug 构建里存在的东西（`DebugRoute.swift` 读调试启动参数，`DesignGallery.swift` 是设计样张，`FixtureLaunch.swift` 读夹具模式的启动参数、装配假的网络与存储，`ProbeTool.swift` 是只给界面测试用的探针应用）；`AppInfo.swift` 读 App 版本 |
+| `Resources/` | iOS 仓库自带的 Web 图片副本：`icons/<id>.webp` 与 `jingshun.webp`；公开 iOS 仓库只同步本目录，`scripts/ios-parity.test.mjs` 守着它与 Web 源文件一致 |
 | `Packages/OneBoxKit/` | 本地 SwiftPM 包；`Package.swift` 里的 `// onebox:ios-products`、`// onebox:ios-targets` 是给脚手架插入工具目标的标记；三方依赖只有 `swift-markdown` 与 `swift-cmark`（`exact` 钉版本，`Package.resolved` 入库，名单与用法见 `docs/ios.md` 的「三方依赖」，由 `scripts/ios-architecture.test.mjs` 守着） |
 | `Packages/OneBoxKit/Sources/OneBoxCore` | 不碰界面的基础层：网络（`APIClient`、事件流、`URLSessionTransport`）、钥匙串（`SecretStore`）、格式化、轮询（`PollingLoop`），以及 `ToolMeta`（一个应用的元数据） |
 | `Packages/OneBoxKit/Sources/OneBoxDesign` | 设计系统：`Tokens.swift`（颜色）、`Radius+Shadow+Motion.swift`、`Layout.swift`（`Spacing`）、`Typography.swift`、`Haptics.swift`、`ToolActivity.swift`（`onToolRunning`：只在看得见时干活）、`Glass.swift`（玻璃的统一封装）、`ToolContext.swift`（外壳交给每个工具的上下文）与 `Components/`（`PageScaffold`、`GroupedSection` 与各种行、`GroupedActionStrip`（卡片底部通栏的一排操作）、`GroupedListRow`（要滑动操作的 `List` 用的卡片行）、`DisclosureSection`、`PageAction` 与 `PageMenu`（导航栏右侧的图标按钮与菜单）、按钮、输入框、卡片与提示块、`Chip`、`EmptyState`、`Skeleton`、`LoadState`、`TwoStepButton`、`ToastCenter` 与 `ToastHost`、`AppIconView`、`RemoteImage`、`LeaveGuard`） |
@@ -59,7 +60,7 @@
 
 ## 资源
 
-- **工具图标**：Web 的 `frontend/web/public/icons/` 作为文件夹引用整个打进 App，不复制、不转换；运行时是 `Bundle.main` 里的 `icons/<id>.webp`，`UIImage(contentsOfFile:)` 能直接解 WebP（已在 Debug 与 Release 的模拟器里验证）。
+- **工具图标**：源文件在 `frontend/web/public/icons/`，iOS 仓库保留逐字节副本 `frontend/iOS/Resources/icons/` 并作为文件夹引用打进 App；公开 iOS 仓库只同步 `frontend/iOS/`，不能引用目录外的 Web 文件。运行时是 `Bundle.main` 里的 `icons/<id>.webp`，`UIImage(contentsOfFile:)` 能直接解 WebP（已在 Debug 与 Release 的模拟器里验证）。新增或替换图标时两边一起改，`scripts/ios-parity.test.mjs` 守着完整集合与内容一致。
 - **`Fixtures/`** 同样作为文件夹引用，Release 配置用 `EXCLUDED_SOURCE_FILE_NAMES` 把它与 `OneBoxFixtures` 的三个源文件一起排除，Release 包里没有夹具。夹具源码不走包的产品：静态链接的产品即使没人引用，类型信息也会留在二进制里。这个目录必须存在（工程会引用它，缺了构建才报错）。
 - **启动背景**（`LaunchBackground`）与 Web 的 `canvas` Token 一致：浅色 `#f5f5f7`、深色 `#000000`，避免启动时闪一下白。
 - **App 图标**是把 `frontend/web/public/favicon.svg` 去掉圆角（` rx="14"`，圆角由系统来切）渲染成 1024 × 1024 的 PNG。改了 SVG 之后重做，在 `frontend/web/` 下执行：
@@ -135,7 +136,7 @@ node --input-type=module -e "import { readFileSync, writeFileSync } from 'node:f
 
 | 红线 | 在 iOS 里意味着什么 | 谁守着 |
 |---|---|---|
-| 15 两端同时做 | `OneBox/ToolRegistry.swift` 与 Web 的 `registry.ts` 逐项一致、图标共用；新增走脚手架（`--ios-only` 给已有 Web 页的工具补 iOS）；Web 有而这里暂时没有的功能点登记在 `docs/ios.md` 的「已知差异」表里并写明原因 | `scripts/ios-parity.test.mjs` |
+| 15 两端同时做 | `OneBox/ToolRegistry.swift` 与 Web 的 `registry.ts` 逐项一致，图标在 Web 与 iOS 各留一份相同文件；新增走脚手架（`--ios-only` 给已有 Web 页的工具补 iOS）；Web 有而这里暂时没有的功能点登记在 `docs/ios.md` 的「已知差异」表里并写明原因 | `scripts/ios-parity.test.mjs` |
 | 16 接口形状是共同契约 | 后端改字段，同时改 `frontend/web/src/**/types.ts`、Swift 的 `Codable` 模型与 `Fixtures/`；每个模型至少一条用夹具 JSON 的解码测试；`CodingKeys` 显式写出，不用 `keyDecodingStrategy` | `scripts/ios-contract.test.mjs`（字段、路径、文案、常量） |
 | 17 业务对齐、视觉遵循 iOS 原生；Token 与液态玻璃 | 功能点、接口、权限与固定文案对齐 Web，视觉样式、导航层级与交互按 iOS 原生（参考 Telegram iOS）；颜色、圆角、阴影、字体只用 `OneBoxDesign` 的语义名（与 `main.css` 默认一致，有意不同的登记在偏离名单）；玻璃只给系统栏、标签栏与浮层，内容分组用不透明的 `surface`；只跟随系统明暗（上面「约定」） | `scripts/ios-tokens.test.mjs` |
 | 18 输入框直接显示值 | 口令、令牌、验证码、邮箱一律用普通文字输入框、值直接显示；禁用的接口见根目录红线 18 | `scripts/ios-inputs.test.mjs` |

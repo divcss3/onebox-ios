@@ -32,11 +32,11 @@ targets:
     platform: iOS
     sources:
       - path: OneBox
-      # Web 的应用图标直接作为文件夹引用打进 App，不复制、不转换。
-      - path: ../web/public/icons
+      # 图标随 iOS 仓库同步，文件夹引用保留图标目录结构。
+      - path: Resources/icons
         type: folder
-      # 基金页上景顺的标志：Web 那份直接打进 App，不复制、不转换。
-      - path: ../web/src/modules/fund/jingshun.webp
+      # 景顺标志同样随 iOS 仓库同步，运行时从 App 包根目录读取。
+      - path: Resources/jingshun.webp
       # 夹具只给 Debug 的夹具模式用；Release 配置排除它（见下面的 EXCLUDED_SOURCE_FILE_NAMES）。
       # 目录必须存在：工程会引用它，缺了构建才报错，XcodeGen 的 optional 也拦不住。
       - path: Fixtures

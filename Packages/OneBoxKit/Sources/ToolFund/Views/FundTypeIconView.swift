@@ -27,7 +27,7 @@ struct FundTypeIconView: View {
     }
 }
 
-/// FundLogo 从 App 包里取景顺的标志：Web 的 `jingshun.webp` 由工程直接打进 App，不复制、不转换。
+/// FundLogo 从 App 包里取景顺的标志：`Resources/jingshun.webp` 由工程直接打进 App。
 /// 包里没有（比如包内单元测试的进程）就是 nil，名字前不留图标。
 @MainActor
 enum FundLogo {
