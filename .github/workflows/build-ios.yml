@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: xcode-27
@@ -14,6 +17,7 @@ jobs:
 
       - name: Prepare Local Config & Generate Project
         run: |
+          xcodebuild -version
           if [ -d ".shared-web" ]; then
             ln -sfn "$PWD/.shared-web" "$PWD/../web"
           fi
@@ -22,15 +26,36 @@ jobs:
           fi
           brew install xcodegen
           xcodegen generate
-          ls -la OneBox.xcodeproj
 
-      - name: Build Unsigned
+      - name: Build & Package Unsigned IPA
         run: |
           xcodebuild build \
             -project OneBox.xcodeproj \
             -scheme OneBox \
             -configuration Release \
             -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
+
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/OneBox.app dist/Payload/
+          (cd dist && zip -qry ../OneBox-unsigned.ipa Payload)
+          ls -lh OneBox-unsigned.ipa
+
+      - name: Publish IPA to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="latest"
+          NOTE="Commit: ${GITHUB_SHA::7} | Time: $(date -u '+%Y-%m-%d %H:%M UTC')"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" OneBox-unsigned.ipa --clobber
+            gh release edit "$TAG" --notes "$NOTE"
+          else
+            gh release create "$TAG" OneBox-unsigned.ipa \
+              --target "$GITHUB_SHA" \
+              --title "OneBox iOS (Latest)" \
+              --notes "$NOTE"
+          fi
