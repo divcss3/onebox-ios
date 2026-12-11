@@ -14,6 +14,9 @@ jobs:
 
       - name: Prepare Local Config & Generate Project
         run: |
+          if [ -d ".shared-web" ]; then
+            ln -sfn "$PWD/.shared-web" "$PWD/../web"
+          fi
           if [ ! -f "Local.xcconfig" ] && [ -f "Local.xcconfig.example" ]; then
             cp Local.xcconfig.example Local.xcconfig
           fi
