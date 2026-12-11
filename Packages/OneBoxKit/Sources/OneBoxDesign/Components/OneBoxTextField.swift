@@ -76,6 +76,36 @@ struct FieldChrome<Content: View, Suffix: View>: View {
     }
 }
 
+extension View {
+    /// fieldBox 把一块不是文字输入的控件（下拉选择之类）画成输入框的样子：与 `OneBoxTextField` 同一种圆角淡底，
+    /// 高度不小于 44 pt；系统开了「增强对比度」时同样补一圈发丝边。调用方自己管框里的左右边距。
+    public func fieldBox() -> some View {
+        modifier(FieldBox())
+    }
+}
+
+private struct FieldBox: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .frame(minHeight: Metrics.minTapTarget)
+            .background(
+                Token.shade.opacity(ShadeLevel.faint.opacity(in: colorScheme) * (isEnabled ? 1 : 0.6)),
+                in: .rect(cornerRadius: Radius.control)
+            )
+            .overlay {
+                if contrast == .increased {
+                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                        .strokeBorder(Token.inkMuted, lineWidth: max(1 / displayScale, 1))
+                }
+            }
+    }
+}
+
 /// OneBoxTextField 是单行文字输入框，对应 Web 的 `AppleInput`：标签在上、`error` 覆盖 `hint`、框内右侧可放后缀。
 /// 输入的值直接显示：口令、令牌、密钥、验证码也一样，不遮成圆点（根目录红线 13），所以这里没有安全输入的开关；
 /// 要换键盘用 `keyboard`，要让系统帮着填验证码用 `contentType: .oneTimeCode`。

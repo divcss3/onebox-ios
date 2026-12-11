@@ -200,7 +200,7 @@ final class WeizhangDetailTests: XCTestCase {
     @MainActor
     func testDetailOfARecordWithALocalCopy() {
         let app = launch(.light, .standard)
-        tapWhenSettled(app.buttons["weizhang.tab.3"])
+        tapWhenSettled(weizhangTab("3", in: app))
         XCTAssertTrue(item("weizhang.record.20261200021", in: app).waitForExistence(timeout: 12))
         XCTAssertFalse(
             app.buttons["weizhang.record.20261200022.view"].exists, "本地没有副本的记录没有视频与截图可看，也就没有详情")
@@ -228,7 +228,7 @@ final class WeizhangDetailTests: XCTestCase {
     @MainActor
     func testRecordDetailDark() {
         let app = launch(.dark, .standard)
-        tapWhenSettled(app.buttons["weizhang.tab.3"])
+        tapWhenSettled(weizhangTab("3", in: app))
         tapWhenSettled(app.buttons["weizhang.record.20261200021.view"])
         XCTAssertTrue(item("weizhang.detail", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(item("weizhang.detail.video.player", in: app).waitForExistence(timeout: 15))

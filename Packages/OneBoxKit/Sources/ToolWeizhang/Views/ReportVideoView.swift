@@ -34,22 +34,22 @@ struct ReportVideoView: View {
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .loading:
-            VStack(spacing: 8) {
+            VStack(spacing: Spacing.sm) {
                 ProgressView()
                     .tint(Token.accent)
                 Text(WeizhangMessages.videoLoading)
-                    .font(.subheadline)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("weizhang.detail.video.loading")
         case .failed(let message):
-            VStack(spacing: 8) {
+            VStack(spacing: Spacing.sm) {
                 Text(WeizhangMessages.videoFailedTitle)
-                    .font(.body.weight(.semibold))
+                    .font(Typography.rowTitle.weight(.semibold))
                     .foregroundStyle(.danger)
                 Text(message)
-                    .font(.subheadline)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
                     .multilineTextAlignment(.center)
                 OneBoxButton(WeizhangMessages.retry, variant: .secondary, size: .small) {
@@ -57,7 +57,7 @@ struct ReportVideoView: View {
                 }
                 .accessibilityIdentifier("weizhang.detail.video.retry")
             }
-            .padding(12)
+            .padding(Spacing.md)
         case .ready(let url):
             ReportPlayerView(url: url)
         }

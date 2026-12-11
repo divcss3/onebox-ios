@@ -24,18 +24,14 @@ struct ReportDetailView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    StatusBadgeView(status: WeizhangPresentation.detailStatus(for: report, record: detail.record))
-                        .accessibilityIdentifier("weizhang.detail.status")
-                    ReportVideoView(model: video)
-                    shots
-                    rows
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            PageScaffold(spacing: Spacing.lg) {
+                StatusBadgeView(status: WeizhangPresentation.detailStatus(for: report, record: detail.record))
+                    .padding(.horizontal, Spacing.lg)
+                    .accessibilityIdentifier("weizhang.detail.status")
+                ReportVideoView(model: video)
+                shots
+                rows
             }
-            .background(Token.canvas)
             .navigationTitle(WeizhangMessages.detailTitle(plate: report.carNum, type: report.reportTypeLabel))
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -55,9 +51,9 @@ struct ReportDetailView: View {
     // MARK: 截图
 
     private var shots: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: Spacing.md) {
             ForEach(report.shots) { shot in
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
                     Button {
                         enlarged = shot
                     } label: {
@@ -68,9 +64,9 @@ struct ReportDetailView: View {
                                 RemoteImage(
                                     path: WeizhangMedia.shotPath(report: report.id, seq: shot.seq), contentMode: .fill)
                             }
-                            .clipShape(.rect(cornerRadius: Radius.control))
+                            .clipShape(.rect(cornerRadius: Radius.thumb))
                             .overlay {
-                                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                                RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous)
                                     .strokeBorder(Token.shade.opacity(0.08), lineWidth: 1)
                             }
                     }
@@ -78,7 +74,7 @@ struct ReportDetailView: View {
                     .accessibilityLabel(WeizhangMessages.shotEnlarge(shot.seq))
                     .accessibilityIdentifier("weizhang.detail.shot.\(shot.seq)")
                     Text(WeizhangFormat.videoTime(shot.videoTime))
-                        .font(.subheadline)
+                        .font(Typography.rowDetail)
                         .monospacedDigit()
                         .foregroundStyle(.inkSoft)
                         .accessibilityIdentifier("weizhang.detail.shot.\(shot.seq).time")
@@ -91,23 +87,24 @@ struct ReportDetailView: View {
     // MARK: 各项信息
 
     private var rows: some View {
-        OneBoxCard {
-            VStack(alignment: .leading, spacing: 14) {
-                ForEach(WeizhangPresentation.detailRows(for: report, record: detail.record)) { row in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(row.label)
-                            .font(.subheadline)
-                            .foregroundStyle(.inkSoft)
-                            .accessibilityIdentifier("weizhang.detail.row.\(row.key.rawValue).label")
-                        Text(row.value)
-                            .font(.body)
-                            .foregroundStyle(row.isDanger ? Token.danger : Token.ink)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier("weizhang.detail.row.\(row.key.rawValue)")
-                    }
-                    .accessibilityElement(children: .contain)
+        GroupedSection {
+            ForEach(WeizhangPresentation.detailRows(for: report, record: detail.record)) { row in
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(row.label)
+                        .font(Typography.rowDetail)
+                        .foregroundStyle(.inkSoft)
+                        .accessibilityIdentifier("weizhang.detail.row.\(row.key.rawValue).label")
+                    Text(row.value)
+                        .font(Typography.rowTitle)
+                        .foregroundStyle(row.isDanger ? Token.danger : Token.ink)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("weizhang.detail.row.\(row.key.rawValue)")
                 }
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .contain)
             }
         }
         .accessibilityElement(children: .contain)

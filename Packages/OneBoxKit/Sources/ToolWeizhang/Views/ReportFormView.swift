@@ -15,7 +15,7 @@ struct ReportFormView: View {
 
     var body: some View {
         let errors = editor.visibleErrors
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: Spacing.lg) {
             OneBoxTextField(
                 WeizhangMessages.fieldIllegalTime, text: $editor.form.illegalTime,
                 placeholder: WeizhangMessages.illegalTimePlaceholder, error: errors[.illegalTime],
@@ -24,7 +24,7 @@ struct ReportFormView: View {
                 label: WeizhangMessages.fieldReportType, selection: $editor.form.reportType,
                 options: meta.reportTypes.map { .init(value: $0.value, label: $0.label) },
                 identifier: "weizhang.form.reportType")
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
                 OneBoxTextField(
                     WeizhangMessages.fieldCarNum, text: $editor.form.carNum,
                     hint: editor.plateNote.message.isEmpty ? WeizhangMessages.plateHint : editor.plateNote.message,

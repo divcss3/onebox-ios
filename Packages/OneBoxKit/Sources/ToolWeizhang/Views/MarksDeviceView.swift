@@ -10,13 +10,13 @@ struct MarksDeviceView: View {
 
     var body: some View {
         OneBoxCard {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Spacing.md) {
                 titleRow
                 if model.showsPasscodeField { passcodeField }
                 if model.connected { connectedBody } else { idleBody }
                 if let text = model.workText {
                     Text(text)
-                        .font(.subheadline)
+                        .font(Typography.rowDetail)
                         .foregroundStyle(.inkSoft)
                         .accessibilityIdentifier("weizhang.device.work")
                 }
@@ -33,21 +33,21 @@ struct MarksDeviceView: View {
     @ViewBuilder
     private var titleRow: some View {
         let title = Text(WeizhangMessages.deviceTitle)
-            .font(.headline)
+            .font(Typography.cardTitle)
             .foregroundStyle(.ink)
             .accessibilityAddTraits(.isHeader)
         let status = Text(model.statusText)
-            .font(.subheadline)
+            .font(Typography.rowDetail)
             .foregroundStyle(model.connected ? Color.success : Color.inkSoft)
             .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
             .accessibilityIdentifier("weizhang.device.status")
         if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 title
                 status
             }
         } else {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                 title
                 Spacer(minLength: 0)
                 status
@@ -59,7 +59,7 @@ struct MarksDeviceView: View {
 
     private var passcodeField: some View {
         @Bindable var model = model
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: Spacing.sm) {
             OneBoxTextField(
                 WeizhangMessages.devicePasscodeLabel, text: $model.draft, hint: WeizhangMessages.devicePasscodeHint,
                 identifier: "weizhang.device.passcode", onSubmit: { model.savePasscode() }
@@ -76,12 +76,12 @@ struct MarksDeviceView: View {
     private var idleBody: some View {
         let connecting = model.phase == .connecting
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { idleButtons(connecting: connecting) }
-            VStack(alignment: .leading, spacing: 8) { idleButtons(connecting: connecting) }
+            HStack(spacing: Spacing.sm) { idleButtons(connecting: connecting) }
+            VStack(alignment: .leading, spacing: Spacing.sm) { idleButtons(connecting: connecting) }
         }
         if !model.passcode.isEmpty, !model.changingPasscode {
             Text(WeizhangMessages.deviceHowTo)
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
                 .accessibilityIdentifier("weizhang.device.howto")
         }
@@ -119,12 +119,12 @@ struct MarksDeviceView: View {
     private var connectedBody: some View {
         let rows = model.rows
         Text(model.infoText)
-            .font(.subheadline)
+            .font(Typography.rowDetail)
             .foregroundStyle(.inkSoft)
             .accessibilityIdentifier("weizhang.device.info")
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { connectedButtons(rowCount: rows.count) }
-            VStack(alignment: .leading, spacing: 8) { connectedButtons(rowCount: rows.count) }
+            HStack(spacing: Spacing.sm) { connectedButtons(rowCount: rows.count) }
+            VStack(alignment: .leading, spacing: Spacing.sm) { connectedButtons(rowCount: rows.count) }
         }
         if model.confirmingClear { confirmBar(rowCount: rows.count) }
         if rows.isEmpty {
@@ -169,11 +169,11 @@ struct MarksDeviceView: View {
     }
 
     private func confirmBar(rowCount: Int) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(WeizhangMessages.deviceConfirmClear(rowCount))
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.ink)
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.sm) {
                 OneBoxButton(WeizhangMessages.cancel, variant: .secondary, size: .small) {
                     model.confirmingClear = false
                 }
@@ -187,7 +187,7 @@ struct MarksDeviceView: View {
                 .accessibilityIdentifier("weizhang.device.clearConfirm")
             }
         }
-        .padding(12)
+        .padding(Spacing.md)
         .background(Token.danger.opacity(0.04), in: .rect(cornerRadius: Radius.control))
         // 容器的标识要配「包含」：单写标识会盖掉里面两个按钮各自的标识。
         .accessibilityElement(children: .contain)
@@ -208,33 +208,33 @@ struct MarksDeviceView: View {
         .accessibilityLabel(WeizhangMessages.deviceDeleteLabel(row.id))
         .accessibilityIdentifier("weizhang.device.row.\(row.id).delete")
         if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
                 VStack(alignment: .leading, spacing: 0) {
                     time
                     number
                 }
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .monospacedDigit()
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("weizhang.device.row.\(row.id).time")
                 deleteButton
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 4)
+            .padding(.vertical, Spacing.xs)
         } else {
-            HStack(spacing: 12) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(spacing: Spacing.md) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                     time
                     number
                 }
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .monospacedDigit()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("weizhang.device.row.\(row.id).time")
                 deleteButton
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, Spacing.xs)
         }
     }
 }

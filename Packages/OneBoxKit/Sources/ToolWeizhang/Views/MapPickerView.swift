@@ -89,7 +89,7 @@ struct MapPickerView: View {
 
     private var loading: some View {
         Text(WeizhangMessages.mapLoading)
-            .font(.subheadline)
+            .font(Typography.rowDetail)
             .foregroundStyle(.inkSoft)
             .allowsHitTesting(false)
             .accessibilityIdentifier("weizhang.map.loading")
@@ -99,27 +99,27 @@ struct MapPickerView: View {
     /// 这一块自己是实心的，触摸落在它上面不会漏给下面的地图：点「重试」不该变成点选或拖动。
     @ViewBuilder private var failure: some View {
         let coversAll = model.shown == nil
-        let content = VStack(spacing: 12) {
+        let content = VStack(spacing: Spacing.md) {
             Text(WeizhangMessages.mapFailed)
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
             OneBoxButton(WeizhangMessages.retry, variant: .secondary, size: .small) { model.retry() }
                 .accessibilityIdentifier("weizhang.map.retry")
         }
         if coversAll {
             content
-                .padding(16)
+                .padding(Spacing.lg)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Token.surface)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("weizhang.map.failed")
         } else {
             content
-                .padding(8)
+                .padding(Spacing.sm)
                 .frame(maxWidth: .infinity)
                 .background(Token.surface, in: .rect(cornerRadius: Radius.control))
                 .elevation(Shadow.card)
-                .padding(12)
+                .padding(Spacing.md)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("weizhang.map.failed")

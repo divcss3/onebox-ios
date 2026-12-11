@@ -19,17 +19,14 @@ struct MarksSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(WeizhangMessages.marksDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(.inkSoft)
-                    if let device { MarksDeviceView(model: device) }
-                    listSection
-                }
-                .padding(16)
+            PageScaffold(spacing: Spacing.lg) {
+                Text(WeizhangMessages.marksDescription)
+                    .font(Typography.rowDetail)
+                    .foregroundStyle(.inkSoft)
+                    .padding(.horizontal, Spacing.lg)
+                if let device { MarksDeviceView(model: device) }
+                listSection
             }
-            .background(Token.canvas)
             .navigationTitle(WeizhangMessages.marksTitle)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -65,24 +62,21 @@ struct MarksSheet: View {
             list.state, failureTitle: WeizhangMessages.marksLoadFailureTitle, refreshFailed: list.refreshFailed,
             retry: retry
         ) { marks in
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Spacing.md) {
                 if let notice = list.notice {
                     MarksNoticeView(notice: notice, identifier: "weizhang.marks.notice")
+                        .padding(.horizontal, Spacing.lg)
                 }
-                OneBoxCard(padded: false) {
-                    VStack(spacing: 0) {
-                        header(count: marks.count)
-                        if list.confirmingClear { confirmBar(count: marks.count) }
-                        if marks.isEmpty {
-                            Divider()
-                            EmptyHint(WeizhangMessages.marksEmpty)
-                                .padding(16)
-                                .accessibilityIdentifier("weizhang.marks.empty")
-                        } else {
-                            ForEach(marks) { mark in
-                                Divider()
-                                row(mark)
-                            }
+                GroupedSection {
+                    header(count: marks.count)
+                    if list.confirmingClear { confirmBar(count: marks.count) }
+                    if marks.isEmpty {
+                        EmptyHint(WeizhangMessages.marksEmpty)
+                            .padding(Spacing.lg)
+                            .accessibilityIdentifier("weizhang.marks.empty")
+                    } else {
+                        ForEach(marks) { mark in
+                            row(mark)
                         }
                     }
                 }
@@ -91,9 +85,9 @@ struct MarksSheet: View {
     }
 
     private func header(count: Int) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.sm) {
             Text(WeizhangMessages.marksCount(count))
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
                 .accessibilityIdentifier("weizhang.marks.count")
             Spacer(minLength: 0)
@@ -109,11 +103,12 @@ struct MarksSheet: View {
                 .accessibilityIdentifier("weizhang.marks.clear")
             }
         }
-        .padding(16)
+        .padding(.horizontal, Spacing.lg)
+        .padding(.vertical, Spacing.sm)
     }
 
     private func confirmBar(count: Int) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Spacing.sm) {
             Spacer(minLength: 0)
             OneBoxButton(WeizhangMessages.cancel, variant: .secondary, size: .small) {
                 list.confirmingClear = false
@@ -127,15 +122,15 @@ struct MarksSheet: View {
             }
             .accessibilityIdentifier("weizhang.marks.clearConfirm")
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 12)
+        .padding(.horizontal, Spacing.lg)
+        .padding(.vertical, Spacing.sm)
     }
 
     /// row 在字放得很大时把删除按钮排到时间下面：并排的话，时间只剩半行宽。
     private func row(_ mark: WeizhangMark) -> some View {
         let time = WeizhangFormat.markTime(epochMs: mark.epochMs)
         let timeText = MarkTimeText(time: time)
-            .font(.body.weight(.medium))
+            .font(Typography.rowTitle.weight(.medium))
             .monospacedDigit()
             .foregroundStyle(.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -151,19 +146,19 @@ struct MarksSheet: View {
         .accessibilityIdentifier("weizhang.mark.\(mark.id).delete")
         return Group {
             if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
                     timeText
                     deleteButton
                 }
             } else {
-                HStack(spacing: 12) {
+                HStack(spacing: Spacing.md) {
                     timeText
                     deleteButton
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Spacing.lg)
+        .padding(.vertical, Spacing.sm)
     }
 }
 
@@ -174,7 +169,7 @@ struct MarksNoticeView: View {
 
     var body: some View {
         Text(notice.text)
-            .font(.subheadline)
+            .font(Typography.rowDetail)
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier(identifier)

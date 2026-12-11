@@ -41,7 +41,7 @@ private struct PanelContent: View {
     @State private var viewing: ReportShot?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             screen
             if let result = editor.intake.frameResult { ReadoutsView(result: result) }
             if !player.failure.isEmpty { failure }
@@ -89,7 +89,7 @@ private struct PanelContent: View {
     }
 
     private var scrubber: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
             Slider(
                 value: Binding(get: { player.current }, set: { player.moveTo($0) }),
                 in: 0...max(player.length, 0.01), step: 0.01
@@ -101,7 +101,7 @@ private struct PanelContent: View {
             .accessibilityIdentifier("weizhang.new.scrubber")
             rangeBar
             Text(timeText)
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .monospacedDigit()
                 .foregroundStyle(.inkSoft)
                 .accessibilityIdentifier("weizhang.new.time")
@@ -128,7 +128,7 @@ private struct PanelContent: View {
     // MARK: 控制
 
     private var controls: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Spacing.sm) {
             row {
                 OneBoxButton(
                     WeizhangMessages.nudgeBack(Self.nudgeText), systemImage: "chevron.left", variant: .secondary,
@@ -167,8 +167,8 @@ private struct PanelContent: View {
     /// row 把几个等宽的按钮排成一行；字放大后一行排不下，就改成上下排。
     private func row<Content: View>(@ViewBuilder _ content: @escaping () -> Content) -> some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8, content: content)
-            VStack(spacing: 8, content: content)
+            HStack(spacing: Spacing.sm, content: content)
+            VStack(spacing: Spacing.sm, content: content)
         }
     }
 
@@ -180,7 +180,7 @@ private struct PanelContent: View {
             WeizhangPresentation.clipSummary(
                 start: editor.clip.start, end: editor.clip.end, estimateBytes: editor.clipEstimateBytes)
         )
-        .font(.subheadline)
+        .font(Typography.rowDetail)
         .monospacedDigit()
         .foregroundStyle(valid ? .inkSoft : .danger)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -189,7 +189,7 @@ private struct PanelContent: View {
             estimateBytes: editor.clipEstimateBytes, limitBytes: meta.maxClipBytes)
         {
             Text(warning)
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.danger)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("weizhang.new.clipLarge")
@@ -199,10 +199,10 @@ private struct PanelContent: View {
     private var captureRow: some View {
         let full = editor.shots.count >= editor.shotCount
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) { captureControls(full: full) }
-            VStack(alignment: .leading, spacing: 8) { captureControls(full: full) }
+            HStack(spacing: Spacing.md) { captureControls(full: full) }
+            VStack(alignment: .leading, spacing: Spacing.sm) { captureControls(full: full) }
         }
-        .padding(.top, 8)
+        .padding(.top, Spacing.sm)
     }
 
     @ViewBuilder
@@ -219,7 +219,7 @@ private struct PanelContent: View {
         .accessibilityIdentifier("weizhang.new.capture")
         if full {
             Text(WeizhangMessages.shotsFull)
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
                 .accessibilityIdentifier("weizhang.new.shotsFull")
         }

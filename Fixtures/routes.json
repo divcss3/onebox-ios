@@ -275,6 +275,7 @@
     { "method": "POST", "path": "/api/agent/threads/:id/interrupt", "file": "agent/interrupted.json" },
 
     { "method": "GET", "path": "/api/weizhang/meta", "scenario": "profile-missing", "file": "weizhang/meta-profile-missing.json" },
+    { "method": "GET", "path": "/api/weizhang/meta", "scenario": "page-loading", "delay_ms": 600000, "file": "weizhang/meta-default.json" },
     { "method": "GET", "path": "/api/weizhang/meta", "file": "weizhang/meta-default.json" },
     { "method": "GET", "path": "/api/weizhang/profile", "scenario": "profile-missing", "file": "weizhang/profile-missing.json" },
     { "method": "GET", "path": "/api/weizhang/profile", "file": "weizhang/profile-default.json" },
@@ -292,7 +293,9 @@
     { "method": "GET", "path": "/api/weizhang/reports", "scenario": "reports-empty", "file": "weizhang/reports-empty.json" },
     { "method": "GET", "path": "/api/weizhang/reports", "scenario": "reports-failed", "status": 500, "file": "weizhang/reports-failed.json" },
     { "method": "GET", "path": "/api/weizhang/reports", "scenario": "reports-ambiguous", "file": "weizhang/reports-ambiguous.json" },
+    { "method": "GET", "path": "/api/weizhang/reports", "scenario": "reports-loading", "delay_ms": 600000, "file": "weizhang/reports-default.json" },
     { "method": "GET", "path": "/api/weizhang/reports", "file": "weizhang/reports-default.json" },
+    { "method": "GET", "path": "/api/weizhang/records", "scenario": "records-loading", "when": {"query_contains": "status=0"}, "delay_ms": 600000, "file": "weizhang/records-pending-page1.json" },
     { "method": "GET", "path": "/api/weizhang/records", "scenario": "records-failed", "status": 502, "file": "weizhang/records-error.json" },
     { "method": "GET", "path": "/api/weizhang/records", "scenario": "records-more-failed", "when": {"query_contains": "page=2"}, "status": 502, "file": "weizhang/records-error.json" },
     { "method": "GET", "path": "/api/weizhang/records", "scenario": "records-empty", "file": "weizhang/records-empty.json" },

@@ -12,28 +12,28 @@ struct CardHeaderView: View {
 
     var body: some View {
         let plateText = Text(plate)
-            .font(.title3.weight(.semibold))
+            .font(Typography.cardTitle)
             .foregroundStyle(.ink)
             .accessibilityIdentifier("\(idPrefix).plate")
         let typeText = Text(type)
-            .font(.body)
+            .font(Typography.rowTitle)
             .foregroundStyle(.inkSoft)
         let badge = StatusBadgeView(status: status)
         return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                 plateText
                 typeText
-                Spacer(minLength: 8)
+                Spacer(minLength: Spacing.sm)
                 badge
             }
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                     plateText
                     typeText
                 }
                 badge
             }
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 plateText
                 typeText
                 badge

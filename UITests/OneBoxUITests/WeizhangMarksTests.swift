@@ -37,7 +37,7 @@ final class WeizhangMarksTests: XCTestCase {
     @MainActor
     func testMarksListAccessibilityXL() {
         let app = launch(.light, .xl)
-        XCTAssertTrue(app.buttons["weizhang.marksButton"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.navigationBars.firstMatch.buttons["weizhang.menu"].waitForExistence(timeout: 12))
         attachScreenshot("weizhang-header-light-xl")
         openMarks(in: app)
         XCTAssertTrue(item("weizhang.device.status", in: app).waitForExistence(timeout: 10))
@@ -78,7 +78,7 @@ final class WeizhangMarksTests: XCTestCase {
         openMarks(in: app)
         tapWhenSettled(app.buttons["weizhang.marks.close"])
         XCTAssertTrue(waitForDisappearance(of: item("weizhang.marks", in: app)))
-        XCTAssertTrue(app.buttons["weizhang.marksButton"].exists, "回到违章举报页")
+        XCTAssertTrue(app.buttons["weizhang.menu"].exists, "回到违章举报页")
     }
 
     // MARK: 删一条与清空
@@ -379,10 +379,10 @@ final class WeizhangMarksTests: XCTestCase {
         app.descendants(matching: .any)[identifier]
     }
 
-    /// openMarks 点开页面右上角的「打点记录」，等弹层出现。
+    /// openMarks 点开导航栏右侧菜单里的「打点记录」，等弹层出现。
     @MainActor
     private func openMarks(in app: XCUIApplication) {
-        tapWhenSettled(app.buttons["weizhang.marksButton"])
+        tapWeizhangMenuItem("weizhang.marksButton", in: app)
         XCTAssertTrue(item("weizhang.marks", in: app).waitForExistence(timeout: 10), "打点记录弹层要出现")
     }
 

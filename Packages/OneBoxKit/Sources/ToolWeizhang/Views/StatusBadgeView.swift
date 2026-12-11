@@ -9,13 +9,13 @@ struct StatusBadgeView: View {
 
     var body: some View {
         let look = WeizhangFormat.describeStatus(status)
-        HStack(spacing: 6) {
+        HStack(spacing: Spacing.sm) {
             Circle()
                 .fill(look.tone.dotColor)
                 .frame(width: dotSize, height: dotSize)
                 .accessibilityHidden(true)
             Text(look.label)
-                .font(.subheadline.weight(.medium))
+                .font(Typography.rowDetail.weight(.medium))
                 .foregroundStyle(look.tone.textColor)
         }
         .accessibilityElement(children: .combine)

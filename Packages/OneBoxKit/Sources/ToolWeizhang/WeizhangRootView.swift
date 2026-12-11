@@ -20,7 +20,8 @@ public struct WeizhangRootView: View {
     }
 }
 
-/// WeizhangPage 是整页：顶部的「打点记录」「举报人资料」入口与没填完的提醒、新建举报、四个标签与「待提交」的举报列表。
+/// WeizhangPage 是整页：导航栏右侧是「选择视频」（没有视频时）与收着「打点记录」「举报人资料」的菜单；
+/// 页面里自上而下是没填完的提醒、新建举报、四个标签与当前标签的内容。
 /// 打点记录、举报人资料、常用地址与常用备注都从这里以弹层呈现。
 private struct WeizhangPage: View {
     let context: ToolContext
@@ -32,6 +33,9 @@ private struct WeizhangPage: View {
     @State private var presetsOpen = false
     @State private var remarksOpen = false
     @State private var marksOpen = false
+    /// showsPhotoPicker 与 showsFileImporter 是「选择视频」菜单打开两个系统选择器的开关（选择器挂在页面上，见 `videoImporter`）。
+    @State private var showsPhotoPicker = false
+    @State private var showsFileImporter = false
     /// marksAPI 是「打点记录」弹层用的接口：弹层每次打开都新建自己的状态，所以这里只留接口。
     private let marksAPI: any WeizhangMarksAPI
 
@@ -67,37 +71,32 @@ private struct WeizhangPage: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                content
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        PageScaffold {
+            content
         }
-        // 悬浮的选择视频按钮出现时，给它留出位置，最后几行才能滚到它上面。
-        .contentMargins(.bottom, showsPickButton ? 88 : 0, for: .scrollContent)
-        .overlay(alignment: .bottomTrailing) {
-            if showsPickButton {
-                VideoPickerMenu(model: intake)
-                    .padding(20)
-            }
-        }
+        .toolbar { toolbar }
+        .videoImporter(model: intake, showsPhotos: $showsPhotoPicker, showsFiles: $showsFileImporter)
         .refreshable { await model.refresh() }
-        .sheet(item: $profile) { ProfileSheet(model: $0) }
+        .sheet(item: $profile) { ProfileSheet(model: $0).sheetDetents() }
         .sheet(isPresented: $presetsOpen) {
             PresetsSheet(model: model.presets) { editor.form.illegalAddr = $0 }
+                .sheetDetents()
         }
         .sheet(isPresented: $remarksOpen) {
             RemarkSheet { editor.form.description = $0 }
+                .sheetDetents()
         }
-        .sheet(isPresented: $marksOpen) { MarksSheet(api: marksAPI) }
+        .sheet(isPresented: $marksOpen) { MarksSheet(api: marksAPI).sheetDetents() }
         // 详情跟着列表走：打开着的那条换了状态，详情也跟着变；它不在列表里了（提交成功被清掉、换了标签），详情随之收起。
         .sheet(
             isPresented: Binding(
                 get: { model.detail != nil },
                 set: { if !$0 { model.closeDetail() } })
         ) {
-            if let detail = model.detail { ReportDetailView(detail: detail, context: context) }
+            if let detail = model.detail {
+                ReportDetailView(detail: detail, context: context)
+                    .sheetDetents()
+            }
         }
         // 启动信息与列表的第一次读取由 `.task` 做（读完才开始轮询）；被别的标签盖住或 App 进了后台就歇着，回来补读一次。
         // 整个页面被换掉时视图模型随之释放，轮询跟着停。
@@ -122,18 +121,46 @@ private struct WeizhangPage: View {
         .onChange(of: editor.locating) { _, busy in map.busyChanged(to: busy) }
     }
 
-    /// showsPickButton 与 Web 一致：选了视频之后按钮就消失，换视频要先放弃当前这一个。
+    /// showsPickButton 与 Web 一致：选了视频之后入口就消失，换视频要先放弃当前这一个。
     private var showsPickButton: Bool {
         model.state.value != nil && !intake.hasVideo
     }
+
+    // MARK: 导航栏
+
+    /// toolbar 在页面读到之后才有：选择视频要启动信息里的大小上限，菜单里的两项也都依赖读到的资料。
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if showsPickButton {
+                VideoPickerMenu(model: intake, showsPhotos: $showsPhotoPicker, showsFiles: $showsFileImporter)
+            }
+            if model.state.value != nil {
+                PageMenu(WeizhangMessages.moreActions) {
+                    Button {
+                        marksOpen = true
+                    } label: {
+                        Label(WeizhangMessages.marksTitle, systemImage: "clock")
+                    }
+                    .accessibilityIdentifier("weizhang.marksButton")
+                    Button {
+                        profile = model.makeProfileModel()
+                    } label: {
+                        Label(WeizhangMessages.profileButton, systemImage: "person.text.rectangle")
+                    }
+                    .accessibilityIdentifier("weizhang.profileButton")
+                }
+                .accessibilityIdentifier("weizhang.menu")
+            }
+        }
+    }
+
+    // MARK: 内容
 
     @ViewBuilder
     private var content: some View {
         switch model.state {
         case .loading:
-            Text(LoadMessages.loading)
-                .foregroundStyle(.inkSoft)
-                .accessibilityIdentifier("loadState.loading")
+            skeleton
         case .failed(let message):
             InlineAlert(title: WeizhangMessages.loadFailureTitle, message: message) {
                 Task { await model.retry() }
@@ -143,60 +170,49 @@ private struct WeizhangPage: View {
         }
     }
 
+    /// skeleton 是启动信息读到之前的骨架：新建举报一块、列表一块；读屏只读第一块（「正在加载…」），第二块是装饰。
+    private var skeleton: some View {
+        VStack(alignment: .leading, spacing: Spacing.xl) {
+            GroupedSection(WeizhangMessages.newReportTitle) {
+                LoadingPlaceholder(rows: 2)
+                    .padding(Spacing.lg)
+            }
+            GroupedSection {
+                LoadingPlaceholder(rows: 4)
+                    .padding(Spacing.lg)
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
     private var loaded: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            header
+        VStack(alignment: .leading, spacing: Spacing.xl) {
             if model.missing > 0 { missingBanner }
             newReport
-            WeizhangTabStrip(model: model)
-            tabContent
-        }
-    }
-
-    // MARK: 顶部
-
-    /// header 放两个按钮：字放得很大时并排放不下（标签会被挤成一字一行），改成上下排。
-    private var header: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-                headerButtons
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                WeizhangTabStrip(model: model)
+                tabContent
             }
-            VStack(alignment: .leading, spacing: 8) { headerButtons }
         }
-    }
-
-    @ViewBuilder
-    private var headerButtons: some View {
-        OneBoxButton(WeizhangMessages.marksTitle, systemImage: "clock", variant: .secondary, size: .small) {
-            marksOpen = true
-        }
-        .accessibilityIdentifier("weizhang.marksButton")
-        OneBoxButton(
-            WeizhangMessages.profileButton, systemImage: "person.text.rectangle", variant: .secondary, size: .small
-        ) {
-            profile = model.makeProfileModel()
-        }
-        .accessibilityIdentifier("weizhang.profileButton")
     }
 
     private var missingBanner: some View {
-        OneBoxCard {
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(WeizhangMessages.profileMissingTitle)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.warning)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(WeizhangMessages.profileMissingDetail(model.missing))
-                        .font(.subheadline)
-                        .foregroundStyle(.inkSoft)
-                }
-                OneBoxButton(WeizhangMessages.fillProfile, variant: .secondary, size: .small) {
-                    profile = model.makeProfileModel()
-                }
-                .accessibilityIdentifier("weizhang.missing.fill")
+        GroupedSection {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(WeizhangMessages.profileMissingTitle)
+                    .font(Typography.cardTitle)
+                    .foregroundStyle(.warning)
+                    .accessibilityAddTraits(.isHeader)
+                Text(WeizhangMessages.profileMissingDetail(model.missing))
+                    .font(Typography.rowDetail)
+                    .foregroundStyle(.inkSoft)
             }
+            .padding(Spacing.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            GroupedButtonRow(WeizhangMessages.fillProfile, systemImage: "person.text.rectangle") {
+                profile = model.makeProfileModel()
+            }
+            .accessibilityIdentifier("weizhang.missing.fill")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("weizhang.missing")
@@ -232,19 +248,23 @@ private struct WeizhangPage: View {
     private var localList: some View {
         switch model.reports.phase {
         case .loading:
-            Text(LoadMessages.loading)
-                .foregroundStyle(.inkSoft)
-                .accessibilityIdentifier("weizhang.reports.loading")
+            GroupedSection {
+                LoadingPlaceholder(rows: 3)
+                    .padding(Spacing.lg)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("weizhang.reports.loading")
         case .failed(let message):
             InlineAlert(title: WeizhangMessages.reportsFailureTitle, message: message) {
                 Task { await model.reports.retry() }
             }
         case .ready:
             if model.reports.reports.isEmpty {
-                EmptyHint(WeizhangMessages.reportsEmpty)
+                EmptyState(systemImage: "tray", title: WeizhangMessages.reportsEmpty)
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("weizhang.reports.empty")
             } else {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Spacing.md) {
                     ForEach(model.reports.reports) { ReportRowView(report: $0, model: model.reports) }
                 }
                 .accessibilityIdentifier("weizhang.reports.list")

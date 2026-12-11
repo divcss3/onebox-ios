@@ -8,36 +8,36 @@ struct ProfileSheet: View {
     let model: ProfileModel
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let failureAnchor = "failure"
 
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(WeizhangMessages.profileDescription)
-                            .font(.subheadline)
-                            .foregroundStyle(.inkSoft)
-                        // 失败放在表单上面：下面的字段有七项，写在最底下的话手机上要滚下去才看得见。
-                        if let failure = model.failure {
-                            Text(failure)
-                                .font(.subheadline)
-                                .foregroundStyle(.danger)
-                                .id(Self.failureAnchor)
-                                .accessibilityIdentifier("weizhang.profile.failure")
-                        }
-                        content
+                PageScaffold(spacing: Spacing.lg) {
+                    Text(WeizhangMessages.profileDescription)
+                        .font(Typography.rowDetail)
+                        .foregroundStyle(.inkSoft)
+                        .padding(.horizontal, Spacing.lg)
+                    // 失败放在表单上面：下面的字段有七项，写在最底下的话手机上要滚下去才看得见。
+                    if let failure = model.failure {
+                        Text(failure)
+                            .font(Typography.rowDetail)
+                            .foregroundStyle(.danger)
+                            .padding(.horizontal, Spacing.lg)
+                            .id(Self.failureAnchor)
+                            .accessibilityIdentifier("weizhang.profile.failure")
                     }
-                    .padding(16)
+                    content
                 }
                 .onChange(of: model.failure) { _, failure in
                     guard failure != nil else { return }
-                    withAnimation { proxy.scrollTo(Self.failureAnchor, anchor: .top) }
+                    withAnimation(reduceMotion ? nil : Motion.snappy) {
+                        proxy.scrollTo(Self.failureAnchor, anchor: .top)
+                    }
                 }
             }
-            .scrollDismissesKeyboard(.interactively)
-            .background(Token.canvas)
             .navigationTitle(WeizhangMessages.profileTitle)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -69,9 +69,12 @@ struct ProfileSheet: View {
     private var content: some View {
         switch model.state {
         case .loading:
-            Text(LoadMessages.loading)
-                .foregroundStyle(.inkSoft)
-                .accessibilityIdentifier("weizhang.profile.loading")
+            GroupedSection {
+                LoadingPlaceholder(rows: 5)
+                    .padding(Spacing.lg)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("weizhang.profile.loading")
         case .failed(let message):
             InlineAlert(message: message) {
                 Task { await model.load() }
@@ -84,32 +87,26 @@ struct ProfileSheet: View {
 
     @ViewBuilder
     private var fields: some View {
-        OneBoxCard {
-            VStack(alignment: .leading, spacing: 16) {
+        GroupedSection {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
                 ForEach(model.required) { field in
                     OneBoxTextField(
                         field.label, text: draft(of: field),
                         identifier: "weizhang.profile.field.\(field.key)")
                 }
             }
+            .padding(Spacing.lg)
         }
         if !model.optional.isEmpty {
-            OneBoxCard {
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(WeizhangMessages.profileOptionalTitle)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.ink)
-                        Text(WeizhangMessages.profileOptionalNote)
-                            .font(.subheadline)
-                            .foregroundStyle(.inkSoft)
-                    }
+            GroupedSection(WeizhangMessages.profileOptionalTitle, footer: WeizhangMessages.profileOptionalNote) {
+                VStack(alignment: .leading, spacing: Spacing.lg) {
                     ForEach(model.optional) { field in
                         OneBoxTextField(
                             field.label, text: draft(of: field),
                             identifier: "weizhang.profile.field.\(field.key)")
                     }
                 }
+                .padding(Spacing.lg)
             }
         }
     }

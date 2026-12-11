@@ -12,24 +12,21 @@ struct PresetsSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(WeizhangMessages.presetsDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(.inkSoft)
-                    addCard
-                    if let failure = model.failure {
-                        Text(failure)
-                            .font(.subheadline)
-                            .foregroundStyle(.danger)
-                            .accessibilityIdentifier("weizhang.presets.failure")
-                    }
-                    list
+            PageScaffold(spacing: Spacing.lg) {
+                Text(WeizhangMessages.presetsDescription)
+                    .font(Typography.rowDetail)
+                    .foregroundStyle(.inkSoft)
+                    .padding(.horizontal, Spacing.lg)
+                addSection
+                if let failure = model.failure {
+                    Text(failure)
+                        .font(Typography.rowDetail)
+                        .foregroundStyle(.danger)
+                        .padding(.horizontal, Spacing.lg)
+                        .accessibilityIdentifier("weizhang.presets.failure")
                 }
-                .padding(16)
+                list
             }
-            .scrollDismissesKeyboard(.interactively)
-            .background(Token.canvas)
             .navigationTitle(WeizhangMessages.presetsTitle)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -45,22 +42,18 @@ struct PresetsSheet: View {
 
     // MARK: 新增
 
-    private var addCard: some View {
+    private var addSection: some View {
         @Bindable var model = model
-        return OneBoxCard {
-            VStack(alignment: .leading, spacing: 12) {
-                OneBoxTextField(
-                    WeizhangMessages.presetNewLabel, text: $model.draft, maxLength: WeizhangMessages.presetMaxLength,
-                    identifier: "weizhang.presets.draft", onSubmit: { add() }
-                )
-                .disabled(model.adding)
-                OneBoxButton(
-                    WeizhangMessages.presetAdd, systemImage: "plus", variant: .secondary, size: .small,
-                    isLoading: model.adding
-                ) { add() }
+        return GroupedSection {
+            OneBoxTextField(
+                WeizhangMessages.presetNewLabel, text: $model.draft, maxLength: WeizhangMessages.presetMaxLength,
+                identifier: "weizhang.presets.draft", onSubmit: { add() }
+            )
+            .disabled(model.adding)
+            .padding(Spacing.lg)
+            GroupedButtonRow(WeizhangMessages.presetAdd, systemImage: "plus", isLoading: model.adding) { add() }
                 .disabled(!model.canAdd)
                 .accessibilityIdentifier("weizhang.presets.add")
-            }
         }
     }
 
@@ -73,95 +66,92 @@ struct PresetsSheet: View {
     @ViewBuilder
     private var list: some View {
         if model.items.isEmpty {
-            EmptyHint(WeizhangMessages.presetsEmpty)
+            EmptyState(systemImage: "mappin.and.ellipse", title: WeizhangMessages.presetsEmpty)
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("weizhang.presets.empty")
         } else {
-            OneBoxCard(padded: false) {
-                VStack(spacing: 0) {
-                    ForEach(Array(model.items.enumerated()), id: \.element.id) { index, preset in
-                        if index > 0 { Divider() }
-                        row(preset)
-                    }
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                ForEach(model.items, id: \.id) { preset in
+                    card(preset)
                 }
             }
         }
     }
 
-    @ViewBuilder
-    private func row(_ preset: WeizhangPreset) -> some View {
+    /// card 是一条常用地址一组：上面是地址（编辑时是输入框），底下通栏的一排操作。
+    private func card(_ preset: WeizhangPreset) -> some View {
         @Bindable var model = model
-        VStack(alignment: .leading, spacing: 8) {
-            if model.editingID == preset.id {
+        let editing = model.editingID == preset.id
+        return GroupedSection {
+            if editing {
                 OneBoxTextField(
                     WeizhangMessages.presetEditLabel, text: $model.editDraft,
                     maxLength: WeizhangMessages.presetMaxLength, identifier: "weizhang.presets.editDraft",
                     onSubmit: { saveEdit(preset) }
                 )
                 .disabled(model.busyID == preset.id)
-                HStack(spacing: 8) {
-                    OneBoxButton(WeizhangMessages.cancel, variant: .secondary, size: .small) { model.cancelEdit() }
-                        .disabled(model.busyID == preset.id)
-                        .accessibilityIdentifier("weizhang.presets.editCancel")
-                    OneBoxButton(
-                        WeizhangMessages.save, variant: .primary, size: .small, isLoading: model.busyID == preset.id
-                    ) { saveEdit(preset) }
-                    .disabled(WeizhangFormat.trimmed(model.editDraft).isEmpty)
-                    .accessibilityIdentifier("weizhang.presets.editSave")
-                }
+                .padding(Spacing.lg)
+                GroupedActionStrip(editActions(preset))
             } else {
                 Text(preset.address)
-                    .font(.body)
+                    .font(Typography.rowTitle)
                     .foregroundStyle(.ink)
+                    .padding(Spacing.lg)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("weizhang.preset.\(preset.id).address")
-                actions(preset)
+                GroupedActionStrip(actions(preset))
             }
         }
-        .padding(16)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("weizhang.preset.\(preset.id)")
     }
 
-    private func actions(_ preset: WeizhangPreset) -> some View {
-        let confirming = model.confirmingID == preset.id
-        let others = model.busyID != 0
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { actionButtons(preset, confirming: confirming, others: others) }
-            VStack(alignment: .leading, spacing: 8) { actionButtons(preset, confirming: confirming, others: others) }
-        }
+    private func editActions(_ preset: WeizhangPreset) -> [GroupedAction] {
+        let busy = model.busyID == preset.id
+        return [
+            GroupedAction(
+                id: "weizhang.presets.editCancel", title: WeizhangMessages.cancel, isEnabled: !busy
+            ) { model.cancelEdit() },
+            GroupedAction(
+                id: "weizhang.presets.editSave", title: WeizhangMessages.save, isEmphasized: true, isLoading: busy,
+                isEnabled: !WeizhangFormat.trimmed(model.editDraft).isEmpty
+            ) { saveEdit(preset) },
+        ]
     }
 
-    @ViewBuilder
-    private func actionButtons(_ preset: WeizhangPreset, confirming: Bool, others: Bool) -> some View {
-        OneBoxButton(WeizhangMessages.presetUse, variant: .secondary, size: .small) {
-            onUse(preset.address)
-            dismiss()
-        }
-        .disabled(others)
-        .accessibilityLabel("\(WeizhangMessages.presetUse) \(preset.address)")
-        .accessibilityIdentifier("weizhang.preset.\(preset.id).use")
-        if confirming {
-            OneBoxButton(WeizhangMessages.cancel, variant: .secondary, size: .small) { model.cancelConfirm() }
-                .disabled(others)
-                .accessibilityIdentifier("weizhang.preset.\(preset.id).cancelDelete")
-        } else {
-            OneBoxButton(WeizhangMessages.presetEdit, systemImage: "pencil", variant: .plain, size: .small) {
-                model.startEdit(preset)
+    private func actions(_ preset: WeizhangPreset) -> [GroupedAction] {
+        let confirming = model.confirmingID == preset.id
+        let others = model.busyID != 0
+        let prefix = "weizhang.preset.\(preset.id)"
+        var list = [
+            GroupedAction(
+                id: "\(prefix).use", title: WeizhangMessages.presetUse, systemImage: "arrow.down.doc",
+                isEnabled: !others, accessibilityLabel: "\(WeizhangMessages.presetUse) \(preset.address)"
+            ) {
+                onUse(preset.address)
+                dismiss()
             }
-            .disabled(others)
-            .accessibilityLabel("\(WeizhangMessages.presetEdit) \(preset.address)")
-            .accessibilityIdentifier("weizhang.preset.\(preset.id).edit")
+        ]
+        if confirming {
+            list.append(
+                GroupedAction(
+                    id: "\(prefix).cancelDelete", title: WeizhangMessages.cancel, isEnabled: !others
+                ) { model.cancelConfirm() })
+        } else {
+            list.append(
+                GroupedAction(
+                    id: "\(prefix).edit", title: WeizhangMessages.presetEdit, systemImage: "pencil",
+                    isEnabled: !others, accessibilityLabel: "\(WeizhangMessages.presetEdit) \(preset.address)"
+                ) { model.startEdit(preset) })
         }
-        OneBoxButton(
-            confirming ? WeizhangMessages.confirmDelete : WeizhangMessages.delete,
-            systemImage: confirming ? nil : "trash", variant: confirming ? .dangerSolid : .plain, size: .small,
-            isLoading: model.busyID == preset.id
-        ) { remove(preset) }
-        .disabled(others)
-        .accessibilityLabel(
-            "\(confirming ? WeizhangMessages.confirmDelete : WeizhangMessages.delete) \(preset.address)"
-        )
-        .accessibilityIdentifier("weizhang.preset.\(preset.id).delete")
+        let deleteTitle = confirming ? WeizhangMessages.confirmDelete : WeizhangMessages.delete
+        list.append(
+            GroupedAction(
+                id: "\(prefix).delete", title: deleteTitle, systemImage: confirming ? nil : "trash", tone: .danger,
+                isEmphasized: confirming, isLoading: model.busyID == preset.id, isEnabled: !others,
+                accessibilityLabel: "\(deleteTitle) \(preset.address)"
+            ) { remove(preset) })
+        return list
     }
 
     private func saveEdit(_ preset: WeizhangPreset) {

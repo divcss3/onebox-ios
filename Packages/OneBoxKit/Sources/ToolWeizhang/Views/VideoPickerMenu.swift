@@ -28,25 +28,26 @@ extension EnvironmentValues {
     @Entry public var weizhangExtraVideoSources: [ExtraVideoSource] = []
 }
 
-/// VideoPickerMenu 是右下悬浮的「选择视频」按钮：点开选「照片与视频」或「文件」。
-/// 选中的视频先落到本 App 的临时目录（见 `TempVideoStore`），再交给 `VideoIntakeModel`：
-/// 上传要花很久、取首帧要反复读，都不能一直占着相册的导出或别的应用的文件。
+/// VideoPickerMenu 是导航栏右侧的「选择视频」菜单：点开选「照片与视频」或「文件」。
+/// 菜单里只置位两个开关，真正的系统选择器挂在页面上（见 `videoImporter`）：菜单项在菜单收起时就被拆掉，
+/// 挂在它身上的选择器会跟着消失。
 struct VideoPickerMenu: View {
     let model: VideoIntakeModel
+    @Binding var showsPhotos: Bool
+    @Binding var showsFiles: Bool
 
     @Environment(\.weizhangExtraVideoSources) private var extraSources
-    @State private var photoItem: PhotosPickerItem?
-    @State private var showsFileImporter = false
 
     var body: some View {
-        Menu {
-            // `.current` 不让系统为了兼容性重新编码：行车记录仪的 H.265 视频转码要好几分钟，还会换掉原始文件。
-            PhotosPicker(selection: $photoItem, matching: .videos, preferredItemEncoding: .current) {
+        PageMenu(WeizhangMessages.pickVideo, systemImage: "video.badge.plus") {
+            Button {
+                showsPhotos = true
+            } label: {
                 Label(WeizhangMessages.pickFromPhotos, systemImage: "photo.on.rectangle")
             }
             .accessibilityIdentifier("weizhang.pick.photos")
             Button {
-                showsFileImporter = true
+                showsFiles = true
             } label: {
                 Label(WeizhangMessages.pickFromFiles, systemImage: "folder")
             }
@@ -59,22 +60,43 @@ struct VideoPickerMenu: View {
                 }
                 .accessibilityIdentifier("weizhang.pick.\(source.id)")
             }
-        } label: {
-            Image(systemName: "film")
         }
-        .buttonStyle(.floating)
         .disabled(model.isImporting)
-        .accessibilityLabel(WeizhangMessages.pickVideo)
         .accessibilityIdentifier("weizhang.pick")
-        .fileImporter(isPresented: $showsFileImporter, allowedContentTypes: [.movie]) { result in
-            guard case .success(let url) = result else { return }
-            Task { await importFile(url) }
-        }
-        .onChange(of: photoItem) { _, item in
-            guard let item else { return }
-            photoItem = nil
-            Task { await model.importVideo { try await Self.export(item) } }
-        }
+    }
+}
+
+extension View {
+    /// videoImporter 把相册与「文件」两个系统选择器挂在这个视图上，由 `VideoPickerMenu` 置位开关来打开。
+    /// 选中的视频先落到本 App 的临时目录（见 `TempVideoStore`），再交给 `VideoIntakeModel`：
+    /// 上传要花很久、取首帧要反复读，都不能一直占着相册的导出或别的应用的文件。
+    func videoImporter(model: VideoIntakeModel, showsPhotos: Binding<Bool>, showsFiles: Binding<Bool>) -> some View {
+        modifier(VideoImporter(model: model, showsPhotos: showsPhotos, showsFiles: showsFiles))
+    }
+}
+
+private struct VideoImporter: ViewModifier {
+    let model: VideoIntakeModel
+    @Binding var showsPhotos: Bool
+    @Binding var showsFiles: Bool
+
+    @State private var photoItem: PhotosPickerItem?
+
+    func body(content: Content) -> some View {
+        content
+            // `.current` 不让系统为了兼容性重新编码：行车记录仪的 H.265 视频转码要好几分钟，还会换掉原始文件。
+            .photosPicker(
+                isPresented: $showsPhotos, selection: $photoItem, matching: .videos, preferredItemEncoding: .current
+            )
+            .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.movie]) { result in
+                guard case .success(let url) = result else { return }
+                Task { await importFile(url) }
+            }
+            .onChange(of: photoItem) { _, item in
+                guard let item else { return }
+                photoItem = nil
+                Task { await model.importVideo { try await Self.export(item) } }
+            }
     }
 
     /// importFile 把「文件」里选的视频拷进来。安全范围的访问只在这一段里有效；大小在拷之前就量一下，太大的不必白拷几 GB。

@@ -70,10 +70,25 @@ extension XCTestCase {
         return element.exists && element.isHittable
     }
 
-    /// pickWeizhangSample 从违章举报页的「选择视频」菜单里选夹具模式多出来的示例视频。
+    /// pickWeizhangSample 从违章举报页导航栏里的「选择视频」菜单里选夹具模式多出来的示例视频。
     @MainActor
     func pickWeizhangSample(in app: XCUIApplication) {
         tapWhenSettled(app.buttons["weizhang.pick"])
         tapWhenSettled(app.buttons["示例视频"])
+    }
+
+    /// weizhangTab 是违章举报页分段控件里的一段。`raw` 是标签的取值（`local`、`0`、`3`、`4`，
+    /// 依次是待提交、受理中、审核通过、审核未通过），段按这个顺序排；段没有自己的标识符，只能按序号取，读作「待提交 4」这样带着数量。
+    @MainActor
+    func weizhangTab(_ raw: String, in app: XCUIApplication) -> XCUIElement {
+        let order = ["local", "0", "3", "4"]
+        return app.segmentedControls["weizhang.tabs"].buttons.element(boundBy: order.firstIndex(of: raw) ?? 0)
+    }
+
+    /// tapWeizhangMenuItem 点开违章举报页导航栏右侧的「更多操作」菜单，再点其中的一项（打点记录、举报人资料）。
+    @MainActor
+    func tapWeizhangMenuItem(_ identifier: String, in app: XCUIApplication) {
+        tapWhenSettled(app.buttons["weizhang.menu"])
+        tapWhenSettled(app.buttons[identifier])
     }
 }

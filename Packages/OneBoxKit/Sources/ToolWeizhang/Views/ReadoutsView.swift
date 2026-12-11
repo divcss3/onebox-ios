@@ -8,13 +8,13 @@ struct ReadoutsView: View {
     var body: some View {
         let readouts = WeizhangPresentation.readouts(for: result)
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .top, spacing: Spacing.lg) {
                 ForEach(readouts, id: \.kind) { readout in
                     ReadoutView(readout: readout, trailing: readout.kind == .place)
                         .frame(maxWidth: .infinity, alignment: readout.kind == .place ? .trailing : .leading)
                 }
             }
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
                 ForEach(readouts, id: \.kind) { readout in
                     ReadoutView(readout: readout, trailing: false)
                 }
@@ -48,25 +48,25 @@ private struct ReadoutView: View {
     }
 
     var body: some View {
-        VStack(alignment: trailing ? .trailing : .leading, spacing: 2) {
+        VStack(alignment: trailing ? .trailing : .leading, spacing: Spacing.xs) {
             // 字放大后标签与值并排放不下：值放到标签下面，而不是在日期中间折行。
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.sm) {
                     label
                     value
                 }
-                VStack(alignment: trailing ? .trailing : .leading, spacing: 2) {
+                VStack(alignment: trailing ? .trailing : .leading, spacing: Spacing.xs) {
                     label
                     value
                 }
             }
-            .font(.subheadline)
+            .font(Typography.rowDetail)
             .multilineTextAlignment(trailing ? .trailing : .leading)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(id)
             if readout.showsRaw {
                 Text(WeizhangMessages.ocrRead(readout.raw))
-                    .font(.subheadline)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
                     .multilineTextAlignment(trailing ? .trailing : .leading)
                     .accessibilityIdentifier("\(id).raw")

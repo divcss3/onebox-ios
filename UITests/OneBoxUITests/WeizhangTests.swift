@@ -13,8 +13,8 @@ final class WeizhangTests: XCTestCase {
         let app = launch(.light, .standard)
         XCTAssertTrue(item("weizhang.tabs", in: app).waitForExistence(timeout: 12))
         XCTAssertFalse(item("weizhang.missing", in: app).exists, "资料填全了就没有提醒")
-        XCTAssertEqual(app.buttons["weizhang.tab.local"].label, "待提交 4", "标签的读法带着数量")
-        XCTAssertTrue(app.buttons["weizhang.tab.local"].isSelected)
+        XCTAssertEqual(weizhangTab("local", in: app).label, "待提交 4", "标签的读法带着数量")
+        XCTAssertTrue(weizhangTab("local", in: app).isSelected)
         attachScreenshot("weizhang-default-light-standard")
         app.swipeUp()
         attachScreenshot("weizhang-default-light-scrolled")
@@ -34,10 +34,63 @@ final class WeizhangTests: XCTestCase {
         let app = launch(.light, .xl)
         // 字放得很大时四个标签一行放不下，改成一个菜单。
         XCTAssertTrue(item("weizhang.tabs.menu", in: app).waitForExistence(timeout: 12))
-        XCTAssertTrue(app.buttons["weizhang.profileButton"].exists)
+        XCTAssertTrue(app.navigationBars.firstMatch.buttons["weizhang.menu"].exists, "字号放大后菜单仍在导航栏里")
         attachScreenshot("weizhang-default-light-xl")
         app.swipeUp()
         attachScreenshot("weizhang-default-light-xl-scrolled")
+    }
+
+    @MainActor
+    func testNavigationBarHoldsThePageActions() {
+        let app = launch(.light, .standard)
+        let bar = app.navigationBars.firstMatch
+        let pick = bar.buttons["weizhang.pick"]
+        let menu = bar.buttons["weizhang.menu"]
+        XCTAssertTrue(pick.waitForExistence(timeout: 12), "选择视频在导航栏右侧")
+        XCTAssertTrue(menu.exists, "打点记录与举报人资料收在菜单里")
+        XCTAssertTrue(pick.isHittable)
+        XCTAssertTrue(menu.isHittable)
+        XCTAssertLessThan(pick.frame.minX, menu.frame.minX, "选择视频在菜单左边")
+        XCTAssertEqual(pick.label, "选择视频")
+        XCTAssertEqual(menu.label, "更多操作")
+        XCTAssertFalse(app.buttons["weizhang.marksButton"].exists, "页面里不再摆这两个按钮")
+        tapWhenSettled(menu)
+        XCTAssertEqual(app.buttons["weizhang.marksButton"].label, "打点记录")
+        XCTAssertEqual(app.buttons["weizhang.profileButton"].label, "举报人资料")
+        attachScreenshot("weizhang-menu-light-standard")
+    }
+
+    @MainActor
+    func testPageShowsASkeletonWhileItLoads() {
+        let app = launch(.light, .standard, scenario: "page-loading")
+        let loading = item("loadState.loading", in: app)
+        XCTAssertTrue(loading.waitForExistence(timeout: 12), "读启动信息时是骨架，不是一行字")
+        XCTAssertEqual(loading.label, "正在加载…")
+        XCTAssertFalse(app.buttons["weizhang.pick"].exists, "页面没读到之前不能选视频")
+        XCTAssertFalse(app.buttons["weizhang.menu"].exists, "读到之前菜单里的两项也没用")
+        attachScreenshot("weizhang-loading-light-standard")
+    }
+
+    @MainActor
+    func testReportListShowsASkeletonWhileItLoads() {
+        let app = launch(.light, .standard, scenario: "reports-loading")
+        XCTAssertTrue(item("weizhang.reports.loading", in: app).waitForExistence(timeout: 12))
+        XCTAssertTrue(item("loadState.loading", in: app).exists)
+        XCTAssertTrue(app.segmentedControls["weizhang.tabs"].exists, "标签先出来，列表在下面等")
+        XCTAssertEqual(weizhangTab("local", in: app).label, "待提交", "列表还没读回来，数量先不写，免得 0 被当成真的一条也没有")
+        XCTAssertFalse(item("weizhang.reports.list", in: app).exists)
+        attachScreenshot("weizhang-reports-loading-light-standard")
+    }
+
+    @MainActor
+    func testTabsAreTheSystemSegmentedControl() {
+        let app = launch(.light, .standard)
+        let tabs = app.segmentedControls["weizhang.tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 12))
+        let labels = (0..<tabs.buttons.count).map { tabs.buttons.element(boundBy: $0).label }
+        XCTAssertEqual(labels.count, 4)
+        XCTAssertEqual(
+            labels.map { $0.split(separator: " ").first.map(String.init) ?? $0 }, ["待提交", "受理中", "审核通过", "审核未通过"])
     }
 
     @MainActor
@@ -68,7 +121,7 @@ final class WeizhangTests: XCTestCase {
     func testEmptyReports() {
         let app = launch(.light, .standard, scenario: "reports-empty")
         XCTAssertTrue(item("weizhang.reports.empty", in: app).waitForExistence(timeout: 12))
-        XCTAssertEqual(app.buttons["weizhang.tab.local"].label, "待提交 0")
+        XCTAssertEqual(weizhangTab("local", in: app).label, "待提交 0")
         attachScreenshot("weizhang-empty-light-standard")
     }
 
@@ -86,11 +139,11 @@ final class WeizhangTests: XCTestCase {
     func testTabsSwitch() {
         let app = launch(.light, .standard)
         XCTAssertTrue(item("weizhang.tabs", in: app).waitForExistence(timeout: 12))
-        tapWhenSettled(app.buttons["weizhang.tab.0"])
-        XCTAssertTrue(app.buttons["weizhang.tab.0"].isSelected)
-        XCTAssertFalse(app.buttons["weizhang.tab.local"].isSelected)
+        tapWhenSettled(weizhangTab("0", in: app))
+        XCTAssertTrue(weizhangTab("0", in: app).isSelected)
+        XCTAssertFalse(weizhangTab("local", in: app).isSelected)
         XCTAssertFalse(item("weizhang.reports.list", in: app).exists, "切到别的标签，待提交的列表收起")
-        tapWhenSettled(app.buttons["weizhang.tab.local"])
+        tapWhenSettled(weizhangTab("local", in: app))
         XCTAssertTrue(item("weizhang.reports.list", in: app).waitForExistence(timeout: 5))
     }
 
@@ -146,8 +199,8 @@ final class WeizhangTests: XCTestCase {
     @MainActor
     func testProfileSaveFailureStaysInTheSheet() {
         let app = launch(.light, .standard, scenario: "profile-save-failed")
-        XCTAssertTrue(app.buttons["weizhang.profileButton"].waitForExistence(timeout: 12))
-        tapWhenSettled(app.buttons["weizhang.profileButton"])
+        XCTAssertTrue(app.buttons["weizhang.menu"].waitForExistence(timeout: 12))
+        tapWeizhangMenuItem("weizhang.profileButton", in: app)
         let name = app.textFields["weizhang.profile.field.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
 
@@ -165,15 +218,15 @@ final class WeizhangTests: XCTestCase {
     @MainActor
     func testProfileSheetDarkAndXL() {
         let dark = launch(.dark, .standard)
-        XCTAssertTrue(dark.buttons["weizhang.profileButton"].waitForExistence(timeout: 12))
-        tapWhenSettled(dark.buttons["weizhang.profileButton"])
+        XCTAssertTrue(dark.buttons["weizhang.menu"].waitForExistence(timeout: 12))
+        tapWeizhangMenuItem("weizhang.profileButton", in: dark)
         XCTAssertTrue(dark.textFields["weizhang.profile.field.name"].waitForExistence(timeout: 10))
         attachScreenshot("weizhang-profile-dark-standard")
         dark.terminate()
 
         let xl = launch(.light, .xl)
-        XCTAssertTrue(xl.buttons["weizhang.profileButton"].waitForExistence(timeout: 12))
-        tapWhenSettled(xl.buttons["weizhang.profileButton"])
+        XCTAssertTrue(xl.buttons["weizhang.menu"].waitForExistence(timeout: 12))
+        tapWeizhangMenuItem("weizhang.profileButton", in: xl)
         XCTAssertTrue(xl.textFields["weizhang.profile.field.name"].waitForExistence(timeout: 10))
         attachScreenshot("weizhang-profile-light-xl")
     }

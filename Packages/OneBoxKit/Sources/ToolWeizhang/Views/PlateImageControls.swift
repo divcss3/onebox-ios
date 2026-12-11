@@ -39,8 +39,8 @@ struct PlateImageControls: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { buttons }
-            VStack(alignment: .leading, spacing: 8) { buttons }
+            HStack(spacing: Spacing.sm) { buttons }
+            VStack(alignment: .leading, spacing: Spacing.sm) { buttons }
         }
         .onChange(of: photoItem) { _, item in
             guard let item else { return }

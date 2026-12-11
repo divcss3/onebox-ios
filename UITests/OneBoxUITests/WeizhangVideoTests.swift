@@ -14,7 +14,7 @@ final class WeizhangVideoTests: XCTestCase {
         let app = launch(.light, .standard)
         XCTAssertTrue(item("weizhang.new.hint", in: app).waitForExistence(timeout: 12), "没选视频时说明怎么选")
         XCTAssertEqual(
-            item("weizhang.new.hint", in: app).label, "点右下角的“选择视频”，选一段行车记录仪拍到的违章视频，会自动识别画面里的时间和位置。")
+            item("weizhang.new.hint", in: app).label, "点右上角的“选择视频”，选一段行车记录仪拍到的违章视频，会自动识别画面里的时间和位置。")
         let pick = app.buttons["weizhang.pick"]
         XCTAssertEqual(pick.label, "选择视频")
         attachScreenshot("weizhang-new-empty-light-standard")

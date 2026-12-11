@@ -10,18 +10,15 @@ struct RemarkSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text(WeizhangMessages.remarksDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(.inkSoft)
-                    ForEach(Array(WeizhangRemarks.groups.enumerated()), id: \.element.id) { groupIndex, group in
-                        section(group, groupIndex: groupIndex)
-                    }
+            PageScaffold(spacing: Spacing.lg) {
+                Text(WeizhangMessages.remarksDescription)
+                    .font(Typography.rowDetail)
+                    .foregroundStyle(.inkSoft)
+                    .padding(.horizontal, Spacing.lg)
+                ForEach(Array(WeizhangRemarks.groups.enumerated()), id: \.element.id) { groupIndex, group in
+                    section(group, groupIndex: groupIndex)
                 }
-                .padding(16)
             }
-            .background(Token.canvas)
             .navigationTitle(WeizhangMessages.remarksTitle)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -36,30 +33,22 @@ struct RemarkSheet: View {
     }
 
     private func section(_ group: WeizhangRemarkGroup, groupIndex: Int) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(group.title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.inkSoft)
-            OneBoxCard(padded: false) {
-                VStack(spacing: 0) {
-                    ForEach(Array(group.items.enumerated()), id: \.offset) { itemIndex, item in
-                        if itemIndex > 0 { Divider() }
-                        Button {
-                            onPick(item)
-                            dismiss()
-                        } label: {
-                            Text(item)
-                                .font(.body)
-                                .foregroundStyle(.ink)
-                                .multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(16)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("weizhang.remark.\(groupIndex).\(itemIndex)")
-                    }
+        GroupedSection(group.title) {
+            ForEach(Array(group.items.enumerated()), id: \.offset) { itemIndex, item in
+                Button {
+                    onPick(item)
+                    dismiss()
+                } label: {
+                    Text(item)
+                        .font(Typography.rowTitle)
+                        .foregroundStyle(.ink)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, Spacing.lg)
+                        .padding(.vertical, Spacing.md)
+                        .frame(maxWidth: .infinity, minHeight: Metrics.minTapTarget, alignment: .leading)
                 }
+                .buttonStyle(.groupedRow)
+                .accessibilityIdentifier("weizhang.remark.\(groupIndex).\(itemIndex)")
             }
         }
     }

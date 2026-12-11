@@ -12,8 +12,10 @@ struct ShotGridView: View {
 
     var body: some View {
         // 格子数量由服务器的启动信息决定；固定宽度的三列在手机上刚好，字再大也只是底下的一行改成上下排。
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3), spacing: 12)
-        {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.md, alignment: .top), count: 3),
+            spacing: Spacing.md
+        ) {
             ForEach(0..<slotCount, id: \.self) { index in
                 slot(number: index + 1, shot: index < shots.count ? shots[index] : nil)
             }
@@ -24,7 +26,7 @@ struct ShotGridView: View {
     @ViewBuilder
     private func slot(number: Int, shot: ReportShot?) -> some View {
         if let shot {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 Button {
                     onEnlarge(shot)
                 } label: {
@@ -48,11 +50,11 @@ struct ShotGridView: View {
                 .overlay {
                     // 字放大后三格并排放不下「第 3 张」：宁可缩小一点，也不截成「第…」。
                     Text(WeizhangMessages.shotEmpty(number))
-                        .font(.subheadline)
+                        .font(Typography.rowDetail)
                         .foregroundStyle(.inkSoft)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, Spacing.xs)
                 }
                 .overlay {
                     RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
@@ -67,7 +69,7 @@ struct ShotGridView: View {
     /// footer 是缩略图下面的一行：取自视频的哪一刻，和删除按钮。字放大后两样并排放不下，就上下排。
     private func footer(number: Int, shot: ReportShot) -> some View {
         let time = Text(WeizhangFormat.videoTime(shot.time))
-            .font(.subheadline)
+            .font(Typography.rowDetail)
             .monospacedDigit()
             .foregroundStyle(.inkSoft)
         let delete = Button {

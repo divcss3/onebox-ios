@@ -59,6 +59,21 @@ final class WeizhangReportActionsTests: XCTestCase {
     }
 
     @MainActor
+    func testConfirmingKeepsEveryActionOnOneLine() {
+        let app = launch(.light, .standard)
+        tapWhenSettled(app.buttons["weizhang.report.3.submit"])
+        XCTAssertTrue(app.buttons["weizhang.report.3.cancel"].waitForExistence(timeout: 5))
+        let buttons = ["view", "cancel", "submit", "delete"].map { app.buttons["weizhang.report.3.\($0)"] }
+        let line = buttons[0].frame.midY
+        for button in buttons {
+            XCTAssertEqual(button.frame.midY, line, accuracy: 2, "「\(button.label)」与详情在同一行：问一声时卡片不长高")
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44, "热区不小于 44 pt")
+        }
+        let lefts = buttons.map(\.frame.minX)
+        XCTAssertEqual(lefts, lefts.sorted(), "四格从左到右依次是详情、取消、确认举报、删除")
+    }
+
+    @MainActor
     func testRetryingAFailedReportUsesTheSameTwoSteps() {
         let app = launch(.light, .standard)
         let again = app.buttons["weizhang.report.1.submit"]
@@ -177,6 +192,10 @@ final class WeizhangReportActionsTests: XCTestCase {
         XCTAssertTrue(app.buttons["weizhang.report.3.cancel"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["weizhang.report.3.view"].exists)
         XCTAssertTrue(app.buttons["weizhang.report.3.delete"].exists)
+        let view = app.buttons["weizhang.report.3.view"].frame
+        let cancel = app.buttons["weizhang.report.3.cancel"].frame
+        XCTAssertEqual(view.minX, cancel.minX, accuracy: 1, "上下排时每一格一样宽、对齐，图标没有溢出到卡片的内边距里")
+        XCTAssertLessThan(view.maxY, cancel.minY + 1, "上下排：详情在取消上面")
         attachScreenshot("weizhang-report-submit-confirm-light-xl")
     }
 

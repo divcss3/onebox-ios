@@ -12,10 +12,10 @@ struct LocationPickerView: View {
     var body: some View {
         if ready {
             let caption = WeizhangPresentation.locationCaption(place: editor.place, locating: editor.locating)
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Spacing.md) {
                 MapPickerView(model: map)
                 Text(caption.text)
-                    .font(.body)
+                    .font(Typography.rowTitle)
                     .foregroundStyle(caption.isMuted ? .inkSoft : .ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("weizhang.location.caption")
@@ -26,9 +26,9 @@ struct LocationPickerView: View {
             }
         } else {
             Text(WeizhangMessages.mapUnavailable)
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
-                .padding(16)
+                .padding(Spacing.lg)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Token.shade.opacity(0.04), in: .rect(cornerRadius: Radius.control))
                 .accessibilityIdentifier("weizhang.location.unavailable")

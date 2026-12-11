@@ -16,7 +16,7 @@ struct ShotViewerSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
                 // 框随截图的比例走（横拍的是 16:9、竖拍的是 9:16），不留黑边；放不下时按比例缩小。
                 ShotImage(id: shot.id, jpeg: shot.jpeg, maxPixel: 2048, contentMode: .fit)
                     .aspectRatio(max(Double(shot.width), 1) / max(Double(shot.height), 1), contentMode: .fit)
@@ -35,7 +35,7 @@ struct ShotViewerSheet: View {
                 PlateImageControls(editor: editor, toasts: toasts, idPrefix: "weizhang.new.shotLarge.plate")
                 Spacer(minLength: 0)
             }
-            .padding(16)
+            .padding(Spacing.lg)
             .background(Token.canvas)
             .navigationTitle(WeizhangMessages.shotTitle(number))
             .navigationSubtitle(WeizhangPresentation.shotDetail(shot))
@@ -55,25 +55,25 @@ struct ShotViewerSheet: View {
     @ViewBuilder private var plate: some View {
         switch editor.plateNote.phase {
         case .working:
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.sm) {
                 ProgressView().controlSize(.small)
                 Text(editor.plateNote.message)
-                    .font(.subheadline)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("weizhang.new.plate.working")
         case .failed:
             Text(editor.plateNote.message)
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.danger)
                 .accessibilityIdentifier("weizhang.new.plate.failed")
         case .idle, .done:
             if let result = editor.plateResult {
                 let typeLabel = meta.carTypes.first { $0.code == result.carType }?.label ?? ""
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) { plateTexts(result, typeLabel) }
-                    VStack(alignment: .leading, spacing: 2) { plateTexts(result, typeLabel) }
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) { plateTexts(result, typeLabel) }
+                    VStack(alignment: .leading, spacing: Spacing.xs) { plateTexts(result, typeLabel) }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("weizhang.new.plate.result")
@@ -84,7 +84,7 @@ struct ShotViewerSheet: View {
     @ViewBuilder
     private func plateTexts(_ result: WeizhangPlateResult, _ typeLabel: String) -> some View {
         Text(WeizhangMessages.plateReading)
-            .font(.subheadline)
+            .font(Typography.rowDetail)
             .foregroundStyle(.inkSoft)
         Text(result.plate)
             .font(.title2.weight(.semibold))
@@ -92,7 +92,7 @@ struct ShotViewerSheet: View {
             .foregroundStyle(.ink)
         if !typeLabel.isEmpty {
             Text(typeLabel)
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
         }
     }

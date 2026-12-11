@@ -12,9 +12,9 @@ struct VideoIntakeView: View {
 
     var body: some View {
         if let video = model.video {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
                 header(video)
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Spacing.md) {
                     uploadRow
                     recognitionRow
                 }
@@ -27,17 +27,17 @@ struct VideoIntakeView: View {
 
     private func header(_ video: PickedVideo) -> some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: Spacing.md) {
                 fileInfo(video)
                 Spacer(minLength: 8)
                 // 按钮按自己的宽度排：不然「确认放弃」会被文件名挤成两行的圆球。
                 giveUpButtons(stacked: false).fixedSize(horizontal: true, vertical: false)
             }
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
                 fileInfo(video)
                 giveUpButtons(stacked: false)
             }
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
                 fileInfo(video)
                 giveUpButtons(stacked: true)
             }
@@ -45,13 +45,13 @@ struct VideoIntakeView: View {
     }
 
     private func fileInfo(_ video: PickedVideo) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(video.name)
-                .font(.subheadline.monospaced())
+                .font(Typography.rowDetail.monospaced())
                 .foregroundStyle(.ink)
                 .accessibilityIdentifier("weizhang.new.fileName")
             Text(Format.bytes(Double(video.size)))
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
                 .accessibilityIdentifier("weizhang.new.fileSize")
         }
@@ -61,7 +61,8 @@ struct VideoIntakeView: View {
     private func giveUpButtons(stacked: Bool) -> some View {
         let layout =
             stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Spacing.xs))
         return layout {
             if confirmingGiveUp {
                 OneBoxButton(WeizhangMessages.cancel, variant: .secondary, size: .small) {
@@ -92,7 +93,7 @@ struct VideoIntakeView: View {
         IntakeStatusRow(label: WeizhangMessages.uploadLabel) {
             switch model.upload.phase {
             case .working:
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
                     ProgressView(value: Double(model.upload.percent), total: 100)
                         .accessibilityLabel(WeizhangMessages.uploadProgressLabel)
                         .accessibilityValue("\(model.upload.percent)%")
@@ -102,14 +103,14 @@ struct VideoIntakeView: View {
                             percent: model.upload.percent, sent: Format.bytes(Double(model.upload.sent)),
                             total: Format.bytes(Double(model.upload.total)))
                     )
-                    .font(.subheadline)
+                    .font(Typography.rowDetail)
                     .monospacedDigit()
                     .foregroundStyle(.inkSoft)
                     .accessibilityIdentifier("weizhang.new.upload.text")
                 }
             case .done:
                 Label(WeizhangMessages.uploaded, systemImage: "checkmark.circle")
-                    .font(.subheadline)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.success)
                     .accessibilityIdentifier("weizhang.new.upload.done")
             case .failed:
@@ -124,17 +125,17 @@ struct VideoIntakeView: View {
         IntakeStatusRow(label: WeizhangMessages.recognitionLabel) {
             switch model.recognition.phase {
             case .working:
-                HStack(spacing: 8) {
+                HStack(spacing: Spacing.sm) {
                     ProgressView().controlSize(.small)
                     Text(WeizhangMessages.recognizing)
-                        .font(.subheadline)
+                        .font(Typography.rowDetail)
                         .foregroundStyle(.inkSoft)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("weizhang.new.recognition.working")
             case .done:
                 Text(model.recognition.message)
-                    .font(.subheadline)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
                     .accessibilityIdentifier("weizhang.new.recognition.message")
             case .failed:
@@ -147,9 +148,9 @@ struct VideoIntakeView: View {
 
     /// failure 是失败的原因加一个「重试」。
     private func failure(_ message: String, id: String, retry: @escaping () -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(message)
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.danger)
                 .accessibilityIdentifier("\(id).error")
             OneBoxButton(WeizhangMessages.retry, variant: .secondary, size: .small, action: retry)
@@ -165,11 +166,11 @@ private struct IntakeStatusRow<Content: View>: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
                 labelText.frame(minWidth: 44, alignment: .leading)
                 content.frame(maxWidth: .infinity, alignment: .leading)
             }
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 labelText
                 content
             }
@@ -178,7 +179,7 @@ private struct IntakeStatusRow<Content: View>: View {
 
     private var labelText: some View {
         Text(label)
-            .font(.subheadline.weight(.medium))
+            .font(Typography.rowDetail.weight(.medium))
             .foregroundStyle(.ink)
     }
 }
