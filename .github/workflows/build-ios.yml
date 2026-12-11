@@ -12,18 +12,17 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Check Xcode & Files
+      - name: Prepare Local Config & Generate Project
         run: |
-          xcodebuild -version
-          ls -la
+          if [ ! -f "Local.xcconfig" ] && [ -f "Local.xcconfig.example" ]; then
+            cp Local.xcconfig.example Local.xcconfig
+          fi
+          brew install xcodegen
+          xcodegen generate
+          ls -la OneBox.xcodeproj
 
       - name: Build Unsigned
         run: |
-          # 如果工程用 XcodeGen 管理（存在 project.yml），取消下面两行注释：
-          # brew install xcodegen
-          # xcodegen generate
-
-          # 把下面的 .xcodeproj 和 -scheme 替换成你实际的工程名
           xcodebuild build \
             -project OneBox.xcodeproj \
             -scheme OneBox \
