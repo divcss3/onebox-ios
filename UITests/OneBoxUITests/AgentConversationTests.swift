@@ -3,7 +3,8 @@ import XCTest
 /// Agent 对话界面与输入条的界面测试：夹具回放（`Fixtures/agent/`），不连真实服务器，更不会向真实的 Codex 发消息。
 /// 默认夹具里 `fixture-thread-1` 是两个已完成的回合（命令、Markdown 回答、计划、改文件、工具调用、搜索），上面还有更早的一个回合；
 /// `fixture-thread-2` 正在运行。`rich` 场景是 `fixture-thread-1` 换成更丰富的内容（被拒绝的命令、截断的输出、带差异的改文件、已停止与出错的回合，
-/// 最后一个回合还在跑）；`send-busy`、`send-error`、`create-error` 是服务器拒绝发送与新建，`thread-gone` 是会话已经不在了。
+/// 最后一个回合还在跑）；`send-busy`、`send-error`、`create-error` 是服务器拒绝发送与新建，`thread-gone` 是会话已经不在了，
+/// `conversation-loading` 是读会话迟迟不回（看骨架）。
 /// 发消息时夹具按请求体里的 `allow_write` 回不同的编号，所以回合标识能证明请求带对了「允许修改文件」。
 final class AgentConversationTests: XCTestCase {
     /// indicatorFade 是滚动条在一次滚动之后淡出所需的时间（留了余量）：见 `drag`。
@@ -31,6 +32,17 @@ final class AgentConversationTests: XCTestCase {
         XCTAssertTrue(usage.exists)
         XCTAssertTrue(usage.label.contains("本轮"), "每一轮底下写这一轮用了多少 Token")
         attachScreenshot("agent-conversation-light-standard")
+    }
+
+    @MainActor
+    func testOpeningAThreadShowsASkeletonWhileItLoads() {
+        let app = launch(.light, .standard, scenario: "conversation-loading")
+        openThread("fixture-thread-1", in: app)
+        let loading = item("loadState.loading", in: app)
+        XCTAssertTrue(loading.waitForExistence(timeout: 10), "会话还没读回来时是骨架")
+        XCTAssertGreaterThan(loading.frame.height, 60, "骨架有几行的高度，不是一行字")
+        XCTAssertTrue(item("agent.composer", in: app).exists, "读会话的时候输入条已经在了")
+        attachScreenshot("agent-conversation-loading-light-standard")
     }
 
     @MainActor
@@ -229,6 +241,8 @@ final class AgentConversationTests: XCTestCase {
         let button = app.buttons["agent.scrollToBottom"]
         XCTAssertTrue(button.waitForExistence(timeout: 5), "往上翻着读、新内容又在来时，右下角有「回到底部」")
         XCTAssertEqual(button.label, "回到底部")
+        XCTAssertLessThanOrEqual(button.frame.width, 64, "悬浮的是只有图标的圆钮，不是带字的长条")
+        XCTAssertGreaterThanOrEqual(button.frame.height, 44)
         attachScreenshot("agent-scroll-to-bottom-light-standard")
 
         tapWhenSettled(button)
@@ -260,6 +274,49 @@ final class AgentConversationTests: XCTestCase {
         tapWhenSettled(stop)
         waitUntil(stop, "value != '正在处理'", "停止请求发出去之后按钮不再转圈", timeout: 10)
         XCTAssertFalse(app.descendants(matching: .any)["toast.error"].exists, "停止成功不弹错误")
+    }
+
+    // MARK: 输入条的版式
+
+    @MainActor
+    func testSendIsARoundButtonOnTheFieldsRow() {
+        let app = launch(.light, .standard)
+        let input = item("agent.composer.input", in: app)
+        XCTAssertTrue(input.waitForExistence(timeout: 12))
+        let send = app.buttons["agent.composer.send"]
+        XCTAssertTrue(send.exists)
+        XCTAssertEqual(send.label, "发送")
+        XCTAssertLessThan(send.frame.minY, input.frame.maxY, "发送在输入框这一行的右边，不是下面另起一行")
+        XCTAssertGreaterThan(send.frame.minX, input.frame.midX)
+        XCTAssertLessThanOrEqual(send.frame.width, 56, "只有图标的圆钮，不是带字的长条")
+        XCTAssertGreaterThanOrEqual(send.frame.height, 44, "热区不小于 44 pt")
+    }
+
+    @MainActor
+    func testWriteAccessRowKeepsItsStatusUnderTheLabel() {
+        let app = launch(.light, .standard)
+        let toggle = app.switches["agent.composer.allowWrite"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 12))
+        let access = item("agent.composer.access", in: app)
+        XCTAssertTrue(access.exists)
+        XCTAssertLessThan(access.frame.minY, toggle.frame.maxY, "现在的权限写在「允许修改文件」这一行里，不是下面另起一行")
+        XCTAssertLessThan(access.frame.maxX, toggle.frame.minX, "文字在开关的左边")
+        let composer = item("agent.composer", in: app)
+        XCTAssertLessThan(composer.frame.height, 140, "输入条要矮：对话才有地方看")
+        attachScreenshot("agent-composer-light-standard")
+    }
+
+    @MainActor
+    func testComposerStopIsARoundButtonToo() {
+        let app = launch(.light, .standard)
+        openThread("fixture-thread-2", in: app)
+        let stop = app.buttons["agent.composer.stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        XCTAssertEqual(stop.label, "停止")
+        XCTAssertLessThanOrEqual(stop.frame.width, 56, "停止与发送占同一个位置，同样是圆钮")
+        XCTAssertGreaterThanOrEqual(stop.frame.height, 44)
+        let input = item("agent.composer.input", in: app)
+        XCTAssertLessThan(stop.frame.minY, input.frame.maxY, "和输入框在同一行")
     }
 
     // MARK: 发消息
@@ -478,7 +535,7 @@ final class AgentConversationTests: XCTestCase {
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
     }
 
-    /// reveal 拖动页面，直到元素完整地落在「顶栏之下、输入条之上」的空档里：系统认为点得到（`isHittable`）的元素可能正藏在输入条后面，
+    /// reveal 拖动页面，直到元素完整地落在「导航栏之下、输入条之上」的空档里：系统认为点得到（`isHittable`）的元素可能正藏在输入条后面，
     /// 点下去会被滚走。每次按元素离空档中线的距离拖，不会像整屏滑动那样在小空档（输入条很高的无障碍字号）里来回冲过头。
     /// 比空档还高的元素（长输出框）只要中心落在空档里就算。
     @MainActor

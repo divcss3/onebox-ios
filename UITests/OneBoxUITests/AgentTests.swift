@@ -4,9 +4,57 @@ import XCTest
 /// 默认夹具：Codex 连着，两家服务商都能用（OpenRouter 的模型是 `fixture/model-a:free`，今天还剩 37 / 50 次）；
 /// 会话列表第一页四个（第二个正在运行、第三个没有名字，下面还有更早的），第二页两个；DeepSeek 余额 ¥18.79。
 /// `disconnected`、`not-installed` 是 Codex 服务有问题，`empty`、`error` 是会话列表为空与读失败，
-/// `rename-error`、`delete-error` 是改名与删除被服务器拒绝。
+/// `rename-error`、`delete-error` 是改名与删除被服务器拒绝，`threads-loading` 是读会话列表迟迟不回（看骨架）。
 final class AgentTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
+
+    // MARK: 导航栏
+
+    @MainActor
+    func testTitleAndSessionsLiveInTheNavigationBar() {
+        let app = launch(.light, .standard)
+        let title = item("agent.title", in: app)
+        XCTAssertTrue(title.waitForExistence(timeout: 12))
+        let bar = app.navigationBars.firstMatch
+        XCTAssertTrue(bar.exists)
+        XCTAssertLessThanOrEqual(title.frame.maxY, bar.frame.maxY + 1, "名字是导航栏的标题，不是页面内容里的一块头")
+        XCTAssertEqual(title.frame.midX, app.frame.midX, accuracy: 24, "标题居中")
+        let sessions = bar.buttons["agent.threads.open"]
+        XCTAssertTrue(sessions.exists, "「会话」是导航栏右侧的图标")
+        XCTAssertEqual(sessions.label, "会话")
+        XCTAssertFalse(item("agent.header", in: app).exists, "页面里不再自己画一条头")
+        XCTAssertFalse(bar.buttons["agent.new"].exists, "已经在写新会话，没有「新会话」")
+        attachScreenshot("agent-navbar-light-standard")
+    }
+
+    @MainActor
+    func testStartingANewSessionIsOneTapAwayWhileReadingAThread() {
+        let app = launch(.light, .standard)
+        openThreads(app)
+        tapWhenSettled(item("agent.thread.fixture-thread-1", in: app))
+        waitUntil(item("agent.title", in: app), "label == '排查磁盘占用'", "先进了一个会话")
+
+        let bar = app.navigationBars.firstMatch
+        let new = bar.buttons["agent.new"]
+        XCTAssertTrue(new.waitForExistence(timeout: 5), "看已有会话时，导航栏里有「新会话」")
+        XCTAssertEqual(new.label, "新会话")
+        tapWhenSettled(new)
+        waitUntil(item("agent.title", in: app), "label == '新会话'", "回到写新会话")
+        XCTAssertTrue(item("agent.introCard", in: app).exists)
+        XCTAssertFalse(bar.buttons["agent.new"].exists, "已经在写新会话，按钮收起")
+    }
+
+    @MainActor
+    func testTheProviderTagSitsUnderTheTitle() {
+        let app = launch(.light, .standard)
+        openThreads(app)
+        tapWhenSettled(item("agent.thread.fixture-thread-2", in: app))
+        let tag = item("agent.provider", in: app)
+        XCTAssertTrue(tag.waitForExistence(timeout: 10), "OpenRouter 的会话标出服务商")
+        let title = item("agent.title", in: app)
+        XCTAssertGreaterThan(tag.frame.minY, title.frame.midY, "服务商的小字在名字下面")
+        XCTAssertLessThanOrEqual(tag.frame.maxY, app.navigationBars.firstMatch.frame.maxY + 1, "也在导航栏里")
+    }
 
     // MARK: 新会话
 
@@ -23,7 +71,7 @@ final class AgentTests: XCTestCase {
         XCTAssertTrue(sandbox.contains("默认只读：不能写文件，命令里也不能联网"))
         XCTAssertTrue(sandbox.hasSuffix("工作目录：/srv/example-workdir。"), "管理员设了工作目录就写出来")
         XCTAssertTrue(app.segmentedControls["agent.provider.choice"].buttons["OpenRouter"].isSelected, "默认 OpenRouter")
-        XCTAssertEqual(item("agent.provider.hint", in: app).label, "一个会话从头到尾用同一家，开始后不能换。")
+        XCTAssertTrue(app.staticTexts["一个会话从头到尾用同一家，开始后不能换。"].exists, "提示是服务商那一组下面的脚注")
         waitUntil(
             item("agent.usage.openrouter", in: app), "label == 'OpenRouter · fixture/model-a:free · 今日剩余次数 37 / 50'",
             "OpenRouter 的对话摆模型与今天剩余的次数")
@@ -150,6 +198,16 @@ final class AgentTests: XCTestCase {
     }
 
     @MainActor
+    func testThreadListShowsASkeletonWhileLoading() {
+        let app = launch(.light, .standard, scenario: "threads-loading")
+        openThreads(app)
+        let loading = item("loadState.loading", in: app)
+        XCTAssertTrue(loading.waitForExistence(timeout: 5), "会话列表还没读回来时是骨架")
+        XCTAssertGreaterThan(loading.frame.height, 60, "骨架有几行的高度，不是一行字")
+        attachScreenshot("agent-threads-loading-light-standard")
+    }
+
+    @MainActor
     func testThreadListDark() {
         let app = launch(.dark, .standard)
         openThreads(app)
@@ -233,7 +291,10 @@ final class AgentTests: XCTestCase {
         openThreads(app)
         let empty = item("agent.threads.empty", in: app)
         XCTAssertTrue(empty.waitForExistence(timeout: 10))
-        XCTAssertEqual(empty.label, "还没有会话。发出第一句话，它就会出现在这里。")
+        let sentence = app.staticTexts["还没有会话。发出第一句话，它就会出现在这里。"]
+        XCTAssertTrue(sentence.exists)
+        XCTAssertEqual(sentence.frame.midX, app.frame.midX, accuracy: 24, "没有会话是居中的空状态，不是左上角的一行灰字")
+        XCTAssertGreaterThan(sentence.frame.minY, app.frame.height * 0.25, "它在弹层中间，不在顶上")
         XCTAssertFalse(app.buttons["agent.threads.more"].exists)
         attachScreenshot("agent-threads-empty-light-standard")
     }
@@ -428,7 +489,16 @@ final class AgentTests: XCTestCase {
     func testNewSessionAccessibilityXL() {
         let app = launch(.light, .xl)
         XCTAssertTrue(item("agent.title", in: app).waitForExistence(timeout: 12))
-        XCTAssertTrue(item("agent.threads.open", in: app).exists, "字号放大后「会话」按钮仍在头上")
+        XCTAssertTrue(app.navigationBars.firstMatch.buttons["agent.threads.open"].exists, "字号放大后「会话」仍在导航栏里")
+        let composer = item("agent.composer", in: app)
+        XCTAssertTrue(composer.exists)
+        XCTAssertLessThan(composer.frame.height, app.frame.height * 0.45, "字号放大后输入条也不能把页面占满")
+        for id in ["agent.composer.input", "agent.composer.allowWrite", "agent.composer.access"] {
+            let element = item(id, in: app)
+            XCTAssertTrue(element.exists, "\(id) 仍在")
+            XCTAssertGreaterThanOrEqual(element.frame.minX, 0)
+            XCTAssertLessThanOrEqual(element.frame.maxX, app.frame.width + 1, "\(id) 没有挤出屏幕")
+        }
         attachScreenshot("agent-new-light-xl")
     }
 

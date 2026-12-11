@@ -1,13 +1,14 @@
 import OneBoxDesign
 import SwiftUI
 
-/// AgentUsageView 是对话上方的用量摘要，对应 Web 的 `UsageSummary.vue`：小字，数字等宽。
+/// AgentUsageView 是对话下面的用量摘要，对应 Web 的 `UsageSummary.vue`：小字，数字等宽。
+/// 一行放不下就折行（本会话的 Token、缓存命中、预估金额与余额各是一段，整段不拆开）。
 /// 颜色之外文字自己就把意思说清了（「不足」「已用完」），所以警示色只是加强，不是唯一的信号。
 struct AgentUsageView: View {
     let summary: AgentUsageSummary
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
             if summary.isOpenRouter {
                 openRouterLine
             } else {
@@ -19,7 +20,7 @@ struct AgentUsageView: View {
                 }
             }
         }
-        .font(.caption)
+        .font(Typography.caption)
         .monospacedDigit()
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
@@ -42,18 +43,11 @@ struct AgentUsageView: View {
         return text
     }
 
-    /// figuresLine 是 DeepSeek 的一行：本会话的 Token、缓存命中、预估金额，余额靠右；字号放大后一行放不下，竖着排。
+    /// figuresLine 是 DeepSeek 的读数：本会话的 Token、缓存命中、预估金额与余额，一段接一段，排不下就换行。
     private var figuresLine: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                ForEach(summary.figures, id: \.id) { figure($0) }
-                Spacer(minLength: 8)
-                if let balance = summary.balance { figure(balance) }
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(summary.figures, id: \.id) { figure($0) }
-                if let balance = summary.balance { figure(balance) }
-            }
+        WrapLayout(spacing: Spacing.md, lineSpacing: Spacing.xs) {
+            ForEach(summary.figures, id: \.id) { figure($0) }
+            if let balance = summary.balance { figure(balance) }
         }
     }
 

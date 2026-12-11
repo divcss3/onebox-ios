@@ -10,14 +10,14 @@ struct AgentTurnView: View, Equatable {
     private var live: Bool { turn.status == .inProgress }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             ForEach(Array(turn.items.enumerated()), id: \.element.id) { index, item in
                 AgentItemView(item: item, live: live && index == turn.items.count - 1).equatable()
             }
             footer
             if let figures = AgentPresentation.turnUsage(usage) {
                 Text(figures.joined(separator: " · "))
-                    .font(.caption)
+                    .font(Typography.caption)
                     .monospacedDigit()
                     .foregroundStyle(.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -31,17 +31,17 @@ struct AgentTurnView: View, Equatable {
 
     @ViewBuilder private var footer: some View {
         if live {
-            HStack(spacing: 8) {
+            HStack(spacing: Spacing.sm) {
                 RunningDot()
                 Text(AgentMessages.working)
-                    .font(.subheadline)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("agent.turn.working")
         } else if turn.status == .interrupted {
             Text(AgentMessages.stopped)
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
                 .accessibilityIdentifier("agent.turn.stopped")
         } else if turn.status == .failed || turn.error != nil {
@@ -68,15 +68,15 @@ struct AgentFailureBox<Actions: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             Text(text)
-                .font(.subheadline)
+                .font(Typography.rowDetail)
                 .foregroundStyle(tone)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier(identifier)
             actions
         }
-        .padding(12)
+        .padding(Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Token.danger.opacity(0.04), in: .rect(cornerRadius: Radius.control))
         .overlay {

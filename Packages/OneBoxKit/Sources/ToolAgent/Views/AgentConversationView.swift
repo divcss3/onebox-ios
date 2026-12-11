@@ -1,7 +1,7 @@
 import OneBoxDesign
 import SwiftUI
 
-/// AgentConversationView 是看已有会话时的对话区，对应 Web 的 `ChatLog.vue` 的内容部分：加载中、读不出来（可重试）、会话已经不在了、
+/// AgentConversationView 是看已有会话时的对话区，对应 Web 的 `ChatLog.vue` 的内容部分：加载中（骨架）、读不出来（可重试）、会话已经不在了、
 /// 或回合一个接一个往下排。「跟着最新的内容往下走」是整页滚动的事，在 `AgentPage` 里。
 struct AgentConversationView: View {
     let model: AgentPageModel
@@ -12,11 +12,8 @@ struct AgentConversationView: View {
         switch session.phase {
         case .idle, .loading:
             // 点下会话到开始取快照之间也是 `idle`，同样显示加载中，不闪一个空白。
-            Text(AgentMessages.loading)
-                .font(.subheadline)
-                .foregroundStyle(.inkSoft)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 40)
+            OneBoxCard { LoadingPlaceholder(rows: 5) }
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("agent.conversation.loading")
         case .failed:
             AgentFailureBox(text: session.failure, identifier: "agent.conversation.failure", tone: Token.inkSoft) {
@@ -34,19 +31,18 @@ struct AgentConversationView: View {
     }
 
     private var ready: some View {
-        VStack(alignment: .leading, spacing: 32) {
+        VStack(alignment: .leading, spacing: Spacing.xxl) {
             if session.hasOlder {
                 olderButton
             }
             if session.turns.isEmpty {
-                Text(AgentMessages.emptyThread)
-                    .font(.subheadline)
-                    .foregroundStyle(.inkSoft)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 40)
-                    .accessibilityIdentifier("agent.conversation.empty")
+                VStack {
+                    EmptyState(systemImage: "text.bubble", title: AgentMessages.emptyThread)
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("agent.conversation.empty")
             } else {
-                VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: Spacing.xxl) {
                     ForEach(session.turns) { turn in
                         AgentTurnView(turn: turn, usage: session.usage.turns[turn.id]).equatable()
                     }
@@ -55,7 +51,7 @@ struct AgentConversationView: View {
             }
             if session.link == .reconnecting {
                 Text(AgentMessages.reconnecting)
-                    .font(.subheadline)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.warning)
                     .accessibilityIdentifier("agent.conversation.reconnecting")
             }
@@ -63,7 +59,7 @@ struct AgentConversationView: View {
     }
 
     private var olderButton: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Spacing.sm) {
             OneBoxButton(
                 AgentMessages.olderMessages, variant: .secondary, size: .small, isLoading: session.loadingOlder
             ) {
@@ -72,7 +68,7 @@ struct AgentConversationView: View {
             .accessibilityIdentifier("agent.conversation.older")
             if !session.olderError.isEmpty {
                 Text(session.olderError)
-                    .font(.subheadline)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.danger)
                     .accessibilityIdentifier("agent.conversation.olderError")
             }

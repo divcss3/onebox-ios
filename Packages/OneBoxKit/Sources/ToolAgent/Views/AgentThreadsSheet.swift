@@ -1,8 +1,9 @@
 import OneBoxDesign
 import SwiftUI
 
-/// AgentThreadsSheet 是会话列表，从页面里点「会话」按钮拉出来：选一个会话去看、写新会话、改名、删除、翻更早的。
-/// 改名与删除只在这里做：列表项左滑或长按，对话头上不放它们（Web 的对话头在窄屏上同样把它们收进列表）。
+/// AgentThreadsSheet 是会话列表，从导航栏右侧的「会话」图标拉出来：选一个会话去看、写新会话、改名、删除、翻更早的。
+/// 改名与删除只在这里做：列表项左滑或长按，导航栏上不放它们（Web 的对话头在窄屏上同样把它们收进列表）。
+/// 列表用 `List`（左滑操作要靠它）而不是 `GroupedSection`，外观仍是圆角分组的样子。
 struct AgentThreadsSheet: View {
     let model: AgentPageModel
 
@@ -57,22 +58,27 @@ struct AgentThreadsSheet: View {
     @ViewBuilder private var content: some View {
         switch list.state {
         case .loading:
-            Text(AgentMessages.loading)
-                .font(.subheadline)
-                .foregroundStyle(.inkSoft)
+            // 还没读回来时摆几行占位的骨架，比一行「正在加载…」不跳。
+            OneBoxCard { LoadingPlaceholder(rows: 4) }
+                .padding(Spacing.lg)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("agent.threads.loading")
         case .failed(let message):
             InlineAlert(message: message) { Task { await list.retry() } }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("agent.threads.failed")
-                .padding(16)
+                .padding(Spacing.lg)
                 .frame(maxHeight: .infinity, alignment: .top)
         case .ready:
             if list.threads.isEmpty {
-                EmptyHint(AgentMessages.noThreads)
-                    .padding(16)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .accessibilityIdentifier("agent.threads.empty")
+                // 外面再包一层是为了认得出「会话列表空了」，又不盖掉空状态自己的标识。
+                VStack {
+                    EmptyState(systemImage: "bubble.left.and.bubble.right", title: AgentMessages.noThreads)
+                }
+                .frame(maxHeight: .infinity)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("agent.threads.empty")
             } else {
                 rows
             }
@@ -131,18 +137,32 @@ struct AgentThreadsSheet: View {
     /// more 是「更早的会话」：列表一次只给一页，要看旧的再翻；翻页失败写在按钮旁边，已有的不动。
     @ViewBuilder private var more: some View {
         if list.hasMore {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Spacing.sm) {
                 if !list.moreError.isEmpty {
                     Text(list.moreError)
-                        .font(.subheadline)
+                        .font(Typography.rowDetail)
                         .foregroundStyle(.inkSoft)
                         .accessibilityIdentifier("agent.threads.moreError")
                 }
-                OneBoxButton(
-                    AgentMessages.olderThreads, variant: .secondary, size: .small, isLoading: list.loadingMore
-                ) {
+                Button {
                     Task { await list.loadMore() }
+                } label: {
+                    HStack(spacing: Spacing.sm) {
+                        Text(AgentMessages.olderThreads)
+                            .font(Typography.rowTitle)
+                        Spacer(minLength: Spacing.sm)
+                        if list.loadingMore {
+                            ProgressView()
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .foregroundStyle(Token.link)
+                    .frame(maxWidth: .infinity, minHeight: Metrics.minTapTarget, alignment: .leading)
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .disabled(list.loadingMore)
+                .accessibilityValue(list.loadingMore ? "正在处理" : "")
                 .accessibilityIdentifier("agent.threads.more")
             }
             .listRowBackground(Token.surface)
@@ -165,21 +185,21 @@ private struct AgentThreadRow: View {
     let isSelected: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: Spacing.md) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(AgentPresentation.title(of: thread))
-                    .font(.body)
+                    .font(Typography.rowTitle)
                     .foregroundStyle(.ink)
                     .lineLimit(2)
-                HStack(spacing: 6) {
+                HStack(spacing: Spacing.sm) {
                     if thread.running { RunningDot() }
                     Text(AgentPresentation.meta(of: thread))
-                        .font(.caption)
+                        .font(Typography.rowDetail)
                         .foregroundStyle(.inkSoft)
                         .monospacedDigit()
                 }
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: Spacing.sm)
             if isSelected {
                 Image(systemName: "checkmark")
                     .font(.body.weight(.semibold))

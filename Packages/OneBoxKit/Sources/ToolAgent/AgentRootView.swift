@@ -26,8 +26,9 @@ private struct AgentScrollMetrics: Equatable {
     var viewportHeight: CGFloat
 }
 
-/// AgentPage 是整页：Codex 服务有问题时顶上一条横幅，下面是会话的头、说明或对话、用量，输入条贴在底部；
-/// 会话列表在点「会话」后从下面拉出来。整个页面一起滚（输入条在滚动区之外），所以「跟着最新的内容往下走」做在这一层。
+/// AgentPage 是整页：Codex 服务有问题时顶上一条横幅，下面是说明或对话、用量，输入条贴在底部。
+/// 会话的名字是导航栏的标题，「会话」与「新会话」是导航栏右侧的图标；会话列表在点「会话」后从下面拉出来。
+/// 整个页面一起滚（输入条在滚动区之外），所以「跟着最新的内容往下走」做在这一层。
 private struct AgentPage: View {
     @State private var model: AgentPageModel
     @State private var showsThreads = false
@@ -46,15 +47,12 @@ private struct AgentPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
                 if let banner = model.status.banner {
                     AgentBannerView(banner: banner) {
                         Task { await model.status.refresh() }
                     }
                 }
-                AgentHeaderView(
-                    title: model.title, provider: model.selectedID == nil ? nil : model.activeProvider,
-                    openThreads: { showsThreads = true })
                 if model.selectedID == nil {
                     AgentIntroView(model: model)
                 } else {
@@ -64,8 +62,25 @@ private struct AgentPage: View {
                     AgentUsageView(summary: model.usageSummary)
                 }
             }
-            .padding(16)
+            .padding(.horizontal, Spacing.lg)
+            .padding(.top, Spacing.sm)
+            .padding(.bottom, Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(.canvas)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                AgentTitleView(title: model.title, provider: model.selectedID == nil ? nil : model.activeProvider)
+            }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                // 「新会话」只在看已有会话时才有：已经在写新会话时它没有可去的地方。「会话」始终在最右边，位置不跟着变。
+                if model.selectedID != nil {
+                    PageAction(AgentMessages.newThread, systemImage: "square.and.pencil") { model.startNew() }
+                        .accessibilityIdentifier("agent.new")
+                }
+                PageAction(AgentMessages.threadsTitle, systemImage: "list.bullet") { showsThreads = true }
+                    .accessibilityIdentifier("agent.threads.open")
+            }
         }
         .scrollPosition($position)
         .scrollDismissesKeyboard(.interactively)
@@ -112,7 +127,7 @@ private struct AgentPage: View {
         // 只在看得见的时候干活：被别的标签盖住或 App 进了后台就歇着，回来补读一次；整个页面被换掉时视图模型随之释放，轮询跟着停。
         .onToolRunning(start: { model.start() }, pause: { model.pause() }, resume: { model.resume() })
         .sheet(isPresented: $showsThreads) {
-            AgentThreadsSheet(model: model)
+            AgentThreadsSheet(model: model).sheetDetents()
         }
     }
 
@@ -126,17 +141,22 @@ private struct AgentPage: View {
         }
     }
 
-    /// toBottomButton 在用户往上翻着读、新内容又在来时浮在右下角：一下回到最新的地方，并重新跟着走。浮在内容之上，所以用玻璃。
+    /// toBottomButton 在用户往上翻着读、新内容又在来时浮在右下角：一下回到最新的地方，并重新跟着走。
+    /// 浮在内容之上，所以是玻璃的圆钮；只画图标，名字在无障碍标签里。
     @ViewBuilder private var toBottomButton: some View {
         if !stuck, model.selectedID != nil, model.session.running {
-            OneBoxButton(
-                AgentMessages.scrollToBottom, systemImage: "arrow.down", variant: .secondary, size: .small
-            ) {
+            Button {
                 stuck = true
-                withAnimation(Motion.standard()) { position.scrollTo(edge: .bottom) }
+                withAnimation(Motion.snappy) { position.scrollTo(edge: .bottom) }
+            } label: {
+                Image(systemName: "arrow.down")
+                    .font(.body.weight(.semibold))
             }
-            .padding(16)
+            .buttonStyle(.floating)
+            .accessibilityLabel(AgentMessages.scrollToBottom)
+            .padding(Spacing.lg)
             .accessibilityIdentifier("agent.scrollToBottom")
+            .transition(.opacity.combined(with: .scale(scale: 0.8)))
         }
     }
 }

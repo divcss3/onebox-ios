@@ -2,35 +2,31 @@ import OneBoxDesign
 import SwiftUI
 
 /// AgentIntroView 是写新会话时顶上的说明：Codex 能做什么、默认只读、工作目录，和模型服务商的选择。
-/// 服务商只在这里选：一个会话从头到尾用同一家，开始后不能换。
+/// 服务商只在这里选：一个会话从头到尾用同一家，开始后不能换；这句话是那一组下面的脚注。
 struct AgentIntroView: View {
     let model: AgentPageModel
 
     var body: some View {
-        OneBoxCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(AgentMessages.intro)
-                    .font(.body)
-                    .foregroundStyle(.ink)
-                    .accessibilityIdentifier("agent.intro")
-                Text(sandboxNote)
-                    .font(.subheadline)
-                    .foregroundStyle(.inkSoft)
-                    .accessibilityIdentifier("agent.intro.sandbox")
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(AgentMessages.providerLabel)
-                        .font(.subheadline)
+        VStack(alignment: .leading, spacing: Spacing.xl) {
+            OneBoxCard {
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    Text(AgentMessages.intro)
+                        .font(Typography.rowTitle)
+                        .foregroundStyle(.ink)
+                        .accessibilityIdentifier("agent.intro")
+                    Text(sandboxNote)
+                        .font(Typography.rowDetail)
                         .foregroundStyle(.inkSoft)
-                        .accessibilityHidden(true)
-                    SegmentedChoice(
-                        label: AgentMessages.providerLabel, options: [AgentProvider.openrouter, .deepseek],
-                        selection: Binding(get: { model.provider }, set: { model.choose(provider: $0) }),
-                        title: AgentPresentation.providerName, identifier: "agent.provider.choice")
-                    Text(AgentMessages.providerHint)
-                        .font(.caption)
-                        .foregroundStyle(.inkSoft)
-                        .accessibilityIdentifier("agent.provider.hint")
+                        .accessibilityIdentifier("agent.intro.sandbox")
                 }
+            }
+            GroupedSection(AgentMessages.providerLabel, footer: AgentMessages.providerHint) {
+                SegmentedChoice(
+                    label: AgentMessages.providerLabel, options: [AgentProvider.openrouter, .deepseek],
+                    selection: Binding(get: { model.provider }, set: { model.choose(provider: $0) }),
+                    title: AgentPresentation.providerName, identifier: "agent.provider.choice"
+                )
+                .padding(Spacing.md)
             }
         }
         .accessibilityElement(children: .contain)

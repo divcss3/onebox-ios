@@ -12,7 +12,7 @@ struct AgentRenameSheet: View {
         NavigationStack {
             ScrollView {
                 OneBoxCard {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: Spacing.lg) {
                         OneBoxTextField(
                             AgentMessages.renameLabel, text: $model.draft, autocapitalization: .sentences,
                             submitLabel: .done, maxLength: AgentRenameModel.maxLength, identifier: "agent.rename.name",
@@ -24,7 +24,7 @@ struct AgentRenameSheet: View {
                         }
                     }
                 }
-                .padding(16)
+                .padding(Spacing.lg)
             }
             .background(Token.canvas)
             .navigationTitle(AgentMessages.renameTitle)
@@ -47,7 +47,7 @@ struct AgentRenameSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .sheetDetents([.medium])
         .interactiveDismissDisabled(model.isSaving)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("agent.rename")
