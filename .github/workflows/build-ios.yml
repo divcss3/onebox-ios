@@ -1,29 +1,30 @@
 name: Build iOS
 
+# 这个公开仓库只放 iOS 客户端的快照；每次私有仓库同步过来都会推送一次，触发这里构建。
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
+# 构建步骤只用只读令牌；发布 Release 才需要写权限。
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: xcode-27
+    permissions:
+      contents: write
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 构建不需要推回仓库，别把令牌留在 .git/config 里。
+          persist-credentials: false
 
-      - name: Prepare Local Config & Generate Project
+      - name: Generate Project
         run: |
           xcodebuild -version
-          if [ -d ".shared-web" ]; then
-            ln -sfn "$PWD/.shared-web" "$PWD/../web"
-          fi
-          if [ ! -f "Local.xcconfig" ] && [ -f "Local.xcconfig.example" ]; then
-            cp Local.xcconfig.example Local.xcconfig
-          fi
           brew install xcodegen
           xcodegen generate
 
