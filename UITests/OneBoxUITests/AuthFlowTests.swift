@@ -295,7 +295,7 @@ final class AuthFlowTests: XCTestCase {
         let logout = app.buttons["more.logout"]
         XCTAssertTrue(logout.waitForExistence(timeout: 5))
         logout.tap()
-        app.buttons["more.logout.confirm"].tap()
+        confirmLogout(in: app)
 
         XCTAssertTrue(app.staticTexts["login.title"].waitForExistence(timeout: 10), "退出之后应当回到登录界面")
         XCTAssertTrue(app.descendants(matching: .any)["login.host"].exists, "服务器还记着，不用重新敲门")
@@ -343,7 +343,7 @@ final class AuthFlowTests: XCTestCase {
         attachSettled("noapps-light-standard")
 
         tapWhenSettled(app.buttons["more.logout"])
-        app.buttons["more.logout.confirm"].tap()
+        confirmLogout(in: app)
         XCTAssertTrue(app.staticTexts["login.title"].waitForExistence(timeout: 10), "空状态里也能退出登录")
     }
 
@@ -369,6 +369,14 @@ final class AuthFlowTests: XCTestCase {
         if let scenario { app.launchArguments += ["-OneBoxFixtureScenario", scenario] }
         app.launch()
         return app
+    }
+
+    /// confirmLogout 点掉退出登录前的确认：alert 的标题与确认按钮都叫「退出登录」，限定在 alert 里找，才不会点到列表里的同名一行。
+    @MainActor
+    private func confirmLogout(in app: XCUIApplication) {
+        let alert = app.alerts["退出登录"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "退出登录之前要再问一次")
+        alert.buttons["退出登录"].tap()
     }
 
     /// connect 在连接界面粘贴（输入）正确的链接并连接，等到登录界面出现。

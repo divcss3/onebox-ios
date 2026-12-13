@@ -26,8 +26,14 @@ public enum PlateValidation {
         for ch in chars.dropFirst(2) {
             guard isBodyCharacter(ch) else { return nil }
         }
-        if chars.count == 8, chars[2].isNumber { return nil }
+        if chars.count == 8, isDigit(chars[2]) { return nil }
         return plate
+    }
+
+    /// isDigit 只认 0–9：`Character.isNumber` 连全角数字、上标和汉字数字也认，车牌里不能有。
+    private static func isDigit(_ char: Character) -> Bool {
+        guard let scalar = char.unicodeScalars.first, char.unicodeScalars.count == 1 else { return false }
+        return scalar.value >= 48 && scalar.value <= 57
     }
 
     private static func isOfficeLetter(_ char: Character) -> Bool {
@@ -37,7 +43,7 @@ public enum PlateValidation {
     }
 
     private static func isBodyCharacter(_ char: Character) -> Bool {
-        if char.isNumber { return true }
+        if isDigit(char) { return true }
         if isOfficeLetter(char) { return true }
         return specialSuffix.contains(char)
     }

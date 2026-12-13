@@ -70,7 +70,6 @@ struct MoreView: View {
             Button(ShellMessages.logoutConfirm, role: .destructive) {
                 Task { await model.requestLogout() }
             }
-            .accessibilityIdentifier("more.logout.confirm")
         } message: {
             Text(ShellMessages.logoutMessage)
         }

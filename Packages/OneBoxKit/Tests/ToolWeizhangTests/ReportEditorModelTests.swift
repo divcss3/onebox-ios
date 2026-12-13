@@ -523,14 +523,15 @@ struct ReportEditorModelTests {
 
         await rig.model.save()
 
-        // 车牌默认就有「粤B」，所以不在其中。
-        #expect(Set(rig.model.visibleErrors.keys) == [.illegalAddr, .illegalTime, .place, .shots, .video, .clip])
+        // 车牌默认只有「粤B」，不是一个完整的车牌，和别的必填项一样要提示。
+        #expect(
+            Set(rig.model.visibleErrors.keys) == [.illegalAddr, .illegalTime, .place, .shots, .video, .clip, .carNum])
         #expect(rig.model.visibleErrors[.shots] == "需要截取 3 张图片（已有 0 张）")
         // 列出来的顺序固定：视频、时间、位置、起止点、截图、车牌、地址、描述。
         #expect(
             rig.model.problems == [
                 "请先选择视频", "请填写违法时间", "请先确定违法位置：识别画面里的经纬度，或在地图上点选", "结束点要在开始点之后",
-                "需要截取 3 张图片（已有 0 张）", "请填写违法地址",
+                "需要截取 3 张图片（已有 0 张）", PlateValidation.errorMessage, "请填写违法地址",
             ])
         #expect(await rig.writer.created.isEmpty)
     }
@@ -609,7 +610,7 @@ struct ReportEditorModelTests {
         #expect(
             sent.meta
                 == WeizhangReportMeta(
-                    uploadID: rig.server.id, clipStart: 12.35, clipEnd: 30, carNum: "粤bd12345", carType: "01",
+                    uploadID: rig.server.id, clipStart: 12.35, clipEnd: 30, carNum: "粤BD12345", carType: "01",
                     reportType: 8, illegalAddr: "深南大道与益田路交叉口", locateAddr: "广东省深圳市", description: "连续变道未打灯",
                     illegalTime: "2026-11-20 10:00:00", lat: 22.5431, lng: 114.0579, shotTimes: [14, 18.5, 22.25]))
         // 三张图的内容各不相同，才分得出顺序。

@@ -136,7 +136,7 @@ final class EditorRig {
         return video
     }
 
-    /// fillIn 选好视频并把表单填到可以保存的样子：车牌与地址故意带着前后的空格，提交时要被修剪。
+    /// fillIn 选好视频并把表单填到可以保存的样子：车牌带着空格与小写字母、地址带着空格，提交时车牌要整理成大写、地址要修剪。
     func fillIn() async throws {
         try await chooseAndSettle()
         fillRest()

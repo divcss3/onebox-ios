@@ -209,7 +209,7 @@ struct FundCalendarTests {
     }
 
     @Test("monthStats 把当月当日收益相加，收益率除以月末成本")
-    func monthStats() {
+    func monthStats() throws {
         let points = [
             FundHistoryPoint(date: "2026-12-01", value: 1, cost: 100, daily: 10, totalReturn: 0, realized: 0),
             FundHistoryPoint(date: "2026-12-02", value: 1, cost: 200, daily: -3, totalReturn: 0, realized: 0),
@@ -218,6 +218,7 @@ struct FundCalendarTests {
         #expect(stats.periodReturn == 7)
         #expect(stats.winDays == 1)
         #expect(stats.lossDays == 1)
-        #expect(stats.returnRate == 7 / 200)
+        let rate = try #require(stats.returnRate, "月末成本是正数，应当算得出收益率")
+        #expect(abs(rate - 7.0 / 200.0) < 1e-12)
     }
 }

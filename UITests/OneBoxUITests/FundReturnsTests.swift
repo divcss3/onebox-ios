@@ -84,6 +84,44 @@ final class FundReturnsTests: XCTestCase {
     }
 
     @MainActor
+    func testDraggingAlongTheChartReadsTheDayUnderTheFinger() {
+        let app = launch(.light, .standard)
+        let chart = item("fund.returns.chart", in: app)
+        let readout = item("fund.returns.readout", in: app)
+        reveal(chart, in: app)
+        XCTAssertEqual(readout.label, "点击或拖动曲线查看明细")
+
+        let start = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+        let end = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        waitUntil(
+            readout, "label MATCHES '^2026-\\\\d\\\\d-\\\\d\\\\d · [+-]?[0-9,]+\\\\.[0-9]{2}$'", "横着拖，读数换成手指停下的那一天",
+            timeout: 6)
+        XCTAssertEqual(chart.value as? String, readout.label, "读屏软件读到的图的值就是这一行")
+        attachScreenshot("fund-returns-light-standard-dragged")
+
+        // 手松开后读数留在最后那一天；落点上再点一下就放掉，说明停下的正是落点下的那一天。
+        end.tap()
+        waitUntil(readout, "label == '点击或拖动曲线查看明细'", "在落点上再点一下取消选择", timeout: 6)
+    }
+
+    @MainActor
+    func testDraggingTheChartVerticallyStillScrollsThePage() {
+        let app = launch(.light, .standard)
+        let chart = item("fund.returns.chart", in: app)
+        let readout = item("fund.returns.readout", in: app)
+        reveal(chart, in: app)
+        let before = chart.frame.midY
+
+        let start = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -1.2))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertGreaterThan(before - chart.frame.midY, 50, "从图上慢速上拖，页面要跟着滚动")
+        XCTAssertEqual(readout.label, "点击或拖动曲线查看明细", "竖着拖只滚页面，不选日")
+    }
+
+    @MainActor
     func testChangingTheRangeLetsGoOfTheSelectedDay() {
         let app = launch(.light, .standard)
         let chart = item("fund.returns.chart", in: app)
@@ -156,11 +194,25 @@ final class FundReturnsTests: XCTestCase {
         XCTAssertTrue(cell("2026-12-07", in: app).isSelected)
         attachScreenshot("fund-calendar-light-standard-detail")
 
+        // 将来的日子整格变淡、点不了：圣诞节是提前标出的休息日，点了也选不上，选中的仍是 7 号。
+        // 25 号在日历的第四行，标准屏幕上落在折叠线以下，要先慢慢拖进屏幕中间再点。
+        scrollToMiddle(cell("2026-12-25", in: app), in: app)
         tapWhenSettled(cell("2026-12-25", in: app))
-        XCTAssertEqual(item("fund.calendar.detail.title", in: app).label, "2026-12-25 周五 · 休息日")
+        XCTAssertEqual(
+            item("fund.calendar.detail.title", in: app).label, "2026-12-07 周一 · 当日收益 +210.49", "将来的日子点不了")
+        XCTAssertTrue(cell("2026-12-07", in: app).isSelected)
+
+        // 休息日没有第二行：往前翻到十一月，选感恩节。
+        let previous = app.buttons["fund.calendar.previous"]
+        reveal(previous, in: app)
+        tapWhenSettled(previous)
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026年11月'", "往前翻一个月")
+        scrollToMiddle(cell("2026-11-26", in: app), in: app)
+        tapWhenSettled(cell("2026-11-26", in: app))
+        XCTAssertEqual(item("fund.calendar.detail.title", in: app).label, "2026-11-26 周四 · 休息日")
         XCTAssertFalse(item("fund.calendar.detail.more", in: app).exists, "休息日没有第二行")
 
-        tapWhenSettled(cell("2026-12-25", in: app))
+        tapWhenSettled(cell("2026-11-26", in: app))
         XCTAssertTrue(item("fund.calendar.detail.hint", in: app).waitForExistence(timeout: 5), "再点同一格放掉")
     }
 
@@ -343,6 +395,24 @@ final class FundReturnsTests: XCTestCase {
         } else {
             tapWhenSettled(picker)
             tapWhenSettled(app.buttons[title])
+        }
+    }
+
+    /// scrollToMiddle 把元素慢慢拖到屏幕中线附近：`reveal` 是快划，惯性会把元素冲到顶栏底下，
+    /// 那里 XCUITest 仍认为点得到、点下去却落在顶栏上；慢拖并在抬手前停住，页面不带惯性。
+    @MainActor
+    private func scrollToMiddle(_ element: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(element.waitForExistence(timeout: 12), "要点的元素得先出现：\(element)")
+        let window = app.frame
+        for _ in 0..<10 {
+            let offset = element.frame.midY - window.midY
+            if abs(offset) < window.height * 0.15 { return }
+            let up = offset > 0
+            let step = min(abs(offset), window.height * 0.5) / window.height
+            let startY: CGFloat = up ? 0.75 : 0.25
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? startY - step : startY + step))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
     }
 

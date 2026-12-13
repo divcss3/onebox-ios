@@ -137,6 +137,7 @@ struct AgentComposerView: View {
 
 /// ComposerCircleButton 是输入框右边的圆钮：只画图标，名字写在无障碍标签里，点击范围不小于 44 pt。
 /// 发送用强调色的玻璃实心圆，停止用玻璃淡底圆（它不是主要动作，但回合在跑时要一眼找得到）；正在处理时图标换成转圈符号，按钮暂时点不了。
+/// 用系统的圆形按钮样式：禁用时系统自己把它变灰。
 private struct ComposerCircleButton: View {
     private let title: String
     private let systemImage: String

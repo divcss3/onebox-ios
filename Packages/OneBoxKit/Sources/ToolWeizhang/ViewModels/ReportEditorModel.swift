@@ -45,7 +45,7 @@ public final class ReportEditorModel {
         public var message = ""
     }
 
-    /// defaultPlate 是上游的车牌输入框的开头：只剩这个前缀表示没填，按上游的约定提交占位写法。
+    /// defaultPlate 是车牌输入框的默认开头：只剩这个前缀表示还没填完，保存时按必填拒绝。
     public nonisolated static let defaultPlate = "粤B"
     /// defaultLocateAddress 是定位地址的初始值：举报都发生在深圳，所以写死，用户按需修改。它和地图上点选的位置没有联动。
     public nonisolated static let defaultLocateAddress = "广东省深圳市"

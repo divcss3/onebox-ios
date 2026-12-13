@@ -3,6 +3,8 @@ import OneBoxDesign
 import SwiftUI
 
 /// ReturnSectionView 是「收益」一块：最上是累计收益与单日盈亏的切换，统计、曲线或日历，曲线区间选择在图下方。
+/// 读取的各种状态都在容器里（与 Web 一致）：加载中是骨架、失败带「重试」、没有历史一句话；
+/// 重试读的是整页（列表与曲线一起），与 Web 的 `load` 一致。
 struct ReturnSectionView: View {
     let funds: FundsViewModel
     let history: FundHistoryModel
@@ -20,6 +22,7 @@ struct ReturnSectionView: View {
             }
             .padding(Spacing.lg)
         }
+        // 容器上的标识会盖掉子元素的，要配 `.contain`（见 docs/ios.md「标签栏与「更多」」一节里的坑）。
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("fund.returns")
     }
@@ -64,7 +67,9 @@ private struct ReturnContentView: View {
                 ProfitCalendarView(history: history, calendar: calendar)
             }
         }
+        // 数据换了（净值公布、写操作之后），选中的下标可能落到区间外面。
         .onChange(of: rangeStats.filtered.count) { _, count in model.clamp(count: count) }
+        // 隔夜开着页面时服务器的「今天」会变，日历要回到新的一天所在的月。
         .onChange(of: history.today) { _, today in calendar.resync(today: today) }
         .haptic(.selection, trigger: model.range)
         .haptic(.selection, trigger: model.mode)
@@ -89,7 +94,7 @@ private struct ReturnContentView: View {
     }
 }
 
-/// StatsRowView 是三列统计：盈亏、天数、收益率（成本不是正数时没有第三项）。
+/// StatsRowView 是三列统计：盈亏、天数、收益率（成本不是正数时没有第三项）。放不下并排就上下排。
 private struct StatsRowView: View {
     let periodTitle: String
     let rateTitle: String
@@ -141,6 +146,7 @@ private struct StatsRowView: View {
                 .foregroundStyle(color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // 合并的标签会用顿号连起来：写明白，读成「标题 数值」，例如「区间收益 +12.00」。
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title) \(value)")
         .accessibilityIdentifier(identifier)
@@ -148,6 +154,7 @@ private struct StatsRowView: View {
 }
 
 /// ReturnChartPanel 是曲线：提示语在统计下面，选中后读数仍出现在提示这一行。
+/// 这一行始终占着位置：选中某天才出现的话，会把图往下顶。
 private struct ReturnChartPanel: View {
     let model: ReturnViewModel
     let points: [FundHistoryPoint]
@@ -167,6 +174,8 @@ private struct ReturnChartPanel: View {
         }
     }
 
+    /// hint 是图上面的一行：选中某天写那天的累计收益，没选写一句提示。
+    /// 一行放不下（大字号）就折行；选中的读数改成日期在上、数值在下，免得「·」孤零零挂在行尾。
     @ViewBuilder private var hint: some View {
         Group {
             if let readout = FundReturnPresentation.readout(points, selected: model.selectedIndex) {
