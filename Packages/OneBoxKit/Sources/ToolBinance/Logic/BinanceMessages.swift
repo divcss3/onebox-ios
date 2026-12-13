@@ -108,6 +108,9 @@ public enum BinanceMessages {
     // MARK: 下单表单
 
     public static let profitTitle = "盈多少美元就平仓"
+    public static let limitPriceTitle = "挂单价格"
+    public static let limitPricePlaceholder = BinanceEntryPrice.placeholder
+    public static let limitPriceFormatError = BinanceEntryPrice.formatError
     public static let orderNoQuote = "还没有行情，暂时不能下单。"
     public static let cancelEntry = "撤销挂单"
 
@@ -121,16 +124,21 @@ public enum BinanceMessages {
     /// 把要下的单写全，免得拿旧的「是」去确认新的内容。
     public static func startOpen(_ label: String) -> String { label + "挂单" }
     public static func startAdd(_ name: String) -> String { name + "加仓挂单" }
-    public static func confirmOpen(label: String, qty: String, amount: String) -> String {
-        "确认\(label) \(qty) 张，盈 \(amount) 美元平仓"
+    public static func confirmOpen(label: String, qty: String, amount: String, price: String?) -> String {
+        let tail = price.map { "，挂单价 \($0)" } ?? ""
+        return "确认\(label) \(qty) 张，盈 \(amount) 美元平仓\(tail)"
     }
-    public static func confirmAdd(name: String, qty: String) -> String { "确认\(name)加仓 \(qty) 张" }
+    public static func confirmAdd(name: String, qty: String, price: String?) -> String {
+        let tail = price.map { "，挂单价 \($0)" } ?? ""
+        return "确认\(name)加仓 \(qty) 张\(tail)"
+    }
 
     // MARK: 止盈价
 
     public static let tpTitle = "调整止盈价"
     public static let tpApply = "改止盈价"
     public static let closeNow = "一键平仓"
+    public static let closeOutdated = "云服务版本较旧，暂不支持一键平仓，请先升级云服务"
     public static let tpOutdated = "云服务的版本比页面旧，暂时不能调整止盈价；等云服务部署完再刷新。"
     public static let tpNoQuote = "还没有行情，暂时不能调整止盈价。"
     public static let tpNoRange =

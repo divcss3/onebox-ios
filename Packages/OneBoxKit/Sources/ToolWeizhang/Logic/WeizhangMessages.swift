@@ -210,10 +210,7 @@ public enum WeizhangMessages {
 
     // MARK: 新建举报：选视频、上传与识别
 
-    public static let newReportTitle = "新建举报"
     public static let pickVideo = "选择视频"
-    /// pickHint 是 iOS 独有的：Web 的「选择视频」是右下角悬浮的按钮，iOS 把它放在导航栏右侧。
-    public static let pickHint = "点右上角的“选择视频”，选一段行车记录仪拍到的违章视频，会自动识别画面里的时间和位置。"
     public static let giveUp = "放弃"
     public static let confirmGiveUp = "确认放弃"
     public static let giveUpLabel = "放弃这个视频"
@@ -348,7 +345,7 @@ public enum WeizhangMessages {
     public static let errorIllegalTimeFormat = "时间格式应为 2026-11-20 10:00:00"
     public static let errorPlace = "请先确定违法位置：识别画面里的经纬度，或在地图上点选"
     public static let errorClip = "结束点要在开始点之后"
-    public static let errorCarNum = "请填写车牌号"
+    public static let errorCarNum = PlateValidation.errorMessage
     public static let errorIllegalAddr = "请填写违法地址"
     public static let problemsTitle = "还有几项没有完成："
     public static let saveHintUploadFailed = "视频没有传完，请先点上面的“重试”"

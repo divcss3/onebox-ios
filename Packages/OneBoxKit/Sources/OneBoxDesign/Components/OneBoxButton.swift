@@ -3,15 +3,15 @@ import SwiftUI
 /// ButtonVariant 是按钮的几种长相，对应 Web `AppleButton` 的 variant。
 /// 一个页面至多一个 `primary` 级的实心按钮（主要、危险确认、涨、跌都是），对应 Web「一个页面只有一个主按钮」。
 public enum ButtonVariant: Sendable, CaseIterable {
-    /// primary 是页面上最主要的动作：强调色的实心按钮。
+    /// primary 是页面上最主要的动作：强调色的玻璃实心按钮。
     case primary
-    /// secondary 是次要动作：同一个色的淡底加本色字。
+    /// secondary 是次要动作：同一个色的玻璃淡底加本色字。
     case secondary
     /// plain 是朴素的文字按钮，链接蓝，没有底。
     case plain
     /// danger 是有风险的动作的入口（重启、清空）：红色的淡底加红字，还不是最后一步，所以不抢眼。
     case danger
-    /// dangerSolid 是危险动作的确认那一步：红色实心，白字；`TwoStepButton` 在确认态自己换上它。
+    /// dangerSolid 是危险动作的确认那一步：红色玻璃实心；`TwoStepButton` 在确认态自己换上它。
     case dangerSolid
     /// rise 与 fall 是涨红跌绿的方向按钮（做多、做空），不表示成功或危险。
     case rise
@@ -24,8 +24,8 @@ public enum ButtonSize: Sendable {
     case small
 }
 
-/// OneBoxButton 是全 App 统一的按钮：胶囊形、可带图标、带加载态（转圈加禁用，对应 Web 的 `loading`）。
-/// 内容里的按钮是实色的，不用玻璃（玻璃只给导航栏、标签栏与悬浮层）。禁用用 SwiftUI 的 `.disabled(_:)`，和系统按钮一样。
+/// OneBoxButton 是全 App 统一的按钮：胶囊形、系统液态玻璃样式（`.glassProminent` / `.glass`）、可带图标、带加载态（转圈加禁用，对应 Web 的 `loading`）。
+/// 禁用用 SwiftUI 的 `.disabled(_:)`，和系统按钮一样；按下时的放大与弹性反馈由玻璃按钮样式提供。
 public struct OneBoxButton: View {
     private let title: String
     private let systemImage: String?
@@ -87,21 +87,13 @@ public struct OneBoxButton: View {
     private static let smallLabelHeight: CGFloat = 30
 
     @ViewBuilder private var styled: some View {
-        switch variant {
-        case .primary:
-            button.buttonStyle(.borderedProminent).tint(Token.accent)
-        case .secondary:
-            button.buttonStyle(.bordered).tint(Token.link)
+        switch variant.chrome {
+        case .glassProminent:
+            button.buttonStyle(.glassProminent).tint(variant.glassTint)
+        case .glass:
+            button.buttonStyle(.glass).tint(variant.glassTint)
         case .plain:
             button.buttonStyle(.plain).foregroundStyle(Token.link)
-        case .danger:
-            button.buttonStyle(.bordered).tint(Token.danger)
-        case .dangerSolid:
-            button.buttonStyle(.borderedProminent).tint(Token.dangerSolid)
-        case .rise:
-            button.buttonStyle(.borderedProminent).tint(Token.riseSolid)
-        case .fall:
-            button.buttonStyle(.borderedProminent).tint(Token.fallSolid)
         }
     }
 }

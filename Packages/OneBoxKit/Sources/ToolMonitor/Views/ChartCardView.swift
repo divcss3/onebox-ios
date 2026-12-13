@@ -4,7 +4,7 @@ import SwiftUI
 
 /// ChartCardView 是一张带图例的曲线图卡片：标题、图例（每条线旁边写当前读数）、图，以及可选的补充内容。
 /// 数据没回来时图的位置写「正在加载…」，回来了却没有任何读数写「暂无数据」，三种状态高度一样。
-/// 趋势区的五张图、机箱的温湿度与电量的功率曲线都用它。
+/// 趋势区的四张图、机箱的温湿度与电量的功率曲线都用它。
 struct ChartCardView<Extra: View>: View {
     /// identifier 是卡片的标识；图、「正在加载」与「暂无数据」的标识是它加上 `.chart`、`.loading`、`.empty`。
     let identifier: String

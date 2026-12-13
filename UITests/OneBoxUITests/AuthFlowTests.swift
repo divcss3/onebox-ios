@@ -295,6 +295,7 @@ final class AuthFlowTests: XCTestCase {
         let logout = app.buttons["more.logout"]
         XCTAssertTrue(logout.waitForExistence(timeout: 5))
         logout.tap()
+        app.buttons["more.logout.confirm"].tap()
 
         XCTAssertTrue(app.staticTexts["login.title"].waitForExistence(timeout: 10), "退出之后应当回到登录界面")
         XCTAssertTrue(app.descendants(matching: .any)["login.host"].exists, "服务器还记着，不用重新敲门")
@@ -342,6 +343,7 @@ final class AuthFlowTests: XCTestCase {
         attachSettled("noapps-light-standard")
 
         tapWhenSettled(app.buttons["more.logout"])
+        app.buttons["more.logout.confirm"].tap()
         XCTAssertTrue(app.staticTexts["login.title"].waitForExistence(timeout: 10), "空状态里也能退出登录")
     }
 

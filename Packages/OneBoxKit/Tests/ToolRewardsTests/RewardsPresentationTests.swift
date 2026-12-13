@@ -310,19 +310,7 @@ struct RewardsAccountPresentationTests {
         #expect(view.quietError.isEmpty, "有任务明细时，英文错误只是明细的重复")
         #expect(view.partialNote.contains("不是出错"))
         #expect(view.partialNote.contains("1 项"))
-        #expect(view.hasDetails)
-        #expect(view.hasTasks)
-    }
-
-    @Test("折叠那一行带着概要：未完成几项、已完成几项")
-    func summaryForTheFoldedLine() {
-        #expect(presentation(partial()).taskSummary == "未完成 1 项 · 已完成 1 项")
-    }
-
-    @Test("今天跑过叫「今日任务」，没跑过就叫「上次运行的任务」，别把昨天的结果说成今天的")
-    func headingDependsOnWhetherItRanToday() {
-        #expect(presentation(partial()).heading == "今日任务")
-        #expect(presentation(partial(lastRunAt: "2020-01-01T07:00:00Z")).heading == "上次运行的任务")
+        #expect(!view.partialNote.contains("具体见下面"))
     }
 
     @Test("没有任务明细的旧版脚本：说明不带数量，英文错误低调地放着、不是红色")
@@ -332,61 +320,20 @@ struct RewardsAccountPresentationTests {
         #expect(view.partialNote.firstMatch(of: #/[0-9] 项/#) == nil)
         #expect(view.quietError == english)
         #expect(view.failedError.isEmpty)
-        #expect(view.hasDetails)
-        #expect(!view.hasTasks)
-        #expect(view.taskSummary.isEmpty)
     }
 
-    @Test("1 级账号的手机搜索额度读不到：告诉它通常没有这一项")
-    func levelOneAccountHint() {
-        let view = presentation(
-            partial(
-                level: "1",
-                tasks: .some(
-                    tasksOf([
-                        incompleteTask(
-                            activity: "mobile-search-quota", platform: "desktop", reason: "quota-unavailable")
-                    ]))))
-        #expect(view.groups.incomplete[0].hint.contains("1 级账号通常没有这一项"))
-    }
-
-    @Test("账号拿着打卡卡片就有可展开的内容")
-    func punchCardsAreDetails() {
-        let view = presentation(partial(punchCards: [samplePunchCard()]))
-        #expect(view.punchCards.map(\.title) == ["充分利用十一月"])
-    }
-
-    @Test("只有打卡卡片、没有别的明细的账号，也有可展开的内容")
-    func onlyPunchCardsStillFold() {
-        let withCard = presentation(
-            sampleAccount(stats: sampleStats(status: "completed", tasks: nil, punchCards: [samplePunchCard()])))
-        #expect(withCard.hasDetails)
-        #expect(!withCard.hasTasks)
-        let without = presentation(sampleAccount(stats: sampleStats(status: "completed", tasks: nil)))
-        #expect(!without.hasDetails)
-    }
-
-    @Test("真正的失败仍是红色错误，没有部分完成的说明；跑完的任务照样收在折叠里")
-    func aRealFailureStaysRedAndKeepsItsTasks() {
+    @Test("真正的失败仍是红色错误，没有部分完成的说明")
+    func aRealFailureStaysRed() {
         let view = presentation(
             sampleAccount(
                 stats: sampleStats(status: "failed", lastError: "登录被拒绝", tasks: tasksOf([sampleTask()]))))
         #expect(view.failedError == "登录被拒绝")
         #expect(!view.isPartial)
-        #expect(view.hasDetails)
-        #expect(view.groups.completed.count == 1)
     }
 
-    @Test("完全没有运行明细的账号：没有折叠")
-    func nothingToFoldWithoutDetails() {
-        let view = presentation(sampleAccount(stats: sampleStats(tasks: nil)))
-        #expect(!view.hasDetails)
-    }
-
-    @Test("没有明细的失败：错误是红色的，也没有折叠里的东西")
+    @Test("没有明细的失败：错误是红色的")
     func aFailureWithoutDetails() {
         let view = presentation(sampleAccount(stats: sampleStats(status: "failed", lastError: "登录被拒绝", tasks: nil)))
         #expect(view.failedError == "登录被拒绝")
-        #expect(!view.hasDetails, "红色错误在折叠外面，折叠里没有别的东西")
     }
 }

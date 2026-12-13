@@ -25,7 +25,7 @@ private enum RewardsRoute: Hashable {
     case logs
 }
 
-/// RewardsPage 是整页：服务、定时运行、账号、运行记录与最近的错误，以及日志的入口；服务没装时只有一块说明。
+/// RewardsPage 是整页：服务、定时运行、账号、最近的错误与日志的入口；服务没装时只有一块说明。
 /// 添加账号是导航栏右侧的操作；账号表单、定时表单与删除确认都从这里呈现，日志推入二级页。
 private struct RewardsPage: View {
     @State private var model: RewardsViewModel
@@ -118,8 +118,6 @@ private struct RewardsPage: View {
                 ScheduleSectionView(schedule: schedule) { scheduleEditor = model.makeScheduleEditor() }
             }
             accountsSection(overview)
-            // 记录和错误都是脚本的流水，平时不需要看：默认收起，账号一组里已经写明了每个账号的结果。
-            historySection(overview)
             if !overview.errors.isEmpty {
                 errorsSection(overview)
             }
@@ -175,24 +173,7 @@ private struct RewardsPage: View {
         }
     }
 
-    // MARK: 运行记录、最近的错误与日志
-
-    /// historySection 与 errorsSection 的标题是分组外的一行小字加箭头，点开是一个分组，一轮或一条一行。
-    private func historySection(_ overview: Overview) -> some View {
-        DisclosureSection(identifier: "rewards.history", headerInset: Spacing.lg) { _ in
-            GroupedHeader(RewardsMessages.historyTitle)
-        } content: {
-            if overview.history.isEmpty {
-                GroupedSection {
-                    EmptyHint(RewardsMessages.noHistory)
-                        .padding(Spacing.lg)
-                        .accessibilityIdentifier("rewards.history.empty")
-                }
-            } else {
-                HistoryListView(runs: RewardsHistory.rows(overview.history))
-            }
-        }
-    }
+    // MARK: 最近的错误与日志
 
     private func errorsSection(_ overview: Overview) -> some View {
         DisclosureSection(identifier: "rewards.errors", headerInset: Spacing.lg) { _ in

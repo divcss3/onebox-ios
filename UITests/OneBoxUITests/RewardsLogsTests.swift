@@ -1,104 +1,22 @@
 import XCTest
 
-/// 微软积分的运行记录、最近的错误与日志界面测试：夹具回放，不连真实服务器。
-/// 记录与错误来自总览（场景 `history` 里有进行中的、完成的、部分完成的、失败的各一轮，和三条错误），日志是单独的接口。
+/// 微软积分的最近的错误与日志界面测试：夹具回放，不连真实服务器。
+/// 错误来自总览（场景 `history` 里有三条错误），日志是单独的接口。
 /// 时间按设备的时区显示，所以这里只断言时间「在」，不断言它的值；值的写法在单元测试里验。
 final class RewardsLogsTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    // MARK: 运行记录
-
     @MainActor
-    func testHistoryAndErrorsAreCollapsedByDefault() {
+    func testErrorsAreCollapsedByDefault() {
         let app = launch(.light, .standard, scenario: "history")
-        let history = item("rewards.history.toggle", in: app)
-        reveal(history, in: app)
-        XCTAssertEqual(history.value as? String, "已折叠")
-        XCTAssertEqual(history.label, "运行记录（最近 24 小时）")
         let errors = item("rewards.errors.toggle", in: app)
-        XCTAssertTrue(errors.exists)
+        reveal(errors, in: app)
         XCTAssertEqual(errors.value as? String, "已折叠")
         XCTAssertEqual(errors.label, "最近的错误（3）")
-        XCTAssertFalse(item("rewards.history.run.fixture-run-4", in: app).exists, "收起时记录不进视图树")
+        XCTAssertFalse(item("rewards.history.toggle", in: app).exists, "运行记录板块已去掉")
         XCTAssertFalse(item("rewards.errors.line.0", in: app).exists)
         reveal(app.buttons["rewards.logs.open"], in: app)
-        attachScreenshot("rewards-history-collapsed-light-standard")
-    }
-
-    @MainActor
-    func testHistoryShowsEveryRun() {
-        let app = openHistory(.light, .standard)
-        for id in ["fixture-run-4", "fixture-run-3", "fixture-run-2", "fixture-run-1"] {
-            XCTAssertTrue(item("rewards.history.run.\(id)", in: app).exists, "每一轮一张卡：\(id)")
-            XCTAssertTrue(item("rewards.history.run.\(id).time", in: app).exists, "有开始时间")
-        }
-        // 进行中的一轮没有结束时间，也就没有用时；结束了的写用时；不知道得分的写破折号。
-        XCTAssertEqual(item("rewards.history.run.fixture-run-4.summary", in: app).label, "共获得 +10 分")
-        XCTAssertEqual(item("rewards.history.run.fixture-run-3.summary", in: app).label, "共获得 +70 分 · 用时 12 分钟 30 秒")
-        XCTAssertEqual(item("rewards.history.run.fixture-run-1.summary", in: app).label, "共获得 — 分 · 用时 2 分钟")
-        scrollDown(app, by: 0.6)
-        attachSettled("rewards-history-light-standard")
-        scrollDown(app, by: 0.7)
-        attachSettled("rewards-history-more-light-standard")
-    }
-
-    /// 每一轮是同一个分组里的一行：相邻两轮只隔一条发丝线，不再是一张张分开的卡片。
-    @MainActor
-    func testHistoryRunsAreRowsOfOneGroup() {
-        let app = openHistory(.light, .standard)
-        let first = item("rewards.history.run.fixture-run-4", in: app)
-        let second = item("rewards.history.run.fixture-run-3", in: app)
-        XCTAssertTrue(second.exists)
-        XCTAssertLessThan(second.frame.minY - first.frame.maxY, 2, "相邻两轮贴在一起：\(first.frame) \(second.frame)")
-        XCTAssertEqual(first.frame.width, second.frame.width, accuracy: 1)
-        XCTAssertGreaterThanOrEqual(first.frame.width, app.frame.width - 40, "行撑满分组容器，只留页面左右的边距")
-    }
-
-    @MainActor
-    func testHistoryNotesSayWhyARunWasNotSmooth() {
-        let app = openHistory(.light, .standard)
-        let failed = item("rewards.history.run.fixture-run-1.account.0.note", in: app)
-        XCTAssertEqual(failed.label, "Login failed: fixture", "失败的原话照搬")
-        let counted = item("rewards.history.run.fixture-run-2.account.0.note", in: app)
-        XCTAssertEqual(counted.label, "有 2 项任务没做完或没能确认", "知道数目就说人话")
-        let quiet = item("rewards.history.run.fixture-run-2.account.1.note", in: app)
-        XCTAssertEqual(quiet.label, "脚本的说明（英文）：Some tasks did not finish: fixture", "不知道数目就低调地放着英文")
-        XCTAssertFalse(
-            item("rewards.history.run.fixture-run-3.account.0.note", in: app).exists, "顺利完成的账号没有备注")
-        XCTAssertFalse(
-            item("rewards.history.run.fixture-run-4.account.0.note", in: app).exists, "进行中的账号没有备注")
-    }
-
-    @MainActor
-    func testHistoryDark() {
-        let app = openHistory(.dark, .standard)
-        scrollDown(app, by: 0.6)
-        attachSettled("rewards-history-dark-standard")
-        scrollDown(app, by: 0.7)
-        attachSettled("rewards-history-more-dark-standard")
-    }
-
-    @MainActor
-    func testHistoryAccessibilitySize() {
-        let app = openHistory(.light, .xl)
-        scrollDown(app, by: 0.7)
-        attachSettled("rewards-history-light-xl")
-        scrollDown(app, by: 0.9)
-        attachSettled("rewards-history-more-light-xl")
-    }
-
-    @MainActor
-    func testNoHistoryExplainsItself() {
-        let app = launch(.light, .standard, scenario: "no-accounts")
-        let toggle = item("rewards.history.toggle", in: app)
-        reveal(toggle, in: app)
-        tapWhenSettled(toggle)
-        let empty = item("rewards.history.empty", in: app)
-        XCTAssertTrue(empty.waitForExistence(timeout: 5))
-        XCTAssertEqual(
-            empty.label, "最近 24 小时没有运行记录。到了定时的时间，或者点「立即运行」之后，这里会出现每一轮的结果。")
-        XCTAssertFalse(item("rewards.errors.toggle", in: app).exists, "没有错误就没有「最近的错误」")
-        attachSettled("rewards-history-empty-light-standard")
+        attachScreenshot("rewards-errors-collapsed-light-standard")
     }
 
     // MARK: 最近的错误
@@ -106,8 +24,8 @@ final class RewardsLogsTests: XCTestCase {
     @MainActor
     func testNoErrorsNoErrorsSection() {
         let app = launch(.light, .standard)
-        reveal(item("rewards.history.toggle", in: app), in: app)
         XCTAssertFalse(item("rewards.errors.toggle", in: app).exists, "总览里没有错误，这一块就不出现")
+        XCTAssertFalse(item("rewards.history.toggle", in: app).exists)
     }
 
     @MainActor
@@ -268,18 +186,6 @@ final class RewardsLogsTests: XCTestCase {
     @MainActor
     private func item(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[identifier]
-    }
-
-    /// openHistory 打开场景 `history` 并展开「运行记录」。
-    @MainActor
-    private func openHistory(_ appearance: FixtureAppearance, _ size: FixtureTextSize) -> XCUIApplication {
-        let app = launch(appearance, size, scenario: "history")
-        let toggle = item("rewards.history.toggle", in: app)
-        reveal(toggle, in: app, attempts: 12)
-        tapWhenSettled(toggle)
-        XCTAssertEqual(toggle.value as? String, "已展开")
-        XCTAssertTrue(item("rewards.history.run.fixture-run-4", in: app).waitForExistence(timeout: 5))
-        return app
     }
 
     /// openLogs 点「查看最近的日志」推入日志页。

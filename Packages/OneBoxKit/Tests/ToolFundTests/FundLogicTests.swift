@@ -127,7 +127,7 @@ struct FundPreferencesTests {
         }
     }
 
-    @Test("持仓折叠状态：只有明确存了 false 才收起，别的都展开")
+    @Test("持仓折叠状态：只有 v2 里明确存了 false 才收起，别的都展开")
     func holdingsOpen() throws {
         let (preferences, cleanUp) = uniquePreferences()
         defer { cleanUp() }
@@ -138,11 +138,22 @@ struct FundPreferencesTests {
         let suite = try #require(preferences.suiteName)
         let defaults = try #require(UserDefaults(suiteName: suite))
         for other in ["", "no", "0", "FALSE", "garbage"] {
-            defaults.set(other, forKey: "fund.holdings.open")
+            defaults.set(other, forKey: "fund.holdings.open.v2")
             #expect(preferences.readHoldingsOpen(), "存的是 \(other)")
         }
-        defaults.set("false", forKey: "fund.holdings.open")
+        defaults.set("false", forKey: "fund.holdings.open.v2")
         #expect(!preferences.readHoldingsOpen())
+    }
+
+    @Test("旧键里存了收起也先展开一次：迁移到 v2 后不再读旧键")
+    func holdingsOpenMigratesFromLegacyKey() throws {
+        let (preferences, cleanUp) = uniquePreferences()
+        defer { cleanUp() }
+        let suite = try #require(preferences.suiteName)
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.set("false", forKey: "fund.holdings.open")
+        #expect(preferences.readHoldingsOpen())
+        #expect(defaults.string(forKey: "fund.holdings.open.v2") == "true")
     }
 
     @Test("两份偏好各管各的套件，互不串")

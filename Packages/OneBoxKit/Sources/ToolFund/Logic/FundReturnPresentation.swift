@@ -22,6 +22,18 @@ enum FundReturnPresentation {
         stats.returnRate.map { Format.toFixed($0 * 100, 2) + "%" }
     }
 
+    static func periodReturn(_ stats: CalendarPeriodStats) -> String {
+        FundFormat.money(stats.periodReturn, sign: true)
+    }
+
+    static func winLoss(_ stats: CalendarPeriodStats) -> String {
+        FundReturnMessages.winLossText(win: stats.winDays, loss: stats.lossDays)
+    }
+
+    static func rate(_ stats: CalendarPeriodStats) -> String? {
+        stats.returnRate.map { Format.toFixed($0 * 100, 2) + "%" }
+    }
+
     // MARK: 曲线
 
     /// labels 是横轴上每一天的写法：日期去掉年份，「12-05」。

@@ -59,77 +59,12 @@ final class RewardsTests: XCTestCase {
         attachScreenshot("rewards-default-light-xl-scrolled-more")
     }
 
-    // MARK: 任务明细
-
     @MainActor
-    func testTaskDetailsAreFoldedUntilOpened() {
+    func testPartialCompletionNoteOnTheAccountCard() {
         let app = launch(.light, .standard)
-        let toggle = item("rewards.account.1.details.toggle", in: app)
-        XCTAssertTrue(toggle.waitForExistence(timeout: 12))
-        XCTAssertEqual(toggle.value as? String, "已折叠")
-        XCTAssertGreaterThanOrEqual(toggle.frame.width, app.frame.width - 40, "折叠行撑满账号的卡片：\(toggle.frame)")
-        XCTAssertFalse(item("rewards.account.1.tasks", in: app).exists, "折着的内容不在界面里")
-        XCTAssertTrue(
-            item("rewards.account.1.details.summary", in: app).label.contains("未完成 2 项 · 已完成 3 项 · 其他 2 项"),
-            "折着时标题旁带着概要")
-
-        for _ in 0..<4 where !toggle.isHittable { app.swipeUp() }
-        tapWhenSettled(toggle)
-        XCTAssertEqual(toggle.value as? String, "已展开")
-        XCTAssertTrue(item("rewards.account.1.tasks", in: app).waitForExistence(timeout: 5))
-        XCTAssertTrue(item("rewards.account.1.partialNote", in: app).exists, "部分完成要说明不是出错")
-        XCTAssertTrue(app.staticTexts["上次运行的任务"].exists, "夹具里的上次运行在很久以前，不能叫「今日任务」")
-        XCTAssertTrue(app.staticTexts["打卡卡片"].exists)
-        XCTAssertFalse(item("rewards.account.1.details.summary", in: app).exists, "展开后概要在内容里，标题旁不再重复")
-        attachScreenshot("rewards-tasks-light-standard")
-        app.swipeUp()
-        attachScreenshot("rewards-tasks-light-scrolled")
-
-        // 截图时往上滚了一屏，标题行已经在屏幕外、导航栏下面：先滚回来再点，不指望自动滚动落在点得到的位置上。
-        for _ in 0..<6 where !toggle.isHittable { app.swipeDown() }
-        tapWhenSettled(toggle)
-        XCTAssertTrue(waitForDisappearance(of: item("rewards.account.1.tasks", in: app), timeout: 5), "再点一次收起来")
-    }
-
-    @MainActor
-    func testTaskDetailsDark() {
-        let app = launch(.dark, .standard)
-        let toggle = item("rewards.account.1.details.toggle", in: app)
-        XCTAssertTrue(toggle.waitForExistence(timeout: 12))
-        for _ in 0..<4 where !toggle.isHittable { app.swipeUp() }
-        tapWhenSettled(toggle)
-        XCTAssertTrue(item("rewards.account.1.tasks", in: app).waitForExistence(timeout: 5))
-        attachScreenshot("rewards-tasks-dark-standard")
-    }
-
-    @MainActor
-    func testTaskDetailsAccessibilityXL() {
-        let app = launch(.light, .xl)
-        let toggle = item("rewards.account.1.details.toggle", in: app)
-        XCTAssertTrue(toggle.waitForExistence(timeout: 12))
-        for _ in 0..<8 where !toggle.isHittable { app.swipeUp() }
-        tapWhenSettled(toggle)
-        XCTAssertTrue(item("rewards.account.1.tasks", in: app).waitForExistence(timeout: 5))
-        attachScreenshot("rewards-tasks-light-xl")
-    }
-
-    @MainActor
-    func testOtherTasksAreFoldedToo() {
-        let app = launch(.light, .standard)
-        let toggle = item("rewards.account.1.details.toggle", in: app)
-        XCTAssertTrue(toggle.waitForExistence(timeout: 12))
-        for _ in 0..<4 where !toggle.isHittable { app.swipeUp() }
-        tapWhenSettled(toggle)
-        let other = item("rewards.account.1.other.toggle", in: app)
-        XCTAssertTrue(other.waitForExistence(timeout: 5))
-        XCTAssertTrue(other.label.contains("另外 2 项：账号没有或脚本不处理"))
-        XCTAssertEqual(other.value as? String, "已折叠")
-        XCTAssertFalse(item("rewards.account.1.task.unavailable", in: app).exists)
-        for _ in 0..<4 where !other.isHittable { app.swipeUp() }
-        tapWhenSettled(other)
-        XCTAssertTrue(item("rewards.account.1.task.unavailable", in: app).waitForExistence(timeout: 5))
-        XCTAssertTrue(item("rewards.account.1.task.not_applicable", in: app).exists)
-        attachScreenshot("rewards-other-tasks-light-standard")
+        XCTAssertTrue(item("rewards.account.1.partialNote", in: app).waitForExistence(timeout: 12))
+        XCTAssertTrue(item("rewards.account.1.partialNote", in: app).label.contains("不是出错"))
+        XCTAssertFalse(item("rewards.account.1.details.toggle", in: app).exists, "任务明细板块已去掉")
     }
 
     // MARK: 其他状态
@@ -190,7 +125,7 @@ final class RewardsTests: XCTestCase {
         XCTAssertTrue(item("rewards.account.1.error", in: app).label.contains("上次的错误：Login failed: fixture"))
         XCTAssertTrue(item("rewards.degraded", in: app).exists, "有几块数据没读到要说一句")
         XCTAssertTrue(item("rewards.release.error", in: app).label.hasPrefix("request timed out"))
-        XCTAssertFalse(item("rewards.account.1.details.toggle", in: app).exists, "没有任务明细的失败，错误就在外面")
+        XCTAssertFalse(item("rewards.account.1.details.toggle", in: app).exists)
         attachScreenshot("rewards-failed-light-standard")
     }
 

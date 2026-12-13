@@ -207,4 +207,17 @@ struct FundCalendarTests {
         #expect(FundCalendar.shiftMonth(year: 0, month: 1, by: -1) == (-1, 12))
         #expect(FundCalendar.shiftMonth(year: 0, month: 6, by: -7) == (-1, 11))
     }
+
+    @Test("monthStats 把当月当日收益相加，收益率除以月末成本")
+    func monthStats() {
+        let points = [
+            FundHistoryPoint(date: "2026-12-01", value: 1, cost: 100, daily: 10, totalReturn: 0, realized: 0),
+            FundHistoryPoint(date: "2026-12-02", value: 1, cost: 200, daily: -3, totalReturn: 0, realized: 0),
+        ]
+        let stats = FundCalendar.monthStats(points, year: 2026, month: 12)
+        #expect(stats.periodReturn == 7)
+        #expect(stats.winDays == 1)
+        #expect(stats.lossDays == 1)
+        #expect(stats.returnRate == 7 / 200)
+    }
 }

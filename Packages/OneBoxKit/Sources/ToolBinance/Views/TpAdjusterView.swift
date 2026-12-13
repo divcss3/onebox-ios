@@ -27,28 +27,31 @@ struct TpAdjusterView: View {
             case .noRange: note(BinanceMessages.tpNoRange, key: "noRange")
             case .adjusting(let range): slider(range)
             }
-            if form.range != nil || form.showsClose {
-                // 两个按钮一行放不下就折行：改止盈价之后按钮上写着新的价格，字会变长。
-                WrapLayout(spacing: Spacing.sm, lineSpacing: Spacing.sm) {
-                    if form.range != nil {
-                        OneBoxButton(form.applyTitle, variant: .secondary, size: .small, isLoading: busy == .tp) {
-                            if let request = form.request() { onSet(request) }
-                        }
-                        .disabled(!form.isReady)
-                        .accessibilityIdentifier("\(identifier).apply")
+            // 两个按钮一行放不下就折行：改止盈价之后按钮上写着新的价格，字会变长。
+            WrapLayout(spacing: Spacing.sm, lineSpacing: Spacing.sm) {
+                if form.range != nil {
+                    OneBoxButton(form.applyTitle, variant: .secondary, size: .small, isLoading: busy == .tp) {
+                        if let request = form.request() { onSet(request) }
                     }
-                    if form.showsClose {
-                        OneBoxButton(
-                            BinanceMessages.closeNow, variant: .secondary, size: .small, isLoading: busy == .close
-                        ) {
-                            if let request = form.closeRequest() { onClose(request) }
-                        }
-                        .disabled(!form.isCloseReady)
-                        .accessibilityIdentifier("\(identifier).close")
+                    .disabled(!form.isReady)
+                    .accessibilityIdentifier("\(identifier).apply")
+                }
+                if form.showsClose {
+                    OneBoxButton(
+                        BinanceMessages.closeNow, variant: .secondary, size: .small, isLoading: busy == .close
+                    ) {
+                        if let request = form.closeRequest() { onClose(request) }
                     }
+                    .disabled(!form.isCloseReady)
+                    .accessibilityIdentifier("\(identifier).close")
                 }
             }
-            if let reason = form.reason {
+            if form.closeOutdated {
+                Text(BinanceMessages.closeOutdated)
+                    .font(Typography.rowDetail)
+                    .foregroundStyle(.inkSoft)
+                    .accessibilityIdentifier("\(identifier).closeOutdated")
+            } else if let reason = form.reason {
                 Text(reason)
                     .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)

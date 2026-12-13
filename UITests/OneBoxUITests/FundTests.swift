@@ -244,7 +244,7 @@ final class FundTests: XCTestCase {
         attachScreenshot("fund-error-dark-standard")
     }
 
-    /// 第一次读还没回来时各块是骨架：汇总、持仓、收益与纳指 ETF 各占自己的位置，不是整页一个转圈；导航栏里的操作一开始就在。
+    /// 第一次读还没回来时各块是骨架：汇总、持仓与收益各占自己的位置，不是整页一个转圈；导航栏里的操作一开始就在。
     @MainActor
     func testLoadingShowsSkeletonsInsteadOfASpinner() {
         let app = launch(.light, .standard, scenario: "loading")

@@ -12,6 +12,13 @@ struct OrderFormView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
+            // 挂单价格可以留空：空着就按原来的办法挂（多头挂买一、空头挂卖一）。
+            OneBoxTextField(
+                BinanceMessages.limitPriceTitle, text: $draft.limitPrice,
+                placeholder: BinanceMessages.limitPricePlaceholder, error: form.priceError,
+                keyboard: .decimalPad, identifier: "\(identifier).price"
+            )
+            .disabled(!form.isIdle)
             // 请求在途时滑块停用：没有「改了数量再发一次」的机会。
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 SliderHeaderView(title: BinanceMessages.quantity) { quantityReading }

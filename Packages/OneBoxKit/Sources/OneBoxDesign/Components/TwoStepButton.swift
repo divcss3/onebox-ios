@@ -74,16 +74,18 @@ public struct TwoStepButton: View {
     }
 
     public var body: some View {
-        HStack(spacing: Spacing.sm) {
-            OneBoxButton(
-                step.isArmed ? confirmTitle : title, variant: step.isArmed ? armedVariant : variant,
-                isLoading: isLoading, fullWidth: true
-            ) {
-                if step.tap() { action() }
-            }
-            if step.isArmed {
-                OneBoxButton("取消", variant: .plain) { step.cancel() }
-                    .transition(.opacity)
+        GlassGroup(spacing: Spacing.sm) {
+            HStack(spacing: Spacing.sm) {
+                OneBoxButton(
+                    step.isArmed ? confirmTitle : title, variant: step.isArmed ? armedVariant : variant,
+                    isLoading: isLoading, fullWidth: true
+                ) {
+                    if step.tap() { action() }
+                }
+                if step.isArmed {
+                    OneBoxButton("取消", variant: .plain) { step.cancel() }
+                        .transition(.opacity)
+                }
             }
         }
         .animation(reduceMotion ? nil : Motion.snappy, value: step.isArmed)

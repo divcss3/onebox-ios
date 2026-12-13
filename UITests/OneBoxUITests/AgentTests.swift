@@ -65,11 +65,8 @@ final class AgentTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 12))
         XCTAssertEqual(title.label, "新会话")
         XCTAssertFalse(item("agent.provider", in: app).exists, "写新会话时头上不标服务商")
-        XCTAssertEqual(
-            item("agent.intro", in: app).label, "直接用中文说想做什么，Codex 会在这台服务器上查看、排查；打开输入框下面的「允许修改文件」后，也可以让它修改。")
-        let sandbox = item("agent.intro.sandbox", in: app).label
-        XCTAssertTrue(sandbox.contains("默认只读：不能写文件，命令里也不能联网"))
-        XCTAssertTrue(sandbox.hasSuffix("工作目录：/srv/example-workdir。"), "管理员设了工作目录就写出来")
+        XCTAssertFalse(item("agent.intro", in: app).exists, "说明段落已去掉")
+        XCTAssertFalse(item("agent.intro.sandbox", in: app).exists)
         XCTAssertTrue(app.segmentedControls["agent.provider.choice"].buttons["OpenRouter"].isSelected, "默认 OpenRouter")
         XCTAssertTrue(app.staticTexts["一个会话从头到尾用同一家，开始后不能换。"].exists, "提示是服务商那一组下面的脚注")
         waitUntil(

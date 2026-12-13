@@ -116,10 +116,13 @@ private struct MoreTabPage: View {
     var body: some View {
         let model = runtime.model
         NavigationStack(path: Binding(get: { model.morePath }, set: { model.setMorePath($0) })) {
-            MoreView(model: model, footer: runtime.footer, appVersion: appVersion)
-                .navigationDestination(for: MoreRoute.self) { route in
-                    MoreToolPage(route: route, runtime: runtime)
-                }
+            MoreView(
+                model: model, footer: runtime.footer, appVersion: appVersion, api: runtime.context.api,
+                toasts: runtime.toasts
+            )
+            .navigationDestination(for: MoreRoute.self) { route in
+                MoreToolPage(route: route, runtime: runtime)
+            }
         }
         .environment(\.toolContext, runtime.context)
         .toastHost(runtime.toasts)

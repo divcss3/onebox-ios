@@ -19,11 +19,17 @@ struct BinanceRequestsTests {
         #expect(
             try text(BinanceOpenRequest(side: .short, qty: 0.5, tpUSD: "0.5"))
                 == #"{"qty":0.5,"side":"short","tp_usd":"0.5"}"#)
+        #expect(
+            try text(BinanceOpenRequest(side: .long, qty: 1, tpUSD: "5.0", price: "612.35"))
+                == #"{"price":"612.35","qty":1,"side":"long","tp_usd":"5.0"}"#)
     }
 
     @Test("加仓没给 tp_usd 时，请求体里没有这个键，而不是 null")
     func addWithoutATarget() throws {
         #expect(try text(BinanceAddRequest(side: .long, qty: 2)) == #"{"qty":2,"side":"long"}"#)
+        #expect(
+            try text(BinanceAddRequest(side: .long, qty: 1, price: "640.10"))
+                == #"{"price":"640.10","qty":1,"side":"long"}"#)
         #expect(
             try text(BinanceAddRequest(side: .long, qty: 2, tpUSD: "20.0"))
                 == #"{"qty":2,"side":"long","tp_usd":"20.0"}"#)

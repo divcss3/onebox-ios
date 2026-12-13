@@ -64,6 +64,9 @@ public struct DisclosureSection<Label: View, Content: View>: View {
             .accessibilityValue(isExpanded ? DisclosureMessages.expanded : DisclosureMessages.collapsed)
             .accessibilityIdentifier("\(identifier).toggle")
             // 内容区单独裁剪：展开只做渐隐，不用从上方滑入，免得高内容（如图表）画出卡片与导航栏。
+            // 只裁上下：先向内缩进、裁剪、再用负的缩进还回去，内容的布局宽度不变，裁剪框左右各宽出 `Spacing.lg`。
+            // iOS 26 的开关与滑块拇指（连同阴影）会伸出自己的布局框，裁剪框紧贴内容就会切掉一截；
+            // 宽出的量等于卡片的内边距，画出去的部分仍在卡片里面。
             Group {
                 if isExpanded {
                     content
@@ -71,7 +74,9 @@ public struct DisclosureSection<Label: View, Content: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Spacing.lg)
             .clipped()
+            .padding(.horizontal, -Spacing.lg)
         }
         .haptic(.selection, trigger: isExpanded)
     }

@@ -16,7 +16,7 @@ final class FundReturnsTests: XCTestCase {
         XCTAssertEqual(item("fund.returns.periodReturn", in: app).label, "区间收益 +1,193.76")
         XCTAssertEqual(item("fund.returns.winLoss", in: app).label, "盈/亏天数 13/6", "当日收益是 0 的那天不算盈也不算亏")
         XCTAssertEqual(item("fund.returns.rate", in: app).label, "收益率 4.26%")
-        XCTAssertEqual(item("fund.returns.readout", in: app).label, "点一下曲线，查看每天的累计收益")
+        XCTAssertEqual(item("fund.returns.readout", in: app).label, "点击或拖动曲线查看明细")
         XCTAssertEqual(item("fund.returns.range", in: app).buttons.count, 5)
         attachScreenshot("fund-returns-light-standard-top")
 
@@ -69,7 +69,7 @@ final class FundReturnsTests: XCTestCase {
         let chart = item("fund.returns.chart", in: app)
         let readout = item("fund.returns.readout", in: app)
         reveal(chart, in: app)
-        XCTAssertEqual(readout.label, "点一下曲线，查看每天的累计收益")
+        XCTAssertEqual(readout.label, "点击或拖动曲线查看明细")
 
         let spot = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
         spot.tap()
@@ -80,7 +80,7 @@ final class FundReturnsTests: XCTestCase {
         attachScreenshot("fund-returns-light-standard-selected")
 
         spot.tap()
-        waitUntil(readout, "label == '点一下曲线，查看每天的累计收益'", "再点同一处取消选择", timeout: 6)
+        waitUntil(readout, "label == '点击或拖动曲线查看明细'", "再点同一处取消选择", timeout: 6)
     }
 
     @MainActor
@@ -97,7 +97,7 @@ final class FundReturnsTests: XCTestCase {
         reveal(range, in: app)
         tapWhenSettled(range.buttons["近90天"])
         waitUntil(item("fund.returns.periodReturn", in: app), "label == '区间收益 +2,633.60'", "区间换了")
-        XCTAssertEqual(readout.label, "点一下曲线，查看每天的累计收益", "换了区间，下标指的不是同一天，选中的要放掉")
+        XCTAssertEqual(readout.label, "点击或拖动曲线查看明细", "换了区间，下标指的不是同一天，选中的要放掉")
     }
 
     @MainActor
@@ -129,7 +129,7 @@ final class FundReturnsTests: XCTestCase {
     func testCalendarMonthShowsEachKindOfDay() {
         let app = launch(.light, .standard)
         openCalendar(in: app)
-        XCTAssertEqual(item("fund.calendar.title", in: app).label, "2026-12")
+        XCTAssertEqual(item("fund.calendar.title", in: app).label, "2026年12月")
         // 有收益的、亏的、持平的、净值还没公布的今天、将来的休息日、今天之后的、周末。
         XCTAssertEqual(label("2026-12-07", in: app), "2026-12-07 周一 · 当日收益 +210.49")
         XCTAssertEqual(label("2026-12-03", in: app), "2026-12-03 周四 · 当日收益 -35.40")
@@ -174,7 +174,7 @@ final class FundReturnsTests: XCTestCase {
         XCTAssertTrue(previous.isEnabled)
 
         tapWhenSettled(previous)
-        waitUntil(item("fund.calendar.title", in: app), "label == '2026-11'", "往前翻一个月")
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026年11月'", "往前翻一个月")
         XCTAssertEqual(label("2026-11-26", in: app), "2026-11-26 周四 · 休息日", "美国感恩节")
         XCTAssertEqual(label("2026-11-25", in: app), "2026-11-25 周三 · 当日收益 -13.85")
         XCTAssertTrue(next.isEnabled)
@@ -182,19 +182,19 @@ final class FundReturnsTests: XCTestCase {
 
         // 十月有一整个黄金周的休息日。
         tapWhenSettled(previous)
-        waitUntil(item("fund.calendar.title", in: app), "label == '2026-10'", "再往前")
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026年10月'", "再往前")
         XCTAssertEqual(label("2026-10-01", in: app), "2026-10-01 周四 · 休息日")
         XCTAssertEqual(label("2026-10-07", in: app), "2026-10-07 周三 · 休息日")
 
         tapWhenSettled(previous)
         tapWhenSettled(previous)
-        waitUntil(item("fund.calendar.title", in: app), "label == '2026-08'", "最早一条记录在八月")
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026年8月'", "最早一条记录在八月")
         XCTAssertFalse(previous.isEnabled, "最早一条记录所在的月之前翻不动")
         XCTAssertEqual(label("2026-08-14", in: app), "2026-08-14 周五 · 没有记录", "第一条记录之前留空")
         XCTAssertEqual(label("2026-08-17", in: app), "2026-08-17 周一 · 当日收益 +7.35")
 
         tapWhenSettled(next)
-        waitUntil(item("fund.calendar.title", in: app), "label == '2026-09'", "往后翻回去")
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026年9月'", "往后翻回去")
     }
 
     @MainActor
@@ -217,7 +217,7 @@ final class FundReturnsTests: XCTestCase {
         attachScreenshot("fund-calendar-light-standard-year-detail")
 
         tapWhenSettled(mode.buttons["月"])
-        waitUntil(item("fund.calendar.title", in: app), "label == '2026-12'", "回到月视图，仍是今天所在的月")
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026年12月'", "回到月视图，仍是今天所在的月")
     }
 
     @MainActor
@@ -225,7 +225,7 @@ final class FundReturnsTests: XCTestCase {
         let app = launch(.light, .standard)
         openCalendar(in: app)
         tapWhenSettled(app.buttons["fund.calendar.previous"])
-        waitUntil(item("fund.calendar.title", in: app), "label == '2026-11'", "先翻到上个月")
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026年11月'", "先翻到上个月")
 
         // 切到曲线再切回来：日历重新造一份，回到今天所在的月（与 Web 一致）。
         let mode = item("fund.returns.mode", in: app)
@@ -233,7 +233,7 @@ final class FundReturnsTests: XCTestCase {
         tapWhenSettled(mode.buttons["累计收益"])
         XCTAssertTrue(item("fund.returns.chart", in: app).waitForExistence(timeout: 6))
         tapWhenSettled(mode.buttons["单日盈亏"])
-        waitUntil(item("fund.calendar.title", in: app), "label == '2026-12'", "回到今天所在的月")
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026年12月'", "回到今天所在的月")
     }
 
     @MainActor

@@ -2,7 +2,7 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// NewReportView 是页面上的「新建举报」，对应 Web `NewReport.vue`：没选视频时是一块提示；选了视频就是三组
+/// NewReportView 对应 Web `NewReport.vue`：没选视频时页面不占位（选视频在导航栏）；选了视频就是三组
 /// （视频、违法位置、举报信息）加底部的「还有几项没有完成」与保存按钮。每一组的小标题在卡片外面，和系统的分组列表一样。
 struct NewReportView: View {
     let editor: ReportEditorModel
@@ -19,53 +19,35 @@ struct NewReportView: View {
                 locationSection
                 infoSection
                 footer
-            } else {
-                hintSection
+            } else if editor.intake.isImporting {
+                importingSection
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("weizhang.new")
     }
 
-    // MARK: 没有视频
+    // MARK: 相册导出中
 
-    private var hintSection: some View {
-        GroupedSection(WeizhangMessages.newReportTitle) {
-            hint
-                .padding(Spacing.lg)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    @ViewBuilder private var hint: some View {
-        if editor.intake.isImporting {
+    private var importingSection: some View {
+        GroupedSection {
             HStack(spacing: Spacing.md) {
                 ProgressView().controlSize(.small)
                 Text(WeizhangMessages.importing)
                     .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
             }
+            .padding(Spacing.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("weizhang.new.importing")
-        } else {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-                Image(systemName: "video.badge.plus")
-                    .font(.title3)
-                    .foregroundStyle(Token.accent)
-                    .accessibilityHidden(true)
-                Text(WeizhangMessages.pickHint)
-                    .font(Typography.rowDetail)
-                    .foregroundStyle(.inkSoft)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("weizhang.new.hint")
         }
     }
 
     // MARK: 三组
 
     private func videoSection(_ video: PickedVideo) -> some View {
-        GroupedSection(WeizhangMessages.newReportTitle) {
+        GroupedSection {
             VideoIntakeView(model: editor.intake)
                 .padding(Spacing.lg)
             VideoPanelView(editor: editor, video: video, meta: meta, toasts: toasts)

@@ -284,7 +284,7 @@ final class WeizhangFormTests: XCTestCase {
         tapWhenSettled(save)
 
         XCTAssertTrue(waitForToast("success", containing: "已保存，将在 ", in: app), "夹具只在请求体带着识别出的车牌时才回成功")
-        XCTAssertTrue(item("weizhang.new.hint", in: app).waitForExistence(timeout: 10), "保存好就回到没选视频的样子")
+        XCTAssertTrue(item("weizhang.new", in: app).waitForExistence(timeout: 10), "保存好就回到没选视频的样子")
         XCTAssertTrue(weizhangTab("local", in: app).isSelected)
         attachScreenshot("weizhang-saved-light-standard")
     }

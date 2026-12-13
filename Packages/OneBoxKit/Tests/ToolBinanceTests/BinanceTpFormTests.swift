@@ -263,7 +263,9 @@ struct BinanceTpFormTests {
     @Test("旧版云服务不回这一项：不画这个按钮，改止盈价照旧")
     func anOlderCloudServiceHasNoCloseButton() {
         let older = form(closeVerdict: nil)
-        #expect(!older.showsClose)
+        #expect(older.showsClose)
+        #expect(older.closeOutdated)
+        #expect(!older.isCloseReady)
         #expect(!older.isCloseReady)
         #expect(older.closeRequest() == nil)
         #expect(older.range != nil)

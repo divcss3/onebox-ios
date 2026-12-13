@@ -36,8 +36,18 @@ public enum FundReturnMessages {
 
     /// loadFailureTitle 是读不到收益曲线时提示的标题。iOS 独有：Web 只写失败原因本身。
     public static let loadFailureTitle = "无法读取收益"
-    /// tapHint 是曲线下方读数一行的提示。iOS 独有：Web 是鼠标移动或手指滑动，iOS 上滑动要留给页面滚动，只认点一下。
-    public static let tapHint = "点一下曲线，查看每天的累计收益"
+    /// tapHint 是曲线上方的操作提示。iOS 独有：触屏既能点也能按住拖动，措辞照用户给的截图，与 Web 鼠标移动的那一句不同。
+    public static let tapHint = "点击或拖动曲线查看明细"
+    /// iOS 独有：单日盈亏月视图统计行的「本月盈亏」标签，Web 日历尚无这一行。
+    public static let monthPeriodReturn = "本月盈亏"
+    /// iOS 独有：单日盈亏月视图统计行的「本月收益率」标签，Web 日历尚无这一行。
+    public static let monthRate = "本月收益率"
+    /// iOS 独有：单日盈亏年视图统计行的「本年盈亏」标签。
+    public static let yearPeriodReturn = "本年盈亏"
+    /// iOS 独有：单日盈亏年视图统计行的「本年收益率」标签。
+    public static let yearRate = "本年收益率"
+    /// monthStepperTitle 是月历翻页器中间的「2026年12月」。
+    public static func monthStepperTitle(year: Int, month: Int) -> String { "\(year)年\(month)月" }
     /// calendarHint 是日历下面明细一行的提示。iOS 独有：Web 的格子没有明细。
     public static let calendarHint = "点一格，查看明细"
     /// restDay 是点一个休息日之后的说明。iOS 独有：Web 的格子没有明细，只有格子里的字。

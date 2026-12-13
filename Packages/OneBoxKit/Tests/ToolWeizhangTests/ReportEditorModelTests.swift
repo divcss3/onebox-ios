@@ -548,7 +548,7 @@ struct ReportEditorModelTests {
 
         #expect(
             rig.model.errors == [
-                .illegalTime: "时间格式应为 2026-11-20 10:00:00", .carNum: "请填写车牌号",
+                .illegalTime: "时间格式应为 2026-11-20 10:00:00", .carNum: PlateValidation.errorMessage,
                 .description: "补充描述最多 100 个字", .clip: "结束点要在开始点之后",
             ])
     }

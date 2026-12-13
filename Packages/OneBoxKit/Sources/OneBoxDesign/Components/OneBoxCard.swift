@@ -8,7 +8,7 @@ extension EnvironmentValues {
 
 /// OneBoxCard 是内容的容器，对应 Web 的 `AppleCard` 的用途：不透明的 `surface` 底、`radius-card` 圆角，是平的，
 /// 没有描边也没有阴影（卡片靠与 `canvas` 的明度差分出层次，和系统的分组列表一样）。
-/// 卡片、列表行、表单、图表都是不透明的，不用玻璃（玻璃只给导航栏、标签栏与悬浮层）。
+/// 卡片、列表行、表单、图表都是不透明的 `surface`；操作按钮用 `OneBoxButton` 的玻璃样式，不要在这类容器上再叠一层玻璃面板。
 /// 一行行的列表用 `GroupedSection`，它带行间的发丝线；`padded` 关掉时由内容自己管边距。
 public struct OneBoxCard<Content: View>: View {
     private let padded: Bool

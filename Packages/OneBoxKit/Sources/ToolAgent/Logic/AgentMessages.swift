@@ -17,17 +17,10 @@ public enum AgentMessages {
     // MARK: 新会话
 
     public static let newThread = "新会话"
-    public static let intro =
-        "直接用中文说想做什么，Codex 会在这台服务器上查看、排查；打开输入框下面的「允许修改文件」后，也可以让它修改。"
-    public static let introSandbox =
-        "它以服务器上的 onebox 用户运行，命令不会逐条问你。默认只读：不能写文件，命令里也不能联网；打开「允许修改文件」后，之后发的消息才放开全部权限。"
     public static let providerLabel = "模型服务商"
     public static let providerHint = "一个会话从头到尾用同一家，开始后不能换。"
     public static let openRouter = "OpenRouter"
     public static let deepSeek = "DeepSeek"
-
-    /// workdir 接在沙箱说明后面，说明 Codex 工作的目录。
-    public static func workdir(_ path: String) -> String { "工作目录：\(path)。" }
 
     // MARK: 会话列表
 

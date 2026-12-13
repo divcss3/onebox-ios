@@ -126,7 +126,7 @@
         }
 
         @ViewBuilder private var radiusSamples: some View {
-            RadiusSample(name: "card 16", radius: Radius.card)
+            RadiusSample(name: "card 26", radius: Radius.card)
             RadiusSample(name: "control 16", radius: Radius.control)
             RadiusSample(name: "thumb 8", radius: Radius.thumb)
         }
@@ -135,13 +135,15 @@
 
         private var buttons: some View {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader("按钮", subtitle: "一个页面至多一个实心按钮，这里为了陈列才全摆出来")
+                SectionHeader("按钮", subtitle: "系统玻璃样式；一个页面至多一个实心按钮，这里为了陈列才全摆出来")
                 OneBoxButton("主要按钮", systemImage: "checkmark", fullWidth: true) {}
                 OneBoxButton("次要按钮", variant: .secondary, fullWidth: true) {}
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        OneBoxButton("危险入口", variant: .danger) {}
-                        OneBoxButton("文字按钮", variant: .plain) {}
+                    GlassGroup(spacing: 12) {
+                        HStack(spacing: 12) {
+                            OneBoxButton("危险入口", variant: .danger) {}
+                            OneBoxButton("文字按钮", variant: .plain) {}
+                        }
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         OneBoxButton("危险入口", variant: .danger) {}
@@ -149,9 +151,11 @@
                     }
                 }
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        OneBoxButton("做多", variant: .rise, fullWidth: true) {}
-                        OneBoxButton("做空", variant: .fall, fullWidth: true) {}
+                    GlassGroup(spacing: 12) {
+                        HStack(spacing: 12) {
+                            OneBoxButton("做多", variant: .rise, fullWidth: true) {}
+                            OneBoxButton("做空", variant: .fall, fullWidth: true) {}
+                        }
                     }
                     VStack(spacing: 12) {
                         OneBoxButton("做多", variant: .rise, fullWidth: true) {}
@@ -229,7 +233,7 @@
                         Text("卡片")
                             .font(Typography.cardTitle)
                             .foregroundStyle(.ink)
-                        Text("不透明的 surface 底、圆角 16，是平的：没有描边也没有阴影。")
+                        Text("不透明的 surface 底、大圆角，是平的：没有描边也没有阴影。")
                             .font(Typography.rowDetail)
                             .foregroundStyle(.inkSoft)
                         ViewThatFits(in: .horizontal) {

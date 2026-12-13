@@ -34,7 +34,7 @@ struct BinanceTpForm: Equatable, Sendable {
     let isChanged: Bool
     /// reason 是云服务不让做时给的原因：改止盈价与一键平仓走同一道关口，原因通常一样，只说一次，先说改止盈价的。
     let reason: String?
-    /// closeVerdict 是云服务对「一键平仓」的回答；旧版云服务不回这一项，是 nil，这时不画这个按钮。
+    /// closeVerdict 是云服务对「一键平仓」的回答；旧版云服务不回这一项，是 nil，按钮仍画但禁用。
     let closeVerdict: BinanceAction?
     private let last: Int
 
@@ -95,8 +95,11 @@ struct BinanceTpForm: Equatable, Sendable {
         return nil
     }
 
-    /// showsClose 为真时画「一键平仓」。它不依赖滑块：持仓亏得比滑块够得着的还多、或者还没有行情时，能不能点也只听云服务的。
-    var showsClose: Bool { closeVerdict != nil }
+    /// showsClose 为真时画「一键平仓」；与管理持仓的止盈区一起出现，旧版云服务没有 close 时仍然画，只是禁用。
+    var showsClose: Bool { true }
+
+    /// closeOutdated 为真时云服务不认识一键平仓，按钮禁用并显示固定说明。
+    var closeOutdated: Bool { closeVerdict == nil }
 
     /// isCloseReady 为真时才能点「一键平仓」：云服务允许、没有别的操作在进行。
     var isCloseReady: Bool { closeVerdict?.allowed == true && isIdle }

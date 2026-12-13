@@ -5,7 +5,7 @@ import SwiftUI
 /// ReturnChartView 是累计收益曲线，对应 Web 的 `ReturnChart.vue`：线按零线分段，零以上红、以下绿，穿过零线处颜色恰好换；
 /// 填色从零线填到曲线；最高点与最低点各标一个值；纵轴刻度落在整齐的数上（1、2、5 乘以十的幂），上下各留 8% 的空。
 ///
-/// 选一天只认「点一下」，不用系统的 `chartXSelection`，也不用拖动：那两种手势会抢走落在图上的滚动，整页就滚不动了。
+/// 选一天认点一下与横向拖动：拖动用 `FundHorizontalPan`，只认横划为主的手指，竖着划仍交给外面的滚动视图。
 /// 整张图对读屏软件是一句话（`FundReturnPresentation.chartSummary`），并可以上下滑动逐日移动选中的那一天。
 struct ReturnChartView: View {
     let points: [FundHistoryPoint]
@@ -63,9 +63,8 @@ struct ReturnChartView: View {
         }
         .chartLegend(.hidden)
         .chartOverlay { proxy in
-            TimeAxisOverlay(
-                proxy: proxy, labels: labels, ticks: ticks, layout: .spread, band: axisBand, gap: Self.axisGap,
-                selection: $selection)
+            ReturnChartOverlay(
+                proxy: proxy, labels: labels, ticks: ticks, band: axisBand, gap: Self.axisGap, selection: $selection)
         }
         .frame(height: plotHeight)
         .accessibilityElement(children: .ignore)

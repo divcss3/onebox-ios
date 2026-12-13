@@ -24,8 +24,11 @@ struct BinanceMessagesTests {
         #expect(BinanceMessages.quantityReadout(max: "8.5") == " 张，最多 8.5（1 张 = 1 QQQ）")
         #expect(BinanceMessages.startOpen("做多") == "做多挂单")
         #expect(BinanceMessages.startAdd("空头") == "空头加仓挂单")
-        #expect(BinanceMessages.confirmOpen(label: "做多", qty: "1", amount: "5.0") == "确认做多 1 张，盈 5.0 美元平仓")
-        #expect(BinanceMessages.confirmAdd(name: "多头", qty: "2") == "确认多头加仓 2 张")
+        #expect(BinanceMessages.confirmOpen(label: "做多", qty: "1", amount: "5.0", price: nil) == "确认做多 1 张，盈 5.0 美元平仓")
+        #expect(
+            BinanceMessages.confirmOpen(label: "做多", qty: "1", amount: "5.0", price: "600.10")
+                == "确认做多 1 张，盈 5.0 美元平仓，挂单价 600.10")
+        #expect(BinanceMessages.confirmAdd(name: "多头", qty: "2", price: nil) == "确认多头加仓 2 张")
     }
 
     @Test("调整止盈价上的话：按钮、当前价格、离现价多远")

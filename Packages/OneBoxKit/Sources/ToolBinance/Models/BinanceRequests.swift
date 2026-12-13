@@ -11,17 +11,29 @@ public struct BinanceOpenRequest: Sendable, Equatable, Encodable {
     public let qty: Double
     /// tpUSD 是整个持仓赚到这么多美元就平仓，如 "15.0"；是文本，云服务按十进制精确解析。
     public let tpUSD: String
+    /// price 留了空就不编码进请求体；给了就按这个价格挂开仓单。
+    public let price: String?
 
-    public init(side: BinanceSide, qty: Double, tpUSD: String) {
+    public init(side: BinanceSide, qty: Double, tpUSD: String, price: String? = nil) {
         self.side = side
         self.qty = qty
         self.tpUSD = tpUSD
+        self.price = price
     }
 
     enum CodingKeys: String, CodingKey {
         case side
         case qty
         case tpUSD = "tp_usd"
+        case price
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(side, forKey: .side)
+        try container.encode(qty, forKey: .qty)
+        try container.encode(tpUSD, forKey: .tpUSD)
+        try container.encodeIfPresent(price, forKey: .price)
     }
 }
 
@@ -32,17 +44,28 @@ public struct BinanceAddRequest: Sendable, Equatable, Encodable {
     /// tpUSD 给了就在这次加仓成交后改用新的止盈目标；nil 不写进请求体，云服务沿用这个方向原来的。
     /// 页面的加仓表单不选止盈金额（要改止盈去「改止盈价」），所以总是 nil；云服务仍认这个字段。
     public let tpUSD: String?
+    public let price: String?
 
-    public init(side: BinanceSide, qty: Double, tpUSD: String? = nil) {
+    public init(side: BinanceSide, qty: Double, tpUSD: String? = nil, price: String? = nil) {
         self.side = side
         self.qty = qty
         self.tpUSD = tpUSD
+        self.price = price
     }
 
     enum CodingKeys: String, CodingKey {
         case side
         case qty
         case tpUSD = "tp_usd"
+        case price
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(side, forKey: .side)
+        try container.encode(qty, forKey: .qty)
+        try container.encodeIfPresent(tpUSD, forKey: .tpUSD)
+        try container.encodeIfPresent(price, forKey: .price)
     }
 }
 

@@ -1,7 +1,7 @@
 import Foundation
 
 /// RewardsMessages 是微软积分页上固定的中文，除标了「iOS 独有」的几条，都与 Web 的 `RewardsView.vue`、`ServiceCard.vue`、
-/// `AccountRow.vue`、`TaskList.vue`、`tasks.ts`、`schedule.ts`、`status.ts` 逐字一致（`scripts/ios-app-strings.test.mjs` 守着）。
+/// `AccountRow.vue`、`schedule.ts`、`status.ts` 逐字一致（`scripts/ios-app-strings.test.mjs` 守着）。
 public enum RewardsMessages {
     // MARK: 读取
 
@@ -69,9 +69,6 @@ public enum RewardsMessages {
     public static let balanceCaption = "当前积分"
     public static let missingPassword = "还没有保存密码，脚本无法登录这个账号。"
     public static let noRuns = "还没有运行记录。"
-    public static let detailsTitle = "任务明细"
-    public static let todayTasks = "今日任务"
-    public static let lastRunTasks = "上次运行的任务"
     public static let quietErrorPrefix = "脚本的说明（英文）："
 
     public static func accountMeta(index: Int, geo: String, lang: String) -> String {
@@ -85,7 +82,7 @@ public enum RewardsMessages {
     public static func lastError(_ text: String) -> String { "上次的错误：\(text)" }
     public static func partialNote(incomplete: Int) -> String {
         incomplete > 0
-            ? "「部分完成」不是出错：脚本跑完了，只是有 \(incomplete) 项任务没做完或没能确认，具体见下面。"
+            ? "「部分完成」不是出错：脚本跑完了，只是有 \(incomplete) 项任务没做完或没能确认。"
             : "「部分完成」不是出错：脚本跑完了，只是有些任务没做完或没能确认。"
     }
 
@@ -160,10 +157,8 @@ public enum RewardsMessages {
     /// hourLabel 是下拉里的整点，写成「7 点」，不带分和秒。
     public static func hourLabel(_ hour: Int) -> String { "\(hour) 点" }
 
-    // MARK: 运行记录、最近的错误与日志
+    // MARK: 最近的错误与日志
 
-    public static let historyTitle = "运行记录（最近 24 小时）"
-    public static let noHistory = "最近 24 小时没有运行记录。到了定时的时间，或者点「立即运行」之后，这里会出现每一轮的结果。"
     public static let logsTitle = "日志"
     public static let logsIntro = "脚本的运行日志，排查登录失败、任务中断时看。"
     public static let openLogs = "查看最近的日志"
@@ -173,12 +168,6 @@ public enum RewardsMessages {
     public static let noLogs = "还没有日志。"
 
     public static func errorsTitle(_ count: Int) -> String { "最近的错误（\(count)）" }
-    /// historySummary 是一轮运行的概况；没结束的一轮没有用时，就不写。
-    public static func historySummary(gain: String, elapsed: String) -> String {
-        "共获得 \(gain) 分" + (elapsed.isEmpty ? "" : " · 用时 \(elapsed)")
-    }
-    public static func historyAccountGain(_ gain: String) -> String { "\(gain) 分" }
-    public static func incompleteNote(_ count: Int) -> String { "有 \(count) 项任务没做完或没能确认" }
 
     /// levelError 与 `levelWarn` 只用在旁白里：日志一行靠颜色分级别，看不见颜色的人要靠字知道这一行是错误还是警告。
     /// iOS 独有：Web 的日志只有颜色。
@@ -200,122 +189,4 @@ public enum RewardsMessages {
         "running": "进行中",
         "pending": "等待中",
     ]
-
-    // MARK: 任务
-
-    public static let noteIncomplete = "未完成"
-    public static let noteCompleted = "已完成"
-    public static let noteUnavailable = "账号没有"
-    public static let noteNotApplicable = "脚本不处理"
-    public static let punchCardsTitle = "打卡卡片"
-    public static let punchCardUnnamed = "未命名的打卡卡片"
-    public static let punchCardDone = "已完成"
-    public static let punchCardActive = "进行中"
-
-    public static func otherFold(count: Int) -> String { "另外 \(count) 项：账号没有或脚本不处理" }
-    public static func punchProgress(done: Int, total: Int) -> String { "\(done) / \(total) 步" }
-    public static func punchRemaining(_ points: String) -> String { "可拿 \(points) 分" }
-    public static func punchLocked(_ steps: Int) -> String { "另有 \(steps) 步还没解锁" }
-    public static func summaryIncomplete(_ count: Int) -> String { "未完成 \(count) 项" }
-    public static func summaryCompleted(_ count: Int) -> String { "已完成 \(count) 项" }
-    public static func summaryOther(_ count: Int) -> String { "其他 \(count) 项" }
-
-    /// devices 是任务跑在哪种设备上的说法。
-    public static let deviceDesktop = "电脑"
-    public static let deviceMobile = "手机"
-
-    // MARK: 任务的名字与缘由（键是脚本里的任务名与原因代码）
-
-    /// activityNames 的键是脚本里的任务名。认不出的任务退回脚本自己的英文标签，别因为脚本新增一项就让这一行消失。
-    public static let activityNames: [String: String] = [
-        "daily-check-in": "每日签到",
-        "daily-set": "每日任务集",
-        "more-promotions": "更多活动",
-        "punchcard-child": "打卡卡片的步骤",
-        "punchcard-data": "打卡卡片的数据",
-        "doClaimReward": "领取打卡奖励",
-        "search": "电脑搜索",
-        "desktop-search-quota": "电脑搜索额度",
-        "mobile-search-quota": "手机搜索额度",
-        "search-on-bing": "必应搜索任务",
-        "read-to-earn": "阅读赚积分",
-        "app-reward": "应用任务",
-        "app-data": "应用数据",
-        "url-reward": "网站奖励",
-        "browser-earn": "赚积分页",
-        "browser-search-api-report": "搜索上报",
-        "visual-search": "视觉搜索",
-        "edge-browsing": "Edge 浏览任务",
-        "doClaimBonusPoints": "领取奖励积分",
-        "doEnsureStreakProtection": "连续签到保护",
-        "doActivateSearchPerk": "搜索加成",
-    ]
-
-    public static let alreadyDone = "之前就已经完成"
-    public static let activationUnreadable = "没能开始活动：读不到所需的页面或数据"
-    public static let searchReportFailed = "搜索没能成功上报"
-
-    /// reasons 的键是脚本给的原因代码。同一个代码在不同任务里含义一致，所以只按原因翻译。
-    public static let reasons: [String: String] = [
-        "step-incomplete": "打卡卡片里的这一步还没做完，脚本也没能确认完成",
-        "earn-pass-incomplete": "赚积分页没有跑完，只在这个页面里的任务没法确认",
-        "earn-page-unavailable": "读不到赚积分页",
-        "claimable-bonus-unknown": "没能确认有没有可以领取的奖励积分",
-        "quota-incomplete": "今天的搜索次数还没搜满",
-        "offer-not-complete": "活动还没做完",
-        "offer-not-confirmed": "做了活动，但没能确认完成",
-        "offer-verification-unavailable": "没能核实活动的完成情况",
-        "offer-data-unavailable": "读不到活动的数据",
-        "search-query-unavailable": "没有可用的搜索词",
-        "query-source-unavailable": "搜索词的来源暂时取不到",
-        "protection-not-confirmed": "没能确认连续签到保护已经开启",
-        "no-protection-days": "没有剩余的保护天数",
-        "claim-not-confirmed": "领取了，但没能确认到账",
-        "claim-request-failed": "领取请求失败",
-        "cookie-consent-blocked": "页面上的 Cookie 提示关不掉，挡住了按钮",
-        "activation-control-missing": "找不到活动的开始按钮",
-        "activation-not-confirmed": "点了开始，但没能确认已经生效",
-        "activation-request-rejected": "微软拒绝了开始活动的请求",
-        "activation-request-error": "开始活动的请求没有得到可核实的结果",
-        "activation-data-unavailable": activationUnreadable,
-        "activation-metadata-missing": activationUnreadable,
-        "activation-page-unavailable": activationUnreadable,
-        "activation-state-unavailable": activationUnreadable,
-        "read-to-earn-no-progress": "读完文章，积分没有增加",
-        "read-to-earn-progress-unchanged": "读完文章，积分没有增加",
-        "search-report-failed": searchReportFailed,
-        "search-report-not-acknowledged": searchReportFailed,
-        "search-acquisition-failed": searchReportFailed,
-        "server-incomplete": "微软那边显示还没完成",
-        "server-not-acknowledged": "微软那边显示还没完成",
-        "quest-children-unavailable": "读不到打卡卡片的步骤",
-        "quest-list-unavailable": "读不到打卡卡片的步骤",
-        "browser-page-unavailable": "浏览器页面打不开",
-        "browser-unavailable": "浏览器页面打不开",
-        "unknown-login-page": "登录页面和预期的不一样",
-        "account-error": "运行时出了错",
-        "activity-error": "运行时出了错",
-
-        "already-complete": alreadyDone,
-        "offer-already-complete": alreadyDone,
-        "already-active": alreadyDone,
-        "already-enabled": alreadyDone,
-
-        "perk-unavailable": "没有可用的搜索加成",
-        "offer-unavailable": "这个账号没有这项活动",
-        "offer-not-present": "这个账号没有这项活动",
-        "offer-locked": "活动还没解锁",
-        "offer-disabled": "活动被微软关闭了",
-        "offer-not-yet-available": "活动还没开放",
-
-        "unsupported-promotion-type": "脚本还不支持这类活动",
-        "mobile-not-applicable": "这项活动只能在电脑上做",
-        "not-applicable": "这个账号不适用",
-        "direct-claim-unavailable-in-browser-mode": "浏览器模式下没法直接领取",
-    ]
-
-    /// 额度读不到有两种完全不同的缘由，要分开说：手机搜索额度读不到多半是账号等级不够，其余才是读取失败。
-    public static let quotaUnreadable = "读不到今天的搜索额度"
-    public static let mobileQuotaLevel1 = "读不到手机搜索额度；1 级账号通常没有这一项"
-    public static let mobileQuotaOther = "读不到手机搜索额度；账号等级不够时微软不提供"
 }

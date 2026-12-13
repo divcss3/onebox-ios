@@ -109,6 +109,7 @@ final class ShellTests: XCTestCase {
         }
         XCTAssertTrue(
             app.descendants(matching: .any)["more.account"].label.contains("me@example.test"), "账号一行写着登录的邮箱")
+        XCTAssertTrue(app.buttons["more.update"].exists, "超管应当能看到更新 App")
         XCTAssertTrue(app.buttons["more.logout"].exists, "有会话的身份能退出登录")
         let footer = app.descendants(matching: .any)["more.footer"]
         XCTAssertTrue(footer.exists, "页脚在")

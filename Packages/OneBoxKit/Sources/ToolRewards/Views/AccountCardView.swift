@@ -1,7 +1,7 @@
 import OneBoxDesign
 import SwiftUI
 
-/// AccountCardView 是一个账号一组：邮箱与基本设置、当前积分、上次运行的结果、计划，一行折叠起来的任务明细，
+/// AccountCardView 是一个账号一组：邮箱与基本设置、当前积分、上次运行的结果、计划，
 /// 底下是这个账号自己的三个操作：只运行它、编辑、删除，排成 `GroupedActionStrip`（一行三格，无障碍字号下各占一行）。
 struct AccountCardView: View {
     let account: Account
@@ -21,7 +21,6 @@ struct AccountCardView: View {
     var body: some View {
         GroupedSection {
             summary
-            if presentation.hasDetails { details }
             actions
         }
         .accessibilityElement(children: .contain)
@@ -108,6 +107,14 @@ struct AccountCardView: View {
                     .foregroundStyle(.danger)
                     .accessibilityIdentifier("\(identifier).error")
             }
+            if presentation.isPartial {
+                Text(presentation.partialNote)
+                    .accessibilityIdentifier("\(identifier).partialNote")
+            }
+            if !presentation.quietError.isEmpty {
+                Text(RewardsMessages.quietErrorPrefix + presentation.quietError)
+                    .accessibilityIdentifier("\(identifier).quietError")
+            }
         }
         .font(Typography.rowDetail)
         .foregroundStyle(.inkSoft)
@@ -131,63 +138,6 @@ struct AccountCardView: View {
         .accessibilityIdentifier("\(identifier).lastRun")
     }
 
-    // MARK: 任务明细
-
-    /// details 是分组里一整行的折叠：标题行撑满分组，展开后内容在它下面，左右与分组里的文字对齐。
-    private var details: some View {
-        DisclosureSection(identifier: "\(identifier).details", headerInset: Spacing.lg) { expanded in
-            detailsTitle(expanded: expanded)
-        } content: {
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                if presentation.isPartial || !presentation.quietError.isEmpty {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        if presentation.isPartial {
-                            Text(presentation.partialNote)
-                                .accessibilityIdentifier("\(identifier).partialNote")
-                        }
-                        if !presentation.quietError.isEmpty {
-                            Text(RewardsMessages.quietErrorPrefix + presentation.quietError)
-                                .accessibilityIdentifier("\(identifier).quietError")
-                        }
-                    }
-                    .font(Typography.rowDetail)
-                    .foregroundStyle(.inkSoft)
-                }
-                TaskListView(presentation: presentation, identifier: identifier)
-            }
-            .padding(.horizontal, Spacing.lg)
-            .padding(.bottom, Spacing.lg)
-        }
-    }
-
-    /// detailsTitle 收起时在标题旁带上「未完成 9 项 · 已完成 4 项」这句概要，展开后它就在明细的标题旁，不重复。
-    private func detailsTitle(expanded: Bool) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-                titleText
-                if !expanded { summaryText }
-            }
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                titleText
-                if !expanded { summaryText }
-            }
-        }
-    }
-
-    private var titleText: some View {
-        Text(RewardsMessages.detailsTitle)
-            .font(Typography.rowTitle)
-            .foregroundStyle(.ink)
-    }
-
-    @ViewBuilder private var summaryText: some View {
-        if !presentation.taskSummary.isEmpty {
-            Text(presentation.taskSummary)
-                .font(Typography.rowDetail)
-                .foregroundStyle(.inkSoft)
-                .accessibilityIdentifier("\(identifier).details.summary")
-        }
-    }
 }
 
 // MARK: 操作

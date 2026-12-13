@@ -234,7 +234,7 @@ public final class ReportEditorModel {
         if shots.count != shotCount {
             found[.shots] = WeizhangMessages.errorShots(need: shotCount, have: shots.count)
         }
-        if Self.trimmed(form.carNum).isEmpty { found[.carNum] = WeizhangMessages.errorCarNum }
+        if PlateValidation.validate(form.carNum) == nil { found[.carNum] = WeizhangMessages.errorCarNum }
         if Self.trimmed(form.illegalAddr).isEmpty { found[.illegalAddr] = WeizhangMessages.errorIllegalAddr }
         if Self.runeCount(Self.trimmed(form.description)) > Self.maxDescriptionCharacters {
             found[.description] = WeizhangMessages.errorDescription(max: Self.maxDescriptionCharacters)
@@ -292,10 +292,10 @@ public final class ReportEditorModel {
     }
 
     private func buildMeta() -> WeizhangReportMeta? {
-        guard let place else { return nil }
+        guard let place, let carNum = PlateValidation.validate(form.carNum) else { return nil }
         return WeizhangReportMeta(
             uploadID: intake.upload.sessionID, clipStart: Self.round2(clip.start), clipEnd: Self.round2(clip.end),
-            carNum: Self.trimmed(form.carNum), carType: form.carType, reportType: form.reportType,
+            carNum: carNum, carType: form.carType, reportType: form.reportType,
             illegalAddr: Self.trimmed(form.illegalAddr), locateAddr: Self.trimmed(form.locateAddr),
             description: Self.trimmed(form.description), illegalTime: Self.trimmed(form.illegalTime),
             // 提交与照片的 EXIF 都用 WGS-84（行车记录仪和手机给的就是它）。

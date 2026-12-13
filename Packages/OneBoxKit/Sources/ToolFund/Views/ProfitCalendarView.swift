@@ -6,28 +6,21 @@ import SwiftUI
 /// 格子里的数字只有一位小数，明细给精确值，并带上累计收益与市值。
 struct ProfitCalendarView: View {
     let history: FundHistory
-
-    @State private var calendar: ProfitCalendarModel
+    let calendar: ProfitCalendarModel
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .subheadline) private var detailHeight = 44.0
-
-    init(history: FundHistory) {
-        self.history = history
-        _calendar = State(initialValue: ProfitCalendarModel(today: history.today))
-    }
 
     private var mode: Binding<CalendarMode> {
         Binding(get: { calendar.mode }, set: { calendar.setMode($0) })
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             header
             detail
             grid
         }
-        .onChange(of: history.today) { _, today in calendar.resync(today: today) }
     }
 
     /// grid 是月或年的格子。密集的格子不跟着系统字号无限放大：放大到第一档无障碍字号就会放不下五列，
@@ -35,7 +28,7 @@ struct ProfitCalendarView: View {
     private var grid: some View {
         Group {
             switch calendar.mode {
-            case .month: MonthGrid(history: history, calendar: calendar)
+            case .month: MonthGrid(history: history, calendar: calendar, today: history.today)
             case .year: YearGrid(history: history, calendar: calendar)
             }
         }
@@ -49,19 +42,19 @@ struct ProfitCalendarView: View {
     @ViewBuilder private var header: some View {
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 8) {
-                modePicker
                 stepper
+                modePicker
             }
         } else {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: 8) {
-                    modePicker
-                    Spacer(minLength: 8)
                     stepper
+                    Spacer(minLength: 8)
+                    modePicker
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    modePicker
                     stepper
+                    modePicker
                 }
             }
         }
@@ -81,7 +74,7 @@ struct ProfitCalendarView: View {
                 symbol: "chevron.left", label: FundReturnMessages.previousPeriod,
                 enabled: calendar.canGoPrevious(firstDate: history.firstDate), identifier: "fund.calendar.previous"
             ) { calendar.previous(firstDate: history.firstDate) }
-            Text(calendar.title)
+            Text(stepperTitle)
                 .font(.subheadline.weight(.medium).monospacedDigit())
                 .foregroundStyle(.ink)
                 // 标题不折行：折了行 `ViewThatFits` 就以为并排放得下，实际是把「2026」与「-12」拆成两行。
@@ -95,6 +88,11 @@ struct ProfitCalendarView: View {
         }
     }
 
+    private var stepperTitle: String {
+        calendar.mode == .month
+            ? FundReturnMessages.monthStepperTitle(year: calendar.year, month: calendar.month) : calendar.title
+    }
+
     private func stepButton(
         symbol: String, label: String, enabled: Bool, identifier: String, action: @escaping () -> Void
     ) -> some View {
@@ -105,8 +103,10 @@ struct ProfitCalendarView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(enabled ? Token.accent : Token.inkMuted)
+        .foregroundStyle(enabled ? Token.ink : Token.inkMuted)
+        .background(enabled ? Token.shade.opacity(0.06) : Color.clear, in: .circle)
         .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.45)
         .accessibilityLabel(label)
         .accessibilityIdentifier(identifier)
     }
@@ -162,6 +162,7 @@ struct ProfitCalendarView: View {
 private struct MonthGrid: View {
     let history: FundHistory
     let calendar: ProfitCalendarModel
+    let today: String
 
     @ScaledMetric(relativeTo: .caption) private var cellHeight = 52.0
 
@@ -195,7 +196,8 @@ private struct MonthGrid: View {
                 GridRow {
                     ForEach(row) { cell in
                         MonthCellView(
-                            cell: cell, isSelected: cell.kind != .pad && calendar.selected == cell.date,
+                            cell: cell, today: today,
+                            isSelected: cell.kind != .pad && calendar.selected == cell.date,
                             height: cellHeight
                         ) { calendar.select(cell.date) }
                     }
@@ -211,6 +213,7 @@ private struct MonthGrid: View {
 
 private struct MonthCellView: View {
     let cell: CalendarCell
+    let today: String
     let isSelected: Bool
     let height: Double
     let action: () -> Void
@@ -221,6 +224,7 @@ private struct MonthCellView: View {
                 .frame(height: height)
                 .accessibilityHidden(true)
         } else {
+            let future = isFutureDay
             Button(action: action) {
                 VStack(spacing: 2) {
                     Text(verbatim: "\(cell.day)")
@@ -230,9 +234,7 @@ private struct MonthCellView: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: height)
                 .padding(.horizontal, 2)
-                .background(
-                    cell.isToday ? Token.accent.opacity(0.06) : Color.clear, in: .rect(cornerRadius: Radius.control)
-                )
+                .background(cellBackground, in: .rect(cornerRadius: Radius.control))
                 .overlay {
                     RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                         .strokeBorder(border, lineWidth: isSelected ? 2 : 1)
@@ -240,6 +242,8 @@ private struct MonthCellView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .disabled(future)
+            .opacity(future ? 0.4 : 1)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(FundReturnPresentation.cellLabel(cell))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -271,9 +275,19 @@ private struct MonthCellView: View {
         }
     }
 
+    private var isFutureDay: Bool {
+        !cell.date.isEmpty && FundDates.isBefore(today, cell.date)
+    }
+
+    private var cellBackground: Color {
+        if isSelected { return Token.link.opacity(0.12) }
+        if cell.isToday { return Token.accent.opacity(0.06) }
+        return Color.clear
+    }
+
     /// border 是格子的边：选中是强调色，今天是淡一些的强调色，其余是一层发丝线。
     private var border: Color {
-        if isSelected { return Token.accent }
+        if isSelected { return Token.link }
         return cell.isToday ? Token.accent.opacity(0.4) : Token.shade.opacity(0.06)
     }
 }

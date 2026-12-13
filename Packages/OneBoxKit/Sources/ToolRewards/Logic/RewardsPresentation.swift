@@ -136,18 +136,10 @@ public struct AccountPresentation: Sendable, Equatable {
     public let nextRun: String
     /// failedError 是真正失败（登录被拒、被中断）时的错误，红色、留在折叠外面。
     public let failedError: String
-    /// quietError 是脚本的英文说明：没有任务明细、又不是失败时才写，低调地放进折叠。
+    /// quietError 是脚本的英文说明：没有任务明细、又不是失败时才写，低调地放在状态行里。
     public let quietError: String
     public let isPartial: Bool
     public let partialNote: String
-    /// heading 是任务区块的标题：今天跑过是「今日任务」，否则是「上次运行的任务」，别把昨天的结果说成今天的。
-    public let heading: String
-    public let taskSummary: String
-    public let groups: TaskGroups
-    public let punchCards: [PunchCardLine]
-    public let hasTasks: Bool
-    /// hasDetails 为假时整个折叠都不出现。
-    public let hasDetails: Bool
 
     public init(_ account: Account, now: Date = Date(), timeZone: TimeZone = .current) {
         let stats = account.stats
@@ -180,14 +172,5 @@ public struct AccountPresentation: Sendable, Equatable {
         failedError = failed ? shown : ""
         quietError = failed ? "" : shown
         partialNote = RewardsMessages.partialNote(incomplete: tasks?.counts.incomplete ?? 0)
-        // 脚本只给最近一次运行的明细；今天还没跑过时不能把昨天的结果叫「今日任务」。
-        heading =
-            RewardsFormat.isToday(stats?.lastRunAt ?? "", now: now, timeZone: timeZone)
-            ? RewardsMessages.todayTasks : RewardsMessages.lastRunTasks
-        taskSummary = tasks.map { RewardsTasks.summarize($0.counts) } ?? ""
-        groups = tasks.map { RewardsTasks.describe($0, level: stats?.level ?? "") } ?? TaskGroups()
-        punchCards = (stats?.punchCards ?? []).map { RewardsTasks.describe($0) }
-        hasTasks = !(tasks?.items.isEmpty ?? true)
-        hasDetails = isPartial || !quietError.isEmpty || hasTasks || !punchCards.isEmpty
     }
 }

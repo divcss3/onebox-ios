@@ -20,6 +20,8 @@ struct StepSliderView: View {
         Group {
             if hasSpan {
                 Slider(value: $value, in: range, step: step)
+                    // 拇指与阴影会伸出轨道；DisclosureSection 等内容区有 `.clipped()`，两侧留出余量免得被裁切。
+                    .padding(.horizontal, 12)
                     .accessibilityLabel(label)
                     .accessibilityValue(valueText)
                     .accessibilityIdentifier("\(identifier).slider")

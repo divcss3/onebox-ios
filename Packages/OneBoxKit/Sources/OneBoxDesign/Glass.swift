@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// 液态玻璃的统一封装。规则（`docs/ios.md` 的「液态玻璃与 Token」一节）：系统自带的栏、弹层不手动叠玻璃；
-/// 只有「浮在页面之上」的东西（Toast、底部输入条、悬浮按钮）才自己用玻璃；
-/// 卡片、列表行、表单、图表是不透明的 `surface`，不用玻璃；不要玻璃套玻璃；
+/// Toast、悬浮面板与悬浮钮用这里的 `glassPanel` / `glassCapsule` / `.floating`；操作按钮走 `OneBoxButton` 的 `.glassProminent` / `.glass`；
+/// 卡片、列表行、表单、图表是不透明的 `surface`；不要玻璃套玻璃；
 /// 「降低透明度」与「增强对比度」由系统自动降级，不用自定义 `Material` 去覆盖。
 extension View {
     /// glassPanel 把内容放在一块圆角玻璃上，用于浮在页面之上的面板。玻璃上的文字用 `ink`。

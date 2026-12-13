@@ -12,9 +12,8 @@ final class WeizhangVideoTests: XCTestCase {
     @MainActor
     func testPickerMenuOffersEverySource() {
         let app = launch(.light, .standard)
-        XCTAssertTrue(item("weizhang.new.hint", in: app).waitForExistence(timeout: 12), "没选视频时说明怎么选")
-        XCTAssertEqual(
-            item("weizhang.new.hint", in: app).label, "点右上角的“选择视频”，选一段行车记录仪拍到的违章视频，会自动识别画面里的时间和位置。")
+        XCTAssertTrue(item("weizhang.new", in: app).waitForExistence(timeout: 12))
+        XCTAssertFalse(item("weizhang.new.hint", in: app).exists, "没选视频时不再摆提示文案")
         let pick = app.buttons["weizhang.pick"]
         XCTAssertEqual(pick.label, "选择视频")
         attachScreenshot("weizhang-new-empty-light-standard")
@@ -174,7 +173,7 @@ final class WeizhangVideoTests: XCTestCase {
         tapWhenSettled(giveUp)
         waitUntilGone(item("weizhang.new.fileName", in: app), "确认之后视频就没了")
         XCTAssertTrue(app.buttons["weizhang.pick"].waitForExistence(timeout: 5), "选择按钮回来了")
-        XCTAssertTrue(item("weizhang.new.hint", in: app).exists)
+        XCTAssertTrue(item("weizhang.new", in: app).exists)
     }
 
     @MainActor
@@ -232,7 +231,7 @@ final class WeizhangVideoTests: XCTestCase {
     @MainActor
     func testLeavingDoesNotAskWithoutAVideo() {
         let app = launch(.light, .standard)
-        XCTAssertTrue(item("weizhang.new.hint", in: app).waitForExistence(timeout: 12))
+        XCTAssertTrue(item("weizhang.new", in: app).waitForExistence(timeout: 12))
 
         tapWhenSettled(app.navigationBars.buttons["更多"])
 

@@ -31,6 +31,14 @@ struct YearMonthCell: Equatable {
     let total: Double?
 }
 
+/// CalendarPeriodStats 是月视图或年视图上一期的盈亏统计（当日收益之和、盈亏天数、收益率）。
+struct CalendarPeriodStats: Equatable {
+    let periodReturn: Double
+    let winDays: Int
+    let lossDays: Int
+    let returnRate: Double?
+}
+
 /// FundCalendar 是盈亏日历的算法，逐条对应 Web 的 `calendar.ts`：月视图只排周一到周五，年视图按月合计当日收益。
 enum FundCalendar {
     /// buildMonthCells 排一个月的格子：周末不排，首行用 `pad` 补到周一对齐。
@@ -83,6 +91,36 @@ enum FundCalendar {
             has[month - 1] = true
         }
         return (1...12).map { YearMonthCell(month: $0, total: has[$0 - 1] ? totals[$0 - 1] : nil) }
+    }
+
+    /// monthStats 算某个月的盈亏：当日收益相加，零不算盈也不算亏；收益率是合计除以月末最后一个净值日的成本。
+    static func monthStats(_ points: [FundHistoryPoint], year: Int, month: Int) -> CalendarPeriodStats {
+        periodStats(points, year: year, month: month)
+    }
+
+    /// yearStats 算某一年的盈亏；口径与 `monthStats` 相同。
+    static func yearStats(_ points: [FundHistoryPoint], year: Int) -> CalendarPeriodStats {
+        let prefix = "\(year)-"
+        let filtered = points.filter { $0.date.hasPrefix(prefix) }
+        return aggregateStats(filtered)
+    }
+
+    private static func periodStats(_ points: [FundHistoryPoint], year: Int, month: Int) -> CalendarPeriodStats {
+        let prefix = FundReturnMessages.monthTitle(year: year, month: month)
+        let filtered = points.filter { $0.date.hasPrefix(prefix + "-") }
+        return aggregateStats(filtered)
+    }
+
+    private static func aggregateStats(_ filtered: [FundHistoryPoint]) -> CalendarPeriodStats {
+        guard let last = filtered.last else {
+            return CalendarPeriodStats(periodReturn: 0, winDays: 0, lossDays: 0, returnRate: nil)
+        }
+        let periodReturn = filtered.reduce(0) { $0 + $1.daily }
+        let winDays = filtered.filter { $0.daily > 0 }.count
+        let lossDays = filtered.filter { $0.daily < 0 }.count
+        return CalendarPeriodStats(
+            periodReturn: periodReturn, winDays: winDays, lossDays: lossDays,
+            returnRate: last.cost > 0 ? periodReturn / last.cost : nil)
     }
 
     /// dailyByDate 把点整理成「日期 → 当日收益」，日历按日期查。

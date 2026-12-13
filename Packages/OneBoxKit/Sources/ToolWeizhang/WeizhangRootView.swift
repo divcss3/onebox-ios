@@ -173,7 +173,7 @@ private struct WeizhangPage: View {
     /// skeleton 是启动信息读到之前的骨架：新建举报一块、列表一块；读屏只读第一块（「正在加载…」），第二块是装饰。
     private var skeleton: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            GroupedSection(WeizhangMessages.newReportTitle) {
+            GroupedSection {
                 LoadingPlaceholder(rows: 2)
                     .padding(Spacing.lg)
             }

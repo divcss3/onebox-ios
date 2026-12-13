@@ -14,13 +14,8 @@ public protocol FundHistoryAPI: Sendable {
     func history() async throws -> FundHistory
 }
 
-/// FundEtfAPI 是纳指 ETF 对比的读取。
-public protocol FundEtfAPI: Sendable {
-    func etf() async throws -> EtfSnapshot
-}
-
 /// LiveFundAPI 走 `APIClient` 调后端。
-public struct LiveFundAPI: FundsAPI, FundHistoryAPI, FundEtfAPI {
+public struct LiveFundAPI: FundsAPI, FundHistoryAPI {
     let client: APIClient
 
     public init(client: APIClient) { self.client = client }
@@ -31,9 +26,5 @@ public struct LiveFundAPI: FundsAPI, FundHistoryAPI, FundEtfAPI {
 
     public func history() async throws -> FundHistory {
         try await client.get("/fund/history")
-    }
-
-    public func etf() async throws -> EtfSnapshot {
-        try await client.get("/fund/etf")
     }
 }

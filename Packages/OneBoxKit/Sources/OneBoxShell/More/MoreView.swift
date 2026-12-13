@@ -11,6 +11,14 @@ struct MoreView: View {
     let model: ShellModel
     let footer: ServerFooterModel
     let appVersion: String
+    let api: APIClient
+    let toasts: ToastCenter
+
+    @Environment(\.openURL) private var openURL
+    @State private var showsLogoutConfirm = false
+    @State private var isFetchingUpdateLink = false
+
+    private var appUpdateService: AppUpdateService { AppUpdateService(api: api) }
 
     var body: some View {
         PageScaffold {
@@ -35,9 +43,18 @@ struct MoreView: View {
                     "邮箱", value: model.identity.email, systemImage: "person.crop.circle", valueFitsOnOneLine: true
                 )
                 .accessibilityIdentifier("more.account")
+                if model.identity.isSuper {
+                    GroupedButtonRow(ShellMessages.updateApp, systemImage: "arrow.down.app") {
+                        Task { await openAppUpdate() }
+                    }
+                    .disabled(isFetchingUpdateLink)
+                    .accessibilityIdentifier("more.update")
+                }
                 if model.showsLogout {
-                    GroupedButtonRow("退出登录", systemImage: "rectangle.portrait.and.arrow.right", tone: .danger) {
-                        Task { await model.requestLogout() }
+                    GroupedButtonRow(
+                        ShellMessages.logoutConfirm, systemImage: "rectangle.portrait.and.arrow.right", tone: .danger
+                    ) {
+                        showsLogoutConfirm = true
                     }
                     .disabled(model.isLoggingOut)
                     .accessibilityIdentifier("more.logout")
@@ -47,8 +64,36 @@ struct MoreView: View {
         }
         .navigationTitle(ShellLayout.moreTitle)
         .toolbarTitleDisplayMode(.inline)
+        // 用 alert 而不是 confirmationDialog：后者在新系统上是个指向别处的气泡，还会省掉「取消」按钮。
+        .alert(ShellMessages.logoutTitle, isPresented: $showsLogoutConfirm) {
+            Button(ShellMessages.logoutCancel, role: .cancel) {}
+            Button(ShellMessages.logoutConfirm, role: .destructive) {
+                Task { await model.requestLogout() }
+            }
+            .accessibilityIdentifier("more.logout.confirm")
+        } message: {
+            Text(ShellMessages.logoutMessage)
+        }
         // 每次回到这一页问一次：服务器升级、换了网络之后，页脚要跟上。
         .task { await footer.load() }
+    }
+
+    @MainActor
+    private func openAppUpdate() async {
+        if isFetchingUpdateLink { return }
+        isFetchingUpdateLink = true
+        defer { isFetchingUpdateLink = false }
+        do {
+            let link = try await appUpdateService.installLink()
+            guard let url = URL(string: link.url) else { return }
+            openURL(url)
+        } catch let error as ApiError {
+            toasts.error(error.message)
+        } catch is CancellationError {
+            return
+        } catch {
+            toasts.error(Messages.networkFailure)
+        }
     }
 }
 

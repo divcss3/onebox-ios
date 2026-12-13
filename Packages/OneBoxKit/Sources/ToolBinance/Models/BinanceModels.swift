@@ -187,7 +187,7 @@ public struct BinanceAction: Sendable, Equatable, Decodable {
 }
 
 /// BinanceActions 是一个方向上五个操作的可用状态。`tp` 与 `close` 在更早的云服务里没有：
-/// 缺了 `tp` 就当作不可用，缺了 `close` 就不画「一键平仓」。
+/// 缺了 `tp` 就当作不可用，缺了 `close` 时「一键平仓」仍画但禁用并提示升级云服务。
 public struct BinanceActions: Sendable, Equatable, Decodable {
     public let open: BinanceAction
     public let add: BinanceAction

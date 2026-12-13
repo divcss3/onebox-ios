@@ -5,6 +5,7 @@ import Foundation
 struct BinanceOrderDraft: Equatable, Sendable {
     var qty = BinanceOrderForm.defaultQty
     var profit = BinanceOrderForm.defaultProfit
+    var limitPrice = ""
 
     /// fit 把两项收进新的范围：账户能开的数量变少了，数量不能停在新的上限之外；
     /// 张数变少了，原来选的金额可能够不着，收回到新的最远处，不留在滑块外面。
@@ -34,6 +35,7 @@ struct BinanceOrderForm: Equatable, Sendable {
     struct ConfirmKey: Hashable {
         let qty: Double
         let profit: Double
+        let limitPrice: String
     }
 
     let side: BinanceSide
@@ -71,6 +73,8 @@ struct BinanceOrderForm: Equatable, Sendable {
         maxProfit = top
         // 草稿里的金额可能比刚缩小的上限还大：这一帧先收进去，草稿随后由 `fit` 追上。
         profit = min(draft.profit, top)
+        limitPrice = draft.limitPrice
+        priceError = BinanceEntryPrice.error(for: draft.limitPrice)
     }
 
     /// snapProfit 取到最近的一格，并收进滑块的范围。0.5 的倍数在二进制浮点里是精确的，乘除 2 不会带出噪声。
@@ -89,11 +93,14 @@ struct BinanceOrderForm: Equatable, Sendable {
 
     // MARK: 能不能下单
 
-    /// isReady 为真时才能点下单：云服务允许、账户开得了至少一档（0.5 张）、有行情、没有别的操作在进行。
-    var isReady: Bool { verdict.allowed && hasRoom && hasQuote && isIdle }
+    let limitPrice: String
+    let priceError: String?
+
+    /// isReady 为真时才能点下单：云服务允许、账户开得了至少一档（0.5 张）、有行情、挂单价格格式对、没有别的操作在进行。
+    var isReady: Bool { verdict.allowed && hasRoom && hasQuote && priceError == nil && isIdle }
 
     /// confirmKey 是第二步确认针对的内容。
-    var confirmKey: ConfirmKey { ConfirmKey(qty: qty, profit: profit) }
+    var confirmKey: ConfirmKey { ConfirmKey(qty: qty, profit: profit, limitPrice: limitPrice) }
 
     // MARK: 文字
 
@@ -107,9 +114,10 @@ struct BinanceOrderForm: Equatable, Sendable {
     /// confirmTitle 是第二步按钮的字：把要下的单写全。
     var confirmTitle: String {
         let quantity = BinanceFormat.qty(qty)
-        if isAdding { return BinanceMessages.confirmAdd(name: name, qty: quantity) }
+        let price = BinanceEntryPrice.forAPI(limitPrice)
+        if isAdding { return BinanceMessages.confirmAdd(name: name, qty: quantity, price: price) }
         return BinanceMessages.confirmOpen(
-            label: BinanceFormat.sideLabel(side), qty: quantity, amount: BinanceFormat.profitText(profit))
+            label: BinanceFormat.sideLabel(side), qty: quantity, amount: BinanceFormat.profitText(profit), price: price)
     }
 
     /// quantityValue 是数量一行右侧加粗的数字，quantityTail 是它后面的说明。
@@ -126,7 +134,8 @@ struct BinanceOrderForm: Equatable, Sendable {
 
     /// request 是确认之后要发的单。加仓不带止盈目标，云服务沿用这个方向原来的。
     func request() -> BinanceOrderRequest {
-        if isAdding { return .add(BinanceAddRequest(side: side, qty: qty)) }
-        return .open(BinanceOpenRequest(side: side, qty: qty, tpUSD: BinanceFormat.profitText(profit)))
+        let price = BinanceEntryPrice.forAPI(limitPrice)
+        if isAdding { return .add(BinanceAddRequest(side: side, qty: qty, price: price)) }
+        return .open(BinanceOpenRequest(side: side, qty: qty, tpUSD: BinanceFormat.profitText(profit), price: price))
     }
 }
