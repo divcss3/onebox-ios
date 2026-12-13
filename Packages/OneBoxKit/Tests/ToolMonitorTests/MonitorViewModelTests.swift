@@ -273,17 +273,17 @@ struct MonitorViewModelTests {
         #expect(vm.history?.points.map(\.t) == [monitorNow + 400])
     }
 
-    @Test("五张趋势图各画各的曲线：CPU 三条、内存两条叠加、网络、磁盘各两条、负载一条")
-    func showsEachOfTheFiveTrendsWithTheSeriesItIsMeantToHave() async {
+    @Test("四张趋势图各画各的曲线：CPU 三条、内存两条叠加、网络与磁盘各两条")
+    func showsEachTrendWithTheSeriesItIsMeantToHave() async {
         let vm = make(ScriptedMonitorAPI())
         await vm.load()
 
         #expect(
             vm.trends.map { $0.series.map(\.label) } == [
-                ["总使用率", "用户态", "内核态"], ["已用", "缓存"], ["下行", "上行"], ["读取", "写入"], ["负载"],
+                ["总使用率", "用户态", "内核态"], ["已用", "缓存"], ["下行", "上行"], ["读取", "写入"],
             ])
-        #expect(vm.trends.map(\.spec.stacked) == [false, true, false, false, false])
-        #expect(vm.trends.map(\.spec.axisRule) == [.percent, .percent, .bytes, .bytes, .automatic])
+        #expect(vm.trends.map(\.spec.stacked) == [false, true, false, false])
+        #expect(vm.trends.map(\.spec.axisRule) == [.percent, .percent, .bytes, .bytes])
     }
 
     @Test("历史还没到的时候不画空图：读数先显示，曲线等历史")
@@ -300,7 +300,7 @@ struct MonitorViewModelTests {
         api.holdHistory.release()
         await read.value
         #expect(vm.hasHistory)
-        #expect(vm.trends.count == 5)
+        #expect(vm.trends.count == 4)
     }
 
     @Test("换到更长的范围：立刻作废旧曲线，按新范围整段重取")

@@ -1,7 +1,7 @@
 import OneBoxDesign
 import SwiftUI
 
-/// WeizhangTabStrip 是页面上「待提交 / 受理中 / 审核通过 / 审核未通过」四个标签：系统的分段控件，数量写在字后面
+/// WeizhangTabStrip 是页面上「待提交 / 受理中 / 通过 / 未通过」四个标签：系统的分段控件，数量写在字后面
 /// （没有数量时不写）。分段控件的字号不跟着系统字号放大，无障碍字号下改成点开的菜单。
 struct WeizhangTabStrip: View {
     let model: WeizhangPageModel
@@ -18,7 +18,10 @@ struct WeizhangTabStrip: View {
         @Bindable var model = model
         let picker = Picker(WeizhangMessages.tabsLabel, selection: $model.tab) {
             ForEach(WeizhangPageModel.Tab.allCases, id: \.self) { tab in
-                Text(WeizhangPresentation.menuTitle(tab.title, badge: badge(for: tab))).tag(tab)
+                Text(WeizhangPresentation.menuTitle(tab.title, badge: badge(for: tab)))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .tag(tab)
             }
         }
         if typeSize.isAccessibilitySize {

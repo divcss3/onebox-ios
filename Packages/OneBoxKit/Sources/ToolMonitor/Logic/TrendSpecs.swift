@@ -12,7 +12,7 @@ public struct TrendSpec: Sendable, Identifiable {
     }
 
     /// AxisRule 是纵轴怎么定：百分比固定到 100，一眼看出离满载有多远；速率轴的刻度落在 1024 进制的整齐数字上；
-    /// 其余（负载）没有上限，按数据自动。
+    /// 其余没有上限，按数据自动。
     public enum AxisRule: Sendable, Equatable {
         case percent, bytes, automatic
     }
@@ -47,7 +47,7 @@ public struct TrendSpec: Sendable, Identifiable {
     }
 }
 
-/// Trends 是趋势区的五张图。调色板只有设计 Token 里的几种：蓝（accent）、绿、橙、灰，没有为图表新增颜色。
+/// Trends 是趋势区的四张图。调色板只有设计 Token 里的几种：蓝（accent）、绿、橙、灰，没有为图表新增颜色。
 public enum Trends {
     public static let all: [TrendSpec] = [
         TrendSpec(
@@ -79,9 +79,5 @@ public enum Trends {
                 .init(key: .diskWrite, label: MonitorMessages.factWrite, color: .success, fill: false),
             ],
             format: { MonitorFormat.rate($0) }, axisRule: .bytes, stacked: false, wide: false),
-        TrendSpec(
-            id: "load", title: MonitorMessages.trendLoad,
-            lines: [.init(key: .load1, label: MonitorMessages.seriesLoad, color: .accent, fill: true)],
-            format: { MonitorFormat.load($0) }, axisRule: .automatic, stacked: false, wide: false),
     ]
 }

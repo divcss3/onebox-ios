@@ -36,15 +36,14 @@ struct MonitorPresentationTests {
 
     // MARK: 概览卡：处理器
 
-    @Test("处理器卡：使用率打头，核心数、负载与温度在下")
+    @Test("处理器卡：使用率打头，核心数与温度在下")
     func cpuCard() throws {
         let card = MonitorPresentation.cpu(try makeSnapshot())
         #expect(card.usage == 33.3)
         #expect(card.cores == "4 物理核心 · 8 逻辑核心")
         #expect(
             card.facts == [
-                MetricFact(label: "负载（1 / 5 / 15 分钟）", value: "2.29 · 2.00 · 1.75"),
-                MetricFact(label: "温度", value: "47.3 °C"),
+                MetricFact(label: "温度", value: "47.3 °C")
             ])
     }
 
@@ -55,7 +54,7 @@ struct MonitorPresentationTests {
                 $0.set("cpu.temperature", NSNull())
                 $0.set("cpu.physical_cores", 0)
             })
-        #expect(card.facts.map(\.label) == ["负载（1 / 5 / 15 分钟）"])
+        #expect(card.facts.isEmpty)
         #expect(card.cores == "8 逻辑核心")
     }
 
@@ -326,35 +325,34 @@ struct MonitorPresentationTests {
 
     // MARK: 趋势
 
-    @Test("趋势区有五张图：CPU、内存、网络、磁盘、负载，CPU 独占一整行")
+    @Test("趋势区有四张图：CPU、内存、网络、磁盘，CPU 独占一整行")
     func trendSpecs() {
-        #expect(Trends.all.map(\.id) == ["cpu", "memory", "network", "disk", "load"])
+        #expect(Trends.all.map(\.id) == ["cpu", "memory", "network", "disk"])
         #expect(
-            Trends.all.map(\.title) == ["CPU 使用率", "内存使用", "网络吞吐", "磁盘读写", "系统负载（1 分钟）"])
-        #expect(Trends.all.map(\.wide) == [true, false, false, false, false])
-        #expect(Trends.all.map(\.stacked) == [false, true, false, false, false])
-        #expect(Trends.all.map(\.axisRule) == [.percent, .percent, .bytes, .bytes, .automatic])
+            Trends.all.map(\.title) == ["CPU 使用率", "内存使用", "网络吞吐", "磁盘读写"])
+        #expect(Trends.all.map(\.wide) == [true, false, false, false])
+        #expect(Trends.all.map(\.stacked) == [false, true, false, false])
+        #expect(Trends.all.map(\.axisRule) == [.percent, .percent, .bytes, .bytes])
         #expect(Trends.all[0].lines.map(\.label) == ["总使用率", "用户态", "内核态"])
         #expect(Trends.all[0].lines.map(\.key) == [.cpu, .user, .system])
         #expect(Trends.all[1].lines.map(\.key) == [.mem, .cache])
         #expect(Trends.all[2].lines.map(\.label) == ["下行", "上行"])
         #expect(Trends.all[3].lines.map(\.label) == ["读取", "写入"])
-        #expect(Trends.all[4].lines.map(\.label) == ["负载"])
         // 只有每张图的第一条曲线填色；调色板只用设计 Token 里的几种。
         #expect(
             Trends.all.map { $0.lines.map(\.fill) } == [
-                [true, false, false], [true, true], [true, false], [true, false], [true],
+                [true, false, false], [true, true], [true, false], [true, false],
             ])
         #expect(Trends.all[0].lines.map(\.color) == [.accent, .success, .warning])
         #expect(Trends.all[1].lines.map(\.color) == [.accent, .muted])
     }
 
-    @Test("每张图的数值写法：百分比、速率、负载")
+    @Test("每张图的数值写法：百分比与速率")
     func trendFormats() {
-        #expect(Trends.all.map { $0.format(1536) } == ["1536.0%", "1536.0%", "1.5 KB/s", "1.5 KB/s", "1536.00"])
+        #expect(Trends.all.map { $0.format(1536) } == ["1536.0%", "1536.0%", "1.5 KB/s", "1.5 KB/s"])
     }
 
-    @Test("百分比图固定到 100，速率图按峰值走速率轴，负载图按数据自动")
+    @Test("百分比图固定到 100，速率图按峰值走速率轴")
     func trendAxes() {
         let rows: [HistoryPoint?] = [makePoint(1, cpu: 10, rx: 800_000), makePoint(2, cpu: 20, rx: 100)]
         let byID = Dictionary(uniqueKeysWithValues: Trends.all.map { ($0.id, $0) })
@@ -368,10 +366,6 @@ struct MonitorPresentationTests {
         let networkAxis = network.axis(for: network.series(rows: rows))
         #expect(networkAxis.max == 800 * 1024)
         #expect(networkAxis.step == 200 * 1024)
-        let load = byID["load"]!
-        let loadAxis = load.axis(for: load.series(rows: [makePoint(1, load1: 2.29)]))
-        #expect(loadAxis.max == 3)
-        #expect(loadAxis.step == 1)
     }
 
     @Test("按格子取出每条曲线的数据，缺的格子保持空")

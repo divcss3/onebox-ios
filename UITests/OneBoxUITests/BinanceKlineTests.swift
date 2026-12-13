@@ -1,8 +1,11 @@
 import XCTest
 
 /// 币安界面测试（K 线与订阅）：夹具回放（`Fixtures/binance/klines-*.json`、`cross-*.json`），不连真实服务器，更不会下单。
-/// 默认是十五分钟线、没有订阅，最后一根收在 612.34，与行情卡上的最新价一致；`cross-3m` 是已经订阅着三分钟线，
-/// `kline-empty` 是云服务没有 K 线，`kline-error` 是读 K 线失败，`cross-read-error`、`cross-save-error` 是订阅读或存失败。
+/// 展开后只有周期选择、三条均线的读数、图、订阅开关四样；图上的 K 线读数不单独摆出来，读屏软件读的是图的值
+/// （先说这一屏是哪一段，再说最新的或点中的那一根），所以这里经图的值核对「哪一根」。
+/// 默认是十五分钟线、没有订阅，最后一根收在 612.34，与行情卡上的最新价一致（叠上顶部的价格之后图上不变）；
+/// `cross-3m` 是已经订阅着三分钟线，`kline-empty` 是云服务没有 K 线，`kline-error` 是读 K 线失败，
+/// `cross-read-error`、`cross-save-error` 是订阅读或存失败。
 final class BinanceKlineTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
@@ -23,8 +26,7 @@ final class BinanceKlineTests: XCTestCase {
         toggle.tap()
         XCTAssertEqual(toggle.value as? String, "已展开")
 
-        let bar = item("binance.chart.bar", in: app)
-        waitUntil(bar, "label == '\(Self.latest15m)'", "读到之后，读数是最新一根", timeout: 10)
+        waitForChart(in: app, where: "value ENDSWITH '\(Self.latest15m)'", "读到之后，读数是最新一根")
         for (period, name) in [(5, "EMA(5)"), (15, "EMA(15)"), (30, "EMA(30)")] {
             let average = item("binance.chart.ema.\(period)", in: app)
             XCTAssertTrue(average.exists, name)
@@ -41,6 +43,21 @@ final class BinanceKlineTests: XCTestCase {
         attachScreenshot("binance-chart-light-standard")
         reveal(app.switches["binance.cross.switch"], in: app)
         attachScreenshot("binance-chart-light-standard-cross")
+    }
+
+    /// 展开之后只有四样：周期、均线读数、图、订阅开关；图上方没有 K 线读数，开关下面没有说明。
+    @MainActor
+    func testTheOpenedChartKeepsOnlyTheFourParts() {
+        let app = launch(.light, .standard)
+        open(app)
+        waitForChart(in: app, where: "value ENDSWITH '\(Self.latest15m)'", "读到之后才算展开完")
+        XCTAssertTrue(app.segmentedControls["binance.chart.interval"].exists)
+        XCTAssertTrue(item("binance.chart.ema.5", in: app).exists)
+        XCTAssertTrue(item("binance.chart", in: app).exists)
+        reveal(app.switches["binance.cross.switch"], in: app)
+        XCTAssertFalse(item("binance.chart.bar", in: app).exists, "图上方没有单独的 K 线读数")
+        XCTAssertFalse(item("binance.cross.explain", in: app).exists, "开关下面没有说明文字")
+        XCTAssertFalse(item("binance.cross.elsewhere", in: app).exists)
     }
 
     @MainActor
@@ -62,21 +79,21 @@ final class BinanceKlineTests: XCTestCase {
         open(app)
         let picker = app.segmentedControls["binance.chart.interval"]
         reveal(picker, in: app)
-        let bar = item("binance.chart.bar", in: app)
 
         choose("3分", in: picker, of: app)
-        waitUntil(
-            bar, "label == '12-08 18:39 · 开 612.45 · 高 612.55 · 低 612.32 · 收 612.34'", "三分钟线的最后一根", timeout: 10)
+        waitForChart(
+            in: app, where: "value ENDSWITH '12-08 18:39 · 开 612.45 · 高 612.55 · 低 612.32 · 收 612.34'", "三分钟线的最后一根")
         attachScreenshot("binance-chart-3m-light-standard")
         choose("4小时", in: picker, of: app)
-        waitUntil(
-            bar, "label == '12-08 16:00 · 开 610.95 · 高 612.85 · 低 610.73 · 收 612.34'", "四小时线的最后一根", timeout: 10)
+        waitForChart(
+            in: app, where: "value ENDSWITH '12-08 16:00 · 开 610.95 · 高 612.85 · 低 610.73 · 收 612.34'", "四小时线的最后一根")
         choose("1天", in: picker, of: app)
-        waitUntil(
-            bar, "label == '2026-12-08 · 开 615.77 · 高 617.87 · 低 611.70 · 收 612.34'", "日线的读数写日期，不写时刻", timeout: 10)
+        waitForChart(
+            in: app, where: "value ENDSWITH '2026-12-08 · 开 615.77 · 高 617.87 · 低 611.70 · 收 612.34'",
+            "日线的读数写日期，不写时刻")
         attachScreenshot("binance-chart-1d-light-standard")
         choose("15分", in: picker, of: app)
-        waitUntil(bar, "label == '\(Self.latest15m)'", "回到十五分钟线", timeout: 10)
+        waitForChart(in: app, where: "value ENDSWITH '\(Self.latest15m)'", "回到十五分钟线")
     }
 
     // MARK: 点选
@@ -87,19 +104,21 @@ final class BinanceKlineTests: XCTestCase {
         open(app)
         let chart = item("binance.chart", in: app)
         reveal(chart, in: app)
-        let bar = item("binance.chart.bar", in: app)
-        XCTAssertEqual(bar.label, Self.latest15m)
+        XCTAssertEqual(bar(of: chart), Self.latest15m)
+        let average = item("binance.chart.ema.5", in: app)
+        let latestAverage = average.value as? String
 
         let spot = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         spot.tap()
-        waitUntil(bar, "label != '\(Self.latest15m)'", "点一下图，读数换成那一根", timeout: 6)
-        XCTAssertNotNil(bar.label.range(of: Self.barPattern, options: .regularExpression), bar.label)
-        XCTAssertTrue((chart.value as? String ?? "").hasSuffix(bar.label), "读屏软件读到的图的值里也是这一根")
+        waitForChart(in: app, where: "NOT (value ENDSWITH '\(Self.latest15m)')", "点一下图，读数换成那一根", timeout: 6)
+        XCTAssertNotNil(bar(of: chart).range(of: Self.barPattern, options: .regularExpression), bar(of: chart))
+        XCTAssertNotEqual(average.value as? String, latestAverage, "均线的读数也换成那一根上的")
         XCTAssertFalse(item("binance.chart.latest", in: app).exists, "点选不翻图")
         attachScreenshot("binance-chart-selected-light-standard")
 
         spot.tap()
-        waitUntil(bar, "label == '\(Self.latest15m)'", "再点同一处取消，读数回到最新一根", timeout: 6)
+        waitForChart(in: app, where: "value ENDSWITH '\(Self.latest15m)'", "再点同一处取消，读数回到最新一根", timeout: 6)
+        XCTAssertEqual(average.value as? String, latestAverage)
     }
 
     // MARK: 往回翻
@@ -122,7 +141,7 @@ final class BinanceKlineTests: XCTestCase {
         let after = chart.value as? String ?? ""
         XCTAssertNotEqual(after, before)
         XCTAssertFalse(after.contains("到 12-08 18:30；"), "这一屏已经不到最新一根：\(after)")
-        XCTAssertEqual(item("binance.chart.bar", in: app).label, Self.latest15m, "读数仍是最新一根")
+        XCTAssertEqual(bar(of: chart), Self.latest15m, "读数仍是最新一根")
         attachScreenshot("binance-chart-panned-light-standard")
 
         reveal(latest, in: app)
@@ -159,10 +178,6 @@ final class BinanceKlineTests: XCTestCase {
         reveal(toggle, in: app)
         XCTAssertTrue(toggle.label.contains("订阅金叉死叉（15分）"), toggle.label)
         XCTAssertEqual(toggle.value as? String, "0", "夹具里没有订阅")
-        XCTAssertEqual(
-            item("binance.cross.explain", in: app).label,
-            "EMA(5) 上穿 EMA(30) 是金叉，下穿是死叉；出现时推送到手机（Bark）。只能订阅一个周期，订阅这个会取消别的。")
-        XCTAssertFalse(item("binance.cross.elsewhere", in: app).exists)
         XCTAssertFalse(item("binance.cross.failure", in: app).exists)
 
         tapSwitch(toggle)
@@ -172,24 +187,23 @@ final class BinanceKlineTests: XCTestCase {
         waitUntil(toggle, "value == '0'", "关掉就是取消订阅")
     }
 
+    /// 订阅着三分钟线时，十五分钟线下面的开关是关的，切到三分钟线它就是开的；页面不再另写一句「现在订阅的是…」。
     @MainActor
-    func testAnotherIntervalIsSubscribedAndTheChartSaysSo() {
+    func testTheSwitchIsOnlyOnUnderTheSubscribedInterval() {
         let app = launch(.light, .standard, scenario: "cross-3m")
         open(app)
         let toggle = app.switches["binance.cross.switch"]
         reveal(toggle, in: app)
-        let elsewhere = item("binance.cross.elsewhere", in: app)
-        waitUntil(elsewhere, "label == '现在订阅的是 3分，打开上面的开关会改订这个周期。'", "订阅着三分钟线，在十五分钟线下要说明", timeout: 8)
         XCTAssertEqual(toggle.value as? String, "0", "开关只在订阅的那个周期下面是开的")
+        XCTAssertFalse(item("binance.cross.elsewhere", in: app).exists, "没有「现在订阅的是…」那句")
         attachScreenshot("binance-cross-elsewhere-light-standard")
 
         let picker = app.segmentedControls["binance.chart.interval"]
         reveal(picker, in: app)
         choose("3分", in: picker, of: app)
         reveal(toggle, in: app)
-        waitUntil(toggle, "value == '1'", "看着三分钟线时，开关是开的")
+        waitUntil(toggle, "value == '1'", "看着三分钟线时，开关是开的", timeout: 8)
         XCTAssertTrue(toggle.label.contains("订阅金叉死叉（3分）"), toggle.label)
-        waitUntilGone(elsewhere, "订阅的就是这个周期，不再说「现在订阅的是」")
     }
 
     @MainActor
@@ -197,11 +211,25 @@ final class BinanceKlineTests: XCTestCase {
         let app = launch(.light, .standard, scenario: "cross-3m")
         open(app)
         let toggle = app.switches["binance.cross.switch"]
+        let picker = app.segmentedControls["binance.chart.interval"]
+        reveal(picker, in: app)
+
+        // 先到订阅着的三分钟线上看一眼，确认订阅读到了。
+        choose("3分", in: picker, of: app)
         reveal(toggle, in: app)
-        waitUntil(item("binance.cross.elsewhere", in: app), "exists == true", "先读到订阅着别的周期", timeout: 8)
+        waitUntil(toggle, "value == '1'", "先读到订阅着三分钟线", timeout: 8)
+
+        reveal(picker, in: app)
+        choose("15分", in: picker, of: app)
+        reveal(toggle, in: app)
+        XCTAssertEqual(toggle.value as? String, "0")
         tapSwitch(toggle)
         waitUntil(toggle, "value == '1'", "改订到十五分钟线")
-        waitUntilGone(item("binance.cross.elsewhere", in: app), "已经订在这个周期，说明消失")
+
+        reveal(picker, in: app)
+        choose("3分", in: picker, of: app)
+        reveal(toggle, in: app)
+        waitUntil(toggle, "value == '0'", "只能订阅一个周期：订了这个，三分钟线下面就关了")
     }
 
     @MainActor
@@ -274,7 +302,7 @@ final class BinanceKlineTests: XCTestCase {
         let chart = item("binance.chart", in: app)
         reveal(chart, in: app)
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
-        waitUntil(item("binance.chart.bar", in: app), "label != '\(Self.latest15m)'", "先点中一根", timeout: 6)
+        waitForChart(in: app, where: "NOT (value ENDSWITH '\(Self.latest15m)')", "先点中一根", timeout: 6)
         attachScreenshot("binance-chart-dark-standard")
         reveal(app.switches["binance.cross.switch"], in: app)
         attachScreenshot("binance-chart-dark-standard-cross")
@@ -287,7 +315,7 @@ final class BinanceKlineTests: XCTestCase {
         let picker = item("binance.chart.interval", in: app)
         reveal(picker, in: app)
         XCTAssertFalse(app.segmentedControls["binance.chart.interval"].exists, "大字号下周期选择是点开的菜单")
-        waitUntil(item("binance.chart.bar", in: app), "label BEGINSWITH '12-08 18:30 · 开'", "读到了", timeout: 10)
+        waitForChart(in: app, where: "value ENDSWITH '\(Self.latest15m)'", "读到了")
         attachScreenshot("binance-chart-light-xl")
         let chart = item("binance.chart", in: app)
         reveal(chart, in: app)
@@ -317,6 +345,24 @@ final class BinanceKlineTests: XCTestCase {
         reveal(toggle, in: app)
         toggle.tap()
         XCTAssertEqual(toggle.value as? String, "已展开")
+    }
+
+    /// bar 取出图的值里的后半句：图的值是「图上是 … 到 …；<最新的或点中的那一根>」，后半句就是那一根的读数。
+    @MainActor
+    private func bar(of chart: XCUIElement) -> String {
+        (chart.value as? String ?? "").components(separatedBy: "；").last ?? ""
+    }
+
+    /// waitForChart 等一个值满足条件（NSPredicate 格式）的图出现。换周期的当口图会换成「正在读取」，
+    /// 此刻去读一个不在的元素的值会直接记失败，所以按「找得到这样一个图」来等。
+    @MainActor
+    private func waitForChart(
+        in app: XCUIApplication, where format: String, _ message: String, timeout: TimeInterval = 10,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let match = app.descendants(matching: .any).matching(identifier: "binance.chart")
+            .matching(NSPredicate(format: format)).firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: timeout), message, file: file, line: line)
     }
 
     /// choose 在分段控件里点一段；无障碍字号下它是点开的菜单，先点开再点菜单项。

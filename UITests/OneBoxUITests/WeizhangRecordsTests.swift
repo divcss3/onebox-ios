@@ -13,8 +13,8 @@ final class WeizhangRecordsTests: XCTestCase {
         XCTAssertTrue(item("weizhang.tabs", in: app).waitForExistence(timeout: 12))
         // 页面一打开就问了一次计数：不必先点进标签。
         XCTAssertTrue(waitForLabel(weizhangTab("0", in: app), "受理中 13"))
-        XCTAssertEqual(weizhangTab("3", in: app).label, "审核通过 2")
-        XCTAssertEqual(weizhangTab("4", in: app).label, "审核未通过 2")
+        XCTAssertEqual(weizhangTab("3", in: app).label, "通过 2", "标签写短了，数量才不会被挤成省略号")
+        XCTAssertEqual(weizhangTab("4", in: app).label, "未通过 2")
 
         tapWhenSettled(weizhangTab("0", in: app))
         XCTAssertTrue(item("weizhang.records.list", in: app).waitForExistence(timeout: 10))

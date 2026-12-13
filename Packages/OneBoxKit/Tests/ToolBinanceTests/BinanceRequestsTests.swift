@@ -3,7 +3,7 @@ import Testing
 
 @testable import ToolBinance
 
-/// 四个下单类请求的请求体：字段、键名与数字写法是 Web、OneBox 的后端与云服务共同的约定。
+/// 五个下单类请求（开仓、加仓、撤单、改止盈价、一键平仓）的请求体：字段、键名与数字写法是 Web、OneBox 的后端与云服务共同的约定。
 struct BinanceRequestsTests {
     private func text(_ request: some Encodable) throws -> String {
         let encoder = JSONEncoder()
@@ -17,8 +17,8 @@ struct BinanceRequestsTests {
             try text(BinanceOpenRequest(side: .long, qty: 3, tpUSD: "12.4"))
                 == #"{"qty":3,"side":"long","tp_usd":"12.4"}"#)
         #expect(
-            try text(BinanceOpenRequest(side: .short, qty: 0.1, tpUSD: "0.2"))
-                == #"{"qty":0.1,"side":"short","tp_usd":"0.2"}"#)
+            try text(BinanceOpenRequest(side: .short, qty: 0.5, tpUSD: "0.5"))
+                == #"{"qty":0.5,"side":"short","tp_usd":"0.5"}"#)
     }
 
     @Test("加仓没给 tp_usd 时，请求体里没有这个键，而不是 null")
@@ -36,7 +36,13 @@ struct BinanceRequestsTests {
             try text(BinanceTpRequest(side: .long, tpPrice: "618.80")) == #"{"side":"long","tp_price":"618.80"}"#)
     }
 
-    @Test("0.1 张的整数倍编成最短的十进制，不带浮点噪声：云服务不接受 0.30000000000000004")
+    @Test("一键平仓只带方向：价格由云服务按它读到的盘口定，请求里没有这个键")
+    func close() throws {
+        #expect(try text(BinanceCloseRequest(side: .long)) == #"{"side":"long"}"#)
+        #expect(try text(BinanceCloseRequest(side: .short)) == #"{"side":"short"}"#)
+    }
+
+    @Test("云服务认 0.1 张的整数倍，编成最短的十进制，不带浮点噪声：它不接受 0.30000000000000004")
     func tenthsEncodeExactly() throws {
         for tenths in 1...20000 {
             let quantity = Double(tenths) / 10
@@ -46,12 +52,12 @@ struct BinanceRequestsTests {
         }
     }
 
-    @Test("滑块给的数先收到网格再发：浮点噪声在这里就被收掉")
+    @Test("滑块给的数先收到 0.5 的网格再发：浮点噪声在这里就被收掉")
     func noiseNeverReachesTheWire() throws {
-        let noisy = 0.1 + 0.2
-        #expect(noisy != 0.3)
-        let snapped = BinanceQuantity.snap(noisy, lower: 0.1, upper: 8)
-        #expect(try text(BinanceAddRequest(side: .long, qty: snapped)) == #"{"qty":0.3,"side":"long"}"#)
+        let noisy = 1.4999999999999998
+        #expect(noisy != 1.5)
+        let snapped = BinanceQuantity.snap(noisy, lower: BinanceQuantity.minimum, upper: 8)
+        #expect(try text(BinanceAddRequest(side: .long, qty: snapped)) == #"{"qty":1.5,"side":"long"}"#)
     }
 }
 

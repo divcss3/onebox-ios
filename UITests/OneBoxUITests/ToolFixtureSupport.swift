@@ -78,7 +78,7 @@ extension XCTestCase {
     }
 
     /// weizhangTab 是违章举报页分段控件里的一段。`raw` 是标签的取值（`local`、`0`、`3`、`4`，
-    /// 依次是待提交、受理中、审核通过、审核未通过），段按这个顺序排；段没有自己的标识符，只能按序号取，读作「待提交 4」这样带着数量。
+    /// 依次是待提交、受理中、通过、未通过），段按这个顺序排；段没有自己的标识符，只能按序号取，读作「待提交 4」这样带着数量。
     @MainActor
     func weizhangTab(_ raw: String, in app: XCUIApplication) -> XCUIElement {
         let order = ["local", "0", "3", "4"]
@@ -90,5 +90,66 @@ extension XCTestCase {
     func tapWeizhangMenuItem(_ identifier: String, in app: XCUIApplication) {
         tapWhenSettled(app.buttons["weizhang.menu"])
         tapWhenSettled(app.buttons[identifier])
+    }
+
+    /// setSlider 把按格走的滑块拖到值为 `target`。滑块的无障碍值是页面自己写的一句话（「1 张」「615.00」），系统的
+    /// `adjust(toNormalizedSliderPosition:)` 读不懂它，所以按「值在 `range` 里的位置」估一下要拖多远，拖完再读一次值、
+    /// 差半格以上就按新的位置再拖。手指要先挪出一小段滑块才肯跟，一格只有十几点宽时一格的拖动会被吃光：
+    /// 一轮没动就比上一轮多拖一点，动了就回到刚好的距离，免得越过目标。落在目标上之后的核对由调用方做（读数或按钮上的字）。
+    @MainActor
+    func setSlider(
+        _ slider: XCUIElement, to target: Double, in range: ClosedRange<Double>, step: Double,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertTrue(slider.waitForExistence(timeout: 10), "滑块要先出现：\(slider)", file: file, line: line)
+        var extra = 0.0
+        var previous: Double?
+        for _ in 0..<8 {
+            guard let current = sliderNumber(slider) else {
+                XCTFail("读不出滑块的值：\(String(describing: slider.value))", file: file, line: line)
+                return
+            }
+            if abs(current - target) < step / 2 { return }
+            extra = current == previous ? extra + 12 : 0
+            previous = current
+            dragSlider(
+                slider, from: sliderFraction(current, in: range), to: sliderFraction(target, in: range), extra: extra)
+        }
+        if let current = sliderNumber(slider), abs(current - target) < step / 2 { return }
+        XCTFail("滑块没能拖到 \(target)，停在 \(String(describing: slider.value))", file: file, line: line)
+    }
+
+    /// sliderNumber 读滑块的值里的第一个数：「1.5 张」「615.00」「30.0 美元」。
+    @MainActor
+    private func sliderNumber(_ slider: XCUIElement) -> Double? {
+        guard let text = slider.value as? String,
+            let match = text.range(of: #"[0-9]+(\.[0-9]+)?"#, options: .regularExpression)
+        else { return nil }
+        return Double(text[match])
+    }
+
+    /// sliderFraction 是 `value` 在 `range` 里的位置，0 到 1；两头一样宽时没有可拖的范围，算 0。
+    private func sliderFraction(_ value: Double, in range: ClosedRange<Double>) -> Double {
+        guard range.upperBound > range.lowerBound else { return 0 }
+        return min(1, max(0, (value - range.lowerBound) / (range.upperBound - range.lowerBound)))
+    }
+
+    /// dragSlider 按住滑块的手柄，从 `from` 拖到 `to`（占整根滑块的比例，0 到 1）。手柄的中心离两头各留半个手柄宽，
+    /// 起手与落点都按这个换算；半个手柄宽量不到，取 16 点，差几点不影响按得住手柄，也不影响拖过的距离占比。
+    /// 目标是 0 或 1（拖到头）时多拖出去一点：落点差几点就会停在头前面的一格，系统会把越界的收回范围里。
+    /// `extra` 是在目标之外再多拖的点数，朝拖动的方向。
+    @MainActor
+    private func dragSlider(_ slider: XCUIElement, from: Double, to: Double, extra: Double) {
+        let width = Double(slider.frame.width)
+        let inset = 16.0
+        let track = max(width - 2 * inset, 1)
+        func point(_ fraction: Double) -> XCUICoordinate {
+            let x = (inset + fraction * track) / width
+            return slider.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
+        }
+        let beyond = extra / track
+        let direction = to >= from ? 1.0 : -1.0
+        let end = to >= 1 ? 1.05 + beyond : (to <= 0 ? -0.05 - beyond : to + direction * beyond)
+        point(from).press(forDuration: 0.1, thenDragTo: point(end))
     }
 }

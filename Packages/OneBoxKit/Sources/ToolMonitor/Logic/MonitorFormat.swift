@@ -17,9 +17,6 @@ public enum MonitorFormat {
         value.isFinite ? "\(fixed(value, 1))%" : Format.noFigure
     }
 
-    /// load 是「2.29」：平均负载沿用 `uptime` 的两位小数。
-    public static func load(_ value: Double) -> String { fixed(value, 2) }
-
     /// temperature 是「47.3 °C」。
     public static func temperature(_ celsius: Double) -> String { "\(fixed(celsius, 1)) °C" }
 

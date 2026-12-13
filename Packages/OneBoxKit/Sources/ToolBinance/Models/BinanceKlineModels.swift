@@ -22,11 +22,6 @@ public enum BinanceKlineInterval: String, CaseIterable, Sendable, Hashable {
         case .day1: "1天"
         }
     }
-
-    /// label 把接口里的周期名写成选择器上的字。后端认识的周期比页面能选的多，不认得的原样写出来，不藏起来。
-    public static func label(of name: String) -> String {
-        BinanceKlineInterval(rawValue: name)?.label ?? name
-    }
 }
 
 /// BinanceCandle 是一根 K 线。时间是开盘时间（毫秒），按北京时间切日（所以日线在北京时间 0 点开盘）。

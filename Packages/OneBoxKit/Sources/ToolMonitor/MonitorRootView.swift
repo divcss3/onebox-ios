@@ -20,23 +20,23 @@ public struct MonitorRootView: View {
     }
 }
 
-/// MonitorPage 是整页：读取失败与过期的提示，然后是资源概览、趋势、机箱、电量与明细，最后是电源。
+/// MonitorPage 是整页：读取失败与过期的提示，然后是资源概览、趋势、机箱、电量与明细；电源在导航栏右侧。
 /// 页面骨架只关心「读到过没有」与失败原因；每秒一变的读数与曲线由各节自己读视图模型，所以骨架不会每秒重画。
 private struct MonitorPage: View {
     @State private var model: MonitorViewModel
+    @State private var powerModel: PowerViewModel
     private let processes: any ProcessAPI
     private let caseSensor: any CaseAPI
     private let meter: any MeterAPI
-    private let power: any PowerAPI
     private let context: ToolContext
 
     init(context: ToolContext) {
         let api = LiveMonitorAPI(client: context.api)
         _model = State(initialValue: MonitorViewModel(api: api))
+        _powerModel = State(initialValue: PowerViewModel(api: api, context: context))
         processes = api
         caseSensor = api
         meter = LiveMeterAPI(client: context.api)
-        power = api
         self.context = context
     }
 
@@ -57,8 +57,11 @@ private struct MonitorPage: View {
                 MeterSectionView(api: meter)
                 DetailsSectionView(model: model, processes: processes)
             }
-            // 电源不依赖任何一块读数：读不到指标时也要能重启，所以放在 `hasSnapshot` 之外。
-            PowerSectionView(api: power, context: context)
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                PowerToolbarView(model: powerModel)
+            }
         }
         .refreshable { await model.refresh() }
         // 只在看得见的时候干活：被别的标签盖住或 App 进了后台就歇着，回来补读一次；整个页面被换掉时视图模型随之释放，轮询跟着停。

@@ -31,7 +31,6 @@ struct BinanceViewModelTests {
         #expect(vm.link == nil)
         #expect(vm.failure.isEmpty)
         #expect(!vm.isDegraded)
-        #expect(vm.events.isEmpty)
     }
 
     @Test("第一次就读失败：写服务器的原话并提示会自动重试，不再是加载中；重试读到之后恢复")
@@ -93,18 +92,6 @@ struct BinanceViewModelTests {
         #expect(!vm.isLoading)
         #expect(!vm.isDegraded)
         #expect(api.calls == 1)
-    }
-
-    @Test("事件按云服务给的顺序（新的在前）；没有事件时没有这一节")
-    func events() async {
-        let api = ScriptedBinanceAPI()
-        let vm = make(api)
-        await vm.load()
-        #expect(vm.events == sampleEvents)
-
-        api.answer = { .success(makeReply(makeState(events: []))) }
-        await vm.load()
-        #expect(vm.events.isEmpty)
     }
 
     @Test("云服务说现在不能下单：原因就在状态里，页面摆在最前面")
@@ -517,6 +504,7 @@ struct BinanceViewModelTests {
             #expect(actions.add == blocked, sourceLocation: sourceLocation)
             #expect(actions.cancel == blocked, sourceLocation: sourceLocation)
             #expect(actions.tp == blocked, sourceLocation: sourceLocation)
+            #expect(actions.close == blocked, sourceLocation: sourceLocation)
         }
     }
 }
@@ -530,11 +518,12 @@ private struct ThrowingAPI: BinanceStateAPI, BinanceTradeAPI {
     func add(_ request: BinanceAddRequest) async throws -> BinanceReply { throw error }
     func cancel(_ request: BinanceCancelRequest) async throws -> BinanceReply { throw error }
     func setTp(_ request: BinanceTpRequest) async throws -> BinanceReply { throw error }
+    func close(_ request: BinanceCloseRequest) async throws -> BinanceReply { throw error }
 }
 
 @MainActor
 struct BinanceBlockedStateTests {
-    @Test("停用操作只动按钮：持仓、挂单、行情、事件原样，表单里填到一半的东西不会丢")
+    @Test("停用操作只动按钮：持仓、挂单、行情、事件原样，表单里填到一半的东西不会丢；一键平仓也一并停用")
     func blockingKeepsEverythingButTheActions() {
         let state = makeState(
             long: makeSide(position: makePosition(), entry: makeEntry()),

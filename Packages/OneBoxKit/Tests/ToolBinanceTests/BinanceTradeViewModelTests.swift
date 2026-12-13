@@ -6,7 +6,7 @@ import Testing
 
 @testable import ToolBinance
 
-/// 开仓、加仓、撤单与改止盈价（会动真钱）的页面行为对齐 Web 的 `BinanceView.vue`：同一刻只做一件事、成功就用回应里的新状态、
+/// 开仓、加仓、撤单、改止盈价与一键平仓（会动真钱）的页面行为对齐 Web 的 `BinanceView.vue`：同一刻只做一件事、成功就用回应里的新状态、
 /// 失败立刻重读，「不知道有没有执行」要一直留在屏幕上。全部走假接口，不连任何真实服务器。
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
@@ -104,6 +104,24 @@ struct BinanceTradeViewModelTests {
         #expect(vm.state?.long.position?.tp?.price == 618.8)
     }
 
+    @Test("一键平仓：请求里只有方向，提示写挂出了哪一边的平仓单，页面显示回应里的状态")
+    func closes() async {
+        let api = ScriptedBinanceAPI()
+        let closing = makePosition(side: .short, tp: makeProtect(price: 599.9))
+        api.tradeAnswer = {
+            .success(makeReply(makeState(short: makeSide(position: closing, actions: holdingActions))))
+        }
+        let toasts = ToastCenter()
+        let vm = make(api, toasts: toasts)
+
+        await vm.close(BinanceCloseRequest(side: .short))
+
+        #expect(api.trades == [.close(BinanceCloseRequest(side: .short))])
+        #expect(messages(toasts) == ["success:已挂出空头平仓单"])
+        #expect(vm.state?.short.position?.tp?.price == 599.9)
+        #expect(vm.busy == nil)
+    }
+
     @Test("成功之后轮询的节奏跟着变：有了挂单就每秒读一次")
     func theCadenceFollowsTheNewState() async {
         let api = ScriptedBinanceAPI()
@@ -119,9 +137,9 @@ struct BinanceTradeViewModelTests {
 
     // MARK: 忙碌
 
-    @Test("云服务回话之前一直忙着，四种操作各是各的忙法；回了就空闲")
+    @Test("云服务回话之前一直忙着，五种操作各是各的忙法；回了就空闲")
     func busyWhileTheCloudWorks() async {
-        for kind in [BinanceBusy.open, .add, .cancel, .tp] {
+        for kind in [BinanceBusy.open, .add, .cancel, .tp, .close] {
             let api = ScriptedBinanceAPI()
             api.tradeHold.isOn = true
             let vm = make(api)
@@ -164,6 +182,7 @@ struct BinanceTradeViewModelTests {
         await vm.open(BinanceOpenRequest(side: .short, qty: 1, tpUSD: "5.0"))
         await vm.cancel(BinanceCancelRequest(side: .long))
         await vm.setTp(BinanceTpRequest(side: .long, tpPrice: "618.80"))
+        await vm.close(BinanceCloseRequest(side: .long))
         #expect(api.trades == [.open(openLong)])
 
         api.tradeHold.release()
@@ -379,6 +398,17 @@ struct BinanceTradeViewModelTests {
         #expect(vm.uncertain.contains("可能已经执行"))
     }
 
+    @Test("一键平仓没有回音：同样不知道有没有成功，不要重复点")
+    func aCloseWithoutAnAnswer() async {
+        let api = ScriptedBinanceAPI()
+        api.tradeAnswer = { .failure(ApiError(status: 0, message: "请求超时，请稍后重试")) }
+        let vm = make(api)
+
+        await vm.close(BinanceCloseRequest(side: .short))
+
+        #expect(vm.uncertain.contains("可能已经执行"))
+    }
+
     // MARK: 辅助
 
     private func run(_ kind: BinanceBusy, on vm: BinanceViewModel) async {
@@ -387,6 +417,7 @@ struct BinanceTradeViewModelTests {
         case .add: await vm.add(BinanceAddRequest(side: .long, qty: 1))
         case .cancel: await vm.cancel(BinanceCancelRequest(side: .long))
         case .tp: await vm.setTp(BinanceTpRequest(side: .long, tpPrice: "618.80"))
+        case .close: await vm.close(BinanceCloseRequest(side: .long))
         }
     }
 }

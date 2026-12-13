@@ -22,8 +22,10 @@ public enum WeizhangMessages {
     public static let tabsLabel = "举报"
     public static let tabLocal = "待提交"
     public static let tabPending = "受理中"
-    public static let tabSuccess = "审核通过"
-    public static let tabFailed = "审核未通过"
+    /// tabSuccess 是 iOS 独有的：分段控件在窄屏上写全「审核通过」会把角标截成省略号；Web 标签栏更宽，仍用「审核通过」。
+    public static let tabSuccess = "通过"
+    /// tabFailed 是 iOS 独有的：同上，短写成「未通过」以留出角标宽度。
+    public static let tabFailed = "未通过"
 
     // MARK: 待提交的举报
 

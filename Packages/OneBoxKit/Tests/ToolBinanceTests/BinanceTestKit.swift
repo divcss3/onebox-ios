@@ -28,12 +28,13 @@ func makeEntry(
     BinanceEntry(side: side, qty: qty, filled: filled, price: price, status: status, ageSec: ageSec)
 }
 
-/// emptyActions 是空仓时一个方向上的几个按钮：能开，不能加仓、不能撤、没有止盈单可改。
+/// emptyActions 是空仓时一个方向上的几个按钮：能开，不能加仓、不能撤、没有止盈单可改、没有仓位可平。
 func emptyActions() -> BinanceActions {
     BinanceActions(
         open: BinanceAction(allowed: true), add: BinanceAction(allowed: false, reason: "没有持仓，不能加仓"),
         cancel: BinanceAction(allowed: false, reason: "没有挂着的开仓单"),
-        tp: BinanceAction(allowed: false, reason: "当前没有持仓，没有止盈单可以调整"))
+        tp: BinanceAction(allowed: false, reason: "当前没有持仓，没有止盈单可以调整"),
+        close: BinanceAction(allowed: false, reason: "当前没有持仓，没有仓位可以平"))
 }
 
 func makeSide(
@@ -48,7 +49,7 @@ let sampleEvents = [
 ]
 
 func makeState(
-    symbol: String = "QQQUSDT", leverage: Int = 5, margin: String? = "cross", stale: Bool = false,
+    symbol: String = "QQQUSDT", leverage: Int = 10, margin: String? = "cross", stale: Bool = false,
     problem: BinanceProblem? = nil, market: BinanceMarket? = BinanceMarket(last: 612.34),
     account: BinanceAccount? = BinanceAccount(wallet: 1012.5, available: 1012.5), maxQty: Double = 8,
     long: BinanceSideState = makeSide(), short: BinanceSideState = makeSide(), events: [BinanceEvent] = sampleEvents
@@ -62,7 +63,8 @@ func makeState(
 
 let holdingActions = BinanceActions(
     open: BinanceAction(allowed: false, reason: "已有持仓，请用加仓"), add: BinanceAction(allowed: true),
-    cancel: BinanceAction(allowed: false, reason: "没有挂着的开仓单"), tp: BinanceAction(allowed: true))
+    cancel: BinanceAction(allowed: false, reason: "没有挂着的开仓单"), tp: BinanceAction(allowed: true),
+    close: BinanceAction(allowed: true))
 
 /// holdingState 是 `side` 方向已有一个由 OneBox 开出的持仓：可以加仓、不能再开新仓；另一个方向照旧空仓。
 func holdingState(side: BinanceSide = .long, unrealized: Double = 7.04, stale: Bool = false) -> BinanceState {
@@ -77,7 +79,8 @@ func pendingState(side: BinanceSide = .long, status: String = "working") -> Bina
         actions: BinanceActions(
             open: BinanceAction(allowed: false, reason: "已有挂着的开仓单"),
             add: BinanceAction(allowed: false, reason: "已有挂着的开仓单"), cancel: BinanceAction(allowed: true),
-            tp: BinanceAction(allowed: false, reason: "当前没有持仓，没有止盈单可以调整")))
+            tp: BinanceAction(allowed: false, reason: "当前没有持仓，没有止盈单可以调整"),
+            close: BinanceAction(allowed: false, reason: "当前没有持仓，没有仓位可以平")))
     return makeState(long: side == .long ? waiting : makeSide(), short: side == .short ? waiting : makeSide())
 }
 
@@ -105,6 +108,7 @@ enum TradeCall: Equatable {
     case add(BinanceAddRequest)
     case cancel(BinanceCancelRequest)
     case setTp(BinanceTpRequest)
+    case close(BinanceCloseRequest)
 }
 
 /// ScriptedBinanceAPI 是按剧本回答的假接口：能停在半路，也能记下被问了几次；下单类请求另有一套剧本。
@@ -140,6 +144,7 @@ final class ScriptedBinanceAPI: BinanceStateAPI, BinanceTradeAPI {
     func add(_ request: BinanceAddRequest) async throws -> BinanceReply { try await trade(.add(request)) }
     func cancel(_ request: BinanceCancelRequest) async throws -> BinanceReply { try await trade(.cancel(request)) }
     func setTp(_ request: BinanceTpRequest) async throws -> BinanceReply { try await trade(.setTp(request)) }
+    func close(_ request: BinanceCloseRequest) async throws -> BinanceReply { try await trade(.close(request)) }
 
     private func trade(_ call: TradeCall) async throws -> BinanceReply {
         trades.append(call)

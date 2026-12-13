@@ -34,7 +34,6 @@ struct MonitorDecodingTests {
         #expect(snapshot.cpu.system == 8.3)
         #expect(snapshot.cpu.perCore.count == 8)
         #expect(snapshot.cpu.perCore.first == 31.2)
-        #expect(snapshot.cpu.load == [0.42, 0.55, 0.61])
         #expect(snapshot.cpu.temperature == 47.3)
 
         #expect(snapshot.memory.total == 16 * gib)
@@ -130,18 +129,18 @@ struct MonitorDecodingTests {
         }
     }
 
-    @Test("历史上的点：十二个指标一个不丢")
+    @Test("历史上的点：十一个指标一个不丢")
     func decodeHistoryPoint() throws {
         let json = """
             {"t":100,"cpu":1.5,"user":2.5,"system":3.5,"mem":4.5,"cache":5.5,"swap":6.5,"rx":7.5,"tx":8.5,\
-            "disk_read":9.5,"disk_write":10.5,"load1":11.5}
+            "disk_read":9.5,"disk_write":10.5}
             """
         let point = try JSONDecoder().decode(HistoryPoint.self, from: Data(json.utf8))
         #expect(
             point
                 == makePoint(
                     100, cpu: 1.5, user: 2.5, system: 3.5, mem: 4.5, cache: 5.5, swap: 6.5, rx: 7.5, tx: 8.5,
-                    diskRead: 9.5, diskWrite: 10.5, load1: 11.5))
+                    diskRead: 9.5, diskWrite: 10.5))
     }
 
     @Test("进程列表：总数、运行数、命中数与每一行")

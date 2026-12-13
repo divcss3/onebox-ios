@@ -2,20 +2,21 @@ import Foundation
 import OneBoxCore
 
 // 币安页的接口按用处拆成几个小协议：一个视图模型只依赖它用到的那一个，测试里的假接口也只要实现那几个方法。
-// 下单、撤单与改止盈会动真钱：只在夹具模式里验证，测试与界面测试都不连真实服务器。
+// 下单、撤单、改止盈与一键平仓会动真钱：只在夹具模式里验证，测试与界面测试都不连真实服务器。
 
 /// BinanceStateAPI 是云服务状态的读取（OneBox 代它读，回应里带着线的状态与本地账本的统计）。
 public protocol BinanceStateAPI: Sendable {
     func state() async throws -> BinanceReply
 }
 
-/// BinanceTradeAPI 是开仓、加仓、撤单与改止盈价。四个接口成功时回的都是和读状态一样的 `BinanceReply`（刷新后的状态）；
+/// BinanceTradeAPI 是开仓、加仓、撤单、改止盈价与一键平仓。五个接口成功时回的都是和读状态一样的 `BinanceReply`（刷新后的状态）；
 /// 失败信封的 `data.code` 说明这次操作有没有可能已经执行，见 `BinanceDoubt`。
 public protocol BinanceTradeAPI: Sendable {
     func open(_ request: BinanceOpenRequest) async throws -> BinanceReply
     func add(_ request: BinanceAddRequest) async throws -> BinanceReply
     func cancel(_ request: BinanceCancelRequest) async throws -> BinanceReply
     func setTp(_ request: BinanceTpRequest) async throws -> BinanceReply
+    func close(_ request: BinanceCloseRequest) async throws -> BinanceReply
 }
 
 /// BinanceKlineAPI 是 K 线的读取。
@@ -73,6 +74,10 @@ public struct LiveBinanceAPI: BinanceStateAPI, BinanceTradeAPI, BinanceKlineAPI,
 
     public func setTp(_ request: BinanceTpRequest) async throws -> BinanceReply {
         try await act("/binance/tp", request)
+    }
+
+    public func close(_ request: BinanceCloseRequest) async throws -> BinanceReply {
+        try await act("/binance/close", request)
     }
 
     public func klines(interval: BinanceKlineInterval, from: Int64?) async throws -> BinanceKlines {

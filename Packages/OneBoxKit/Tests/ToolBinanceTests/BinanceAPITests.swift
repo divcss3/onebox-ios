@@ -68,7 +68,7 @@ struct BinanceAPITests {
         let h = APIHarness()
         h.transport.stub("POST", "/api/binance/open", .json(try stateBody()))
         let reply = try await LiveBinanceAPI(client: h.api).open(
-            BinanceOpenRequest(side: .long, qty: 0.3, tpUSD: "5.0"))
+            BinanceOpenRequest(side: .long, qty: 0.5, tpUSD: "5.0"))
         guard case .current = reply.state else {
             Issue.record("应该认得回来的状态")
             return
@@ -76,7 +76,7 @@ struct BinanceAPITests {
         let sent = try #require(h.transport.lastRequest)
         #expect(sent.method == "POST")
         #expect(sent.path == "/api/binance/open")
-        #expect(try bodyText(sent) == #"{"qty":0.3,"side":"long","tp_usd":"5.0"}"#)
+        #expect(try bodyText(sent) == #"{"qty":0.5,"side":"long","tp_usd":"5.0"}"#)
         #expect(sent.urlRequest.timeoutInterval == 45)
     }
 
@@ -118,6 +118,28 @@ struct BinanceAPITests {
         #expect(sent.path == "/api/binance/tp")
         #expect(try bodyText(sent) == #"{"side":"long","tp_price":"618.80"}"#)
         #expect(sent.urlRequest.timeoutInterval == 45)
+    }
+
+    @Test("一键平仓走 POST /api/binance/close：只带方向，不带价格（价格由云服务按盘口定），时限 45 秒")
+    func closes() async throws {
+        let h = APIHarness()
+        h.transport.stub("POST", "/api/binance/close", .json(try stateBody()))
+        let api = LiveBinanceAPI(client: h.api)
+
+        let reply = try await api.close(BinanceCloseRequest(side: .short))
+        guard case .current = reply.state else {
+            Issue.record("应该认得回来的状态")
+            return
+        }
+        var sent = try #require(h.transport.lastRequest)
+        #expect(sent.method == "POST")
+        #expect(sent.path == "/api/binance/close")
+        #expect(try bodyText(sent) == #"{"side":"short"}"#)
+        #expect(sent.urlRequest.timeoutInterval == 45)
+
+        _ = try await api.close(BinanceCloseRequest(side: .long))
+        sent = try #require(h.transport.lastRequest)
+        #expect(try bodyText(sent) == #"{"side":"long"}"#)
     }
 
     @Test("下单类请求的时限是 45 秒：比 OneBox 等云服务的 35 秒还长，页面不能先放弃")

@@ -171,7 +171,7 @@ struct WeizhangPageModelTests {
     @Test("四个标签的值与名字和 Web 一致，上游的状态码是 0、3、4")
     func tabs() {
         #expect(WeizhangPageModel.Tab.allCases.map(\.rawValue) == ["local", "0", "3", "4"])
-        #expect(WeizhangPageModel.Tab.allCases.map(\.title) == ["待提交", "受理中", "审核通过", "审核未通过"])
+        #expect(WeizhangPageModel.Tab.allCases.map(\.title) == ["待提交", "受理中", "通过", "未通过"])
         #expect(WeizhangPageModel.Tab(rawValue: "0") == .pending)
     }
 

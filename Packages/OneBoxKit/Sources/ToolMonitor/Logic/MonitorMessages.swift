@@ -50,7 +50,6 @@ public enum MonitorMessages {
     public static let cardDisk = "磁盘"
 
     public static let cpuUsage = "CPU 使用率"
-    public static let factLoad = "负载（1 / 5 / 15 分钟）"
     public static let factTemperature = "温度"
     public static let factSwap = "交换区"
     public static let swapOff = "未启用"
@@ -82,11 +81,9 @@ public enum MonitorMessages {
     public static let trendMemory = "内存使用"
     public static let trendNetwork = "网络吞吐"
     public static let trendDisk = "磁盘读写"
-    public static let trendLoad = "系统负载（1 分钟）"
     public static let seriesTotal = "总使用率"
     public static let seriesUser = "用户态"
     public static let seriesSystem = "内核态"
-    public static let seriesLoad = "负载"
 
     /// trendSummary 是图给读屏软件的描述：画出来的东西没有文字可读，这一句把当前读数说出来。
     public static func trendSummary(title: String, readings: String) -> String { "\(title)趋势，当前：\(readings)" }

@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Radius 是圆角。`card` 抄自 `main.css` 的 `--radius-card`；`control` 与 `thumb` 是 iOS 自己的取值
-/// （控件 Web 是 10、iOS 取 16，登记在 `scripts/ios-tokens.test.mjs` 的偏离名单里）：Telegram 与系统的分组列表、
-/// 按钮、输入框都是大圆角；`thumb` 给缩略图与图标块，比控件小一档才不会糊成圆。圆角一律用连续曲线（`.continuous`），与系统控件一致。
+/// Radius 是圆角。`card` 在 iOS 上故意大于 Web 的 `--radius-card`（26 对齐系统「设置」分组列表的大圆角，偏离名单里登记了）；
+/// `control` 与 `thumb` 是 iOS 自己的取值（控件 Web 是 10、iOS 取 16，也登记在偏离名单里）：输入框与小控件用大圆角矩形，
+/// 主按钮用胶囊；`thumb` 给缩略图与图标块。圆角一律用连续曲线（`.continuous`），与系统控件一致。
 public enum Radius {
-    public static let card: CGFloat = 16
+    public static let card: CGFloat = 26
     public static let control: CGFloat = 16
     public static let thumb: CGFloat = 8
 }

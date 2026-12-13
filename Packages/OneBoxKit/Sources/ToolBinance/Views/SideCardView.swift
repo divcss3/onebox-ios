@@ -1,15 +1,16 @@
 import OneBoxDesign
 import SwiftUI
 
-/// BinanceActionHandlers 是方向卡上四件下单类操作交给页面去做的入口。
+/// BinanceActionHandlers 是方向卡上五件下单类操作交给页面去做的入口。
 struct BinanceActionHandlers {
     let open: @MainActor (BinanceOpenRequest) -> Void
     let add: @MainActor (BinanceAddRequest) -> Void
     let cancel: @MainActor (BinanceCancelRequest) -> Void
     let setTp: @MainActor (BinanceTpRequest) -> Void
+    let close: @MainActor (BinanceCloseRequest) -> Void
 }
 
-/// SideCardView 是一个方向（多头或空头）的卡片。有持仓：标题（右侧是浮动盈亏）加横贯整张卡片的盈亏进度条，其余（含加仓）都折进「详情与加仓」；
+/// SideCardView 是一个方向（多头或空头）的卡片。有持仓：标题（右侧是浮动盈亏）加横贯整张卡片的盈亏进度条，其余（含加仓、改止盈价与一键平仓）都折进「详情与加仓」；
 /// 没有持仓：标题是「开仓」，下面是开仓表单，或只有挂单时标题是「挂单中」、下面是那张挂单。账户是双向持仓，两个方向互相独立。
 /// 表单里填的数量与金额存在这张卡片上，而不是折叠的内容里：收起再展开不该丢掉填到一半的东西（Web 的折叠只是藏起来）。
 struct SideCardView: View {
@@ -28,7 +29,8 @@ struct SideCardView: View {
     private var tpForm: BinanceTpForm? {
         state[side].position.map {
             BinanceTpForm(
-                position: $0, last: state.market?.last, verdict: state[side].actions.tp, busy: busy, picked: picked)
+                position: $0, last: state.market?.last, verdict: state[side].actions.tp,
+                closeVerdict: state[side].actions.close, busy: busy, picked: picked)
         }
     }
 
@@ -62,7 +64,6 @@ struct SideCardView: View {
                             .foregroundStyle(.inkSoft)
                             .accessibilityIdentifier("\(identifier).entryNote")
                     }
-                    Divider()
                     details(position)
                 } else if let entry = presentation.entry {
                     entryPanel(entry)
@@ -147,7 +148,7 @@ struct SideCardView: View {
                     Divider()
                     TpAdjusterView(
                         form: tpForm, busy: busy, picked: $picked, identifier: "\(identifier).tp",
-                        onSet: handlers.setTp)
+                        onSet: handlers.setTp, onClose: handlers.close)
                 }
                 Divider()
                 if let entry = presentation.entry {

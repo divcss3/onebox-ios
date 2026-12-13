@@ -1,7 +1,7 @@
 import OneBoxDesign
 import SwiftUI
 
-/// KlineSectionView 是行情卡里展开后的 K 线图一节：周期选择、两行读数、图（或一句说明）、读失败的原因、金叉死叉订阅。
+/// KlineSectionView 是行情卡里展开后的 K 线图一节：周期选择、三条均线的读数、图（或一句说明）、读失败的原因、金叉死叉订阅。
 /// 对应 Web 的 `MarketCard.vue` 里 `chartOpen` 之内的部分。
 struct KlineSectionView: View {
     let chart: BinanceChartModel
@@ -16,7 +16,7 @@ struct KlineSectionView: View {
                 label: BinanceMessages.klineIntervalLabel, options: BinanceKlineInterval.allCases,
                 selection: Binding(get: { chart.interval }, set: { chart.choose($0) }), title: { $0.label },
                 identifier: "binance.chart.interval")
-            readouts
+            averages(chart.readout?.averages ?? BinanceKlineReadout.blankAverages)
             plot
             if let failure = chart.failureText {
                 Text(failure)
@@ -37,33 +37,8 @@ struct KlineSectionView: View {
 
     // MARK: 读数
 
-    /// readouts 是图上方的两行：第一行是某一根的时间与开高低收，第二行是三条均线在那一根上的值。
-    /// 读数空着时仍占着行高：点选一动就换内容，行数变了图会被顶得上下跳。
-    private var readouts: some View {
-        let readout = chart.readout
-        return VStack(alignment: .leading, spacing: Spacing.sm) {
-            barText(readout?.bar ?? " ")
-            averages(readout?.averages ?? BinanceKlineReadout.blankAverages)
-        }
-    }
-
-    /// barText 是一根 K 线的时间与开高低收。平时占满两行（读数一换，下面的图不会被顶得上下跳）；
-    /// 无障碍字号下几行不定，不预留，放开行数让字完整显示。
-    @ViewBuilder private func barText(_ text: String) -> some View {
-        let label = Text(text)
-            .font(Typography.note)
-            .monospacedDigit()
-            .foregroundStyle(.inkSoft)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityIdentifier("binance.chart.bar")
-        if typeSize.isAccessibilitySize {
-            label
-        } else {
-            label.lineLimit(2, reservesSpace: true)
-        }
-    }
-
-    /// averages 是三条均线的读数：一个周期一列，图例的色块和图上的线一样粗；无障碍字号下三列放不下，改成一行一条。
+    /// averages 是图上方的一行读数：三条均线在点中的那一根（没点中是最新一根）上的值，一个周期一列，图例的色块和图上的线一样粗；
+    /// 无障碍字号下三列放不下，改成一行一条。读数空着时仍占着行高：点选一动就换内容，行数变了图会被顶得上下跳。
     @ViewBuilder private func averages(_ values: [BinanceKlineReadout.Average]) -> some View {
         let layout =
             typeSize.isAccessibilitySize

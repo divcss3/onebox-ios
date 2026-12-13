@@ -551,4 +551,96 @@ struct BinanceChartModelTests {
         #expect(model.selectedOpenTime == selected)
         model.setOpen(false)
     }
+
+    // MARK: 顶部的价格
+
+    @Test("顶部的最新价叠到最后一根上：收盘价、最高与均线都跟着它，读数也是它；前面的 K 线不动")
+    func livePriceIsOverlaid() async {
+        let (model, _) = await opened(last: 99)
+        let latest = candle(99)
+
+        model.setLive(BinanceLiveQuote(last: 700, observedAt: latest.openTime + 1_000))
+
+        #expect(model.candles.last?.close == 700)
+        #expect(model.candles.last?.high == 700)
+        #expect(model.candles.last?.low == latest.low)
+        #expect(Array(model.candles.dropLast()) == candles(0, 98))
+        let closes = model.candles.map(\.close)
+        for (index, line) in BinanceEMALine.allCases.enumerated() {
+            #expect(model.averages[index] == BinanceEMA.series(closes, period: line.period), "\(line.name)")
+        }
+        #expect(model.readout?.bar == BinanceKlineFormat.bar(model.candles[99], interval: .minutes15))
+        model.setOpen(false)
+    }
+
+    @Test("顶部的价格变了图跟着变；没有行情（nil）时回到读到的原样")
+    func livePriceFollowsAndClears() async {
+        let (model, _) = await opened(last: 99)
+        let latest = candle(99)
+
+        model.setLive(BinanceLiveQuote(last: 650, observedAt: latest.openTime + 1_000))
+        #expect(model.candles.last?.close == 650)
+        model.setLive(BinanceLiveQuote(last: 640, observedAt: latest.openTime + 2_000))
+        #expect(model.candles.last?.close == 640)
+        model.setLive(nil)
+        #expect(model.candles == candles(0, 99))
+        model.setOpen(false)
+    }
+
+    @Test("图收起着时记下的价格，展开时就叠上：不用等第一次读取")
+    func livePriceIsKeptWhileClosed() async {
+        let api = ScriptedKlineAPI()
+        api.answer(candles(0, 99))
+        let model = make(api)
+        model.setOpen(true)
+        #expect(await eventually { model.isLoaded })
+        model.setOpen(false)
+
+        model.setLive(BinanceLiveQuote(last: 700, observedAt: candle(99).openTime + 1_000))
+        model.setOpen(true)
+
+        #expect(model.candles.last?.close == 700)
+        model.setOpen(false)
+    }
+
+    @Test("轮询读到新的一根：顶部的价格属于上一根，不会画进新的这一根里")
+    func livePriceStaysOnItsOwnCandle() async {
+        let clock = ManualClock()
+        let api = ScriptedKlineAPI()
+        api.answer(candles(0, 99))
+        api.answer(candles(99, 100))
+        let model = make(api, clock: clock)
+        model.setOpen(true)
+        #expect(await eventually { model.isLoaded })
+        model.setLive(BinanceLiveQuote(last: 700, observedAt: candle(99).openTime + 1_000))
+        #expect(model.candles.last?.close == 700)
+
+        #expect(await clock.waitForSleepers(1))
+        await clock.advance(by: .seconds(5))
+        #expect(await eventually { model.candles.count == 101 })
+
+        #expect(model.candles[99] == candle(99))
+        #expect(model.candles[100] == candle(100))
+        model.setOpen(false)
+    }
+
+    @Test("价格叠上之后，读到的和手上一样也不会把叠上的价格冲掉")
+    func unchangedPollKeepsTheLivePrice() async {
+        let clock = ManualClock()
+        let api = ScriptedKlineAPI()
+        api.answer(candles(0, 99))
+        api.answer([candle(99)])
+        let model = make(api, clock: clock)
+        model.setOpen(true)
+        #expect(await eventually { model.isLoaded })
+        model.setLive(BinanceLiveQuote(last: 700, observedAt: candle(99).openTime + 1_000))
+
+        #expect(await clock.waitForSleepers(1))
+        await clock.advance(by: .seconds(5))
+        #expect(await eventually { api.calls.count == 2 })
+        #expect(await clock.waitForSleepers(1))
+
+        #expect(model.candles.last?.close == 700)
+        model.setOpen(false)
+    }
 }

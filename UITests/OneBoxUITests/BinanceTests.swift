@@ -15,9 +15,9 @@ final class BinanceTests: XCTestCase {
         let app = launch(.light, .standard)
         XCTAssertTrue(item("binance.market.last", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("binance.market.symbol", in: app).label, "QQQUSDT")
-        XCTAssertEqual(item("binance.market.contract", in: app).label, "永续合约 · 双向持仓 · 全仓 5 倍")
         XCTAssertEqual(item("binance.market.last", in: app).label, "612.34")
-        XCTAssertEqual(item("binance.market.account", in: app).label, "账户余额 1,250.50 美元，可用 980.25 美元")
+        XCTAssertFalse(item("binance.market.contract", in: app).exists, "顶部只有合约名与价格，没有合约说明")
+        XCTAssertFalse(item("binance.market.account", in: app).exists, "也没有账户余额")
         XCTAssertFalse(item("binance.market.stale", in: app).exists)
         for banner in ["binance.problem", "binance.link", "binance.failure"] {
             XCTAssertFalse(item("\(banner).title", in: app).exists, "一切正常，没有「\(banner)」横幅")
@@ -44,7 +44,7 @@ final class BinanceTests: XCTestCase {
         XCTAssertEqual(long.value as? String, "盈利 10.71 美元，已到止盈目标 15.00 美元的 71%")
         let short = item("binance.side.short.gauge", in: app)
         reveal(short, in: app)
-        XCTAssertEqual(short.value as? String, "亏损 3.47 美元，已到占用保证金（97.28 美元）的 4%")
+        XCTAssertEqual(short.value as? String, "亏损 3.47 美元，已到占用保证金（48.64 美元）的 7%")
     }
 
     @MainActor
@@ -101,39 +101,29 @@ final class BinanceTests: XCTestCase {
         attachScreenshot("binance-details-light-xl")
     }
 
-    // MARK: 最近的事件
+    // MARK: 没有「最近的事件」
 
+    /// 状态里仍带着最近的几条事件（接口形状不变），页面不再摆它们：默认夹具里有三条，一条也看不到。
     @MainActor
-    func testEventsListNewestFirstWithTheTimeOfDay() {
+    func testTheRecentEventsAreNotShown() {
         let app = launch(.light, .standard)
-        let toggle = item("binance.events.toggle", in: app)
-        reveal(toggle, in: app)
-        XCTAssertEqual(toggle.value as? String, "已折叠")
-        toggle.tap()
-
-        let first = item("binance.event.0", in: app)
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
-        XCTAssertTrue(first.label.hasSuffix("已挂出多头止盈单，价格 615.20"), "新的在前：\(first.label)")
-        XCTAssertNotNil(
-            first.label.range(of: #"^\d{2}:\d{2}:\d{2}"#, options: .regularExpression), "前面是时分秒：\(first.label)")
-        XCTAssertTrue(item("binance.event.1", in: app).label.hasSuffix("多头加仓单已全部成交，数量 0.5 张"))
-        XCTAssertTrue(item("binance.event.2", in: app).label.hasSuffix("已挂出空头止盈单，价格 598.00"))
-        // 展开后三行在标签栏之下，截图前往上推一屏，才看得见它们。
-        app.swipeUp()
-        attachScreenshot("binance-events-light-standard")
+        XCTAssertTrue(item("binance.side.long.title", in: app).waitForExistence(timeout: 12))
+        XCTAssertFalse(item("binance.events.toggle", in: app).exists)
+        XCTAssertFalse(item("binance.event.0", in: app).exists)
+        let leftover = NSPredicate(format: "label CONTAINS %@", "已挂出多头止盈单，价格 615.20")
+        XCTAssertFalse(app.staticTexts.matching(leftover).firstMatch.exists, "事件的文字也不在页面上")
     }
 
     // MARK: 空仓
 
     @MainActor
-    func testFlatHasNoPositionsAndNoEvents() {
+    func testFlatHasNoPositions() {
         let app = launch(.light, .standard, scenario: "flat")
         XCTAssertTrue(item("binance.side.long.title", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("binance.side.long.title", in: app).label, "多头开仓")
         XCTAssertEqual(item("binance.side.short.title", in: app).label, "空头开仓")
         XCTAssertFalse(item("binance.side.long.pnl", in: app).exists)
         XCTAssertFalse(item("binance.side.long.details.toggle", in: app).exists)
-        XCTAssertFalse(item("binance.events.toggle", in: app).exists, "没有事件就没有这一节，云服务给的是 null 也一样")
         XCTAssertEqual(item("binance.market.last", in: app).label, "612.34")
         attachScreenshot("binance-flat-light-standard")
     }
@@ -228,7 +218,7 @@ final class BinanceTests: XCTestCase {
         XCTAssertTrue(item("binance.problem.message", in: app).label.hasPrefix("账户是单向持仓模式"))
         XCTAssertEqual(item("binance.market.noQuote", in: app).label, "还没有行情：云服务还没从币安读到数据。")
         XCTAssertFalse(item("binance.market.account", in: app).exists)
-        XCTAssertEqual(item("binance.market.contract", in: app).label, "永续合约 · 双向持仓 · 逐仓 5 倍")
+        XCTAssertFalse(item("binance.market.contract", in: app).exists)
         attachScreenshot("binance-problem-light-standard")
     }
 

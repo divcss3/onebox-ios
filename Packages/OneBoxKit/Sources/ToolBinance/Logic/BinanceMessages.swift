@@ -31,21 +31,8 @@ public enum BinanceMessages {
 
     // MARK: 行情卡
 
-    public static let crossMargin = "全仓"
-    public static let isolatedMargin = "逐仓"
-    public static let contractKind = "永续合约 · 双向持仓 ·"
     public static let noQuote = "还没有行情：云服务还没从币安读到数据。"
     public static let staleQuote = "与币安的数据已经中断超过 10 秒，上面的价格不是最新的，暂时不能下单；恢复后会自动可用。"
-
-    /// contract 是标题右侧的一行：「永续合约 · 双向持仓 · 全仓 5 倍」。
-    public static func contract(margin: String, leverage: Int) -> String {
-        "\(contractKind) \(margin) \(leverage) 倍"
-    }
-
-    /// account 是账户余额一行。
-    public static func account(wallet: String, available: String) -> String {
-        "账户余额 \(wallet) 美元，可用 \(available) 美元"
-    }
 
     // MARK: K 线图
 
@@ -73,20 +60,11 @@ public enum BinanceMessages {
 
     // MARK: 金叉死叉订阅
 
-    public static let crossExplain =
-        "EMA(5) 上穿 EMA(30) 是金叉，下穿是死叉；出现时推送到手机（Bark）。只能订阅一个周期，订阅这个会取消别的。"
     public static let crossReadFailed = "读取订阅状态失败"
     public static let crossSaveFailed = "保存订阅失败"
-    /// crossElsewhereLead 与 crossElsewhereTail 夹着现在订阅的那个周期的名字：订阅的不是图此刻看的这个周期时，说明开关改的是什么。
-    public static let crossElsewhereLead = "现在订阅的是 "
-    public static let crossElsewhereTail = "，打开上面的开关会改订这个周期。"
 
     /// crossLabel 是开关旁的字，写明开关是替图此刻看的这个周期订的。
     public static func crossLabel(_ name: String) -> String { "订阅金叉死叉（\(name)）" }
-
-    public static func crossElsewhere(_ name: String) -> String {
-        crossElsewhereLead + name + crossElsewhereTail
-    }
 
     // MARK: 方向卡
 
@@ -104,7 +82,6 @@ public enum BinanceMessages {
     public static let verifying = "币安没有明确回应这张单，云服务正在向它核实结果；核实清楚之前不能下新单。"
     public static let queueNote =
         "挂单只在盘口排队等成交，成交之后云服务会立刻挂上止盈单；撤销只影响这张没成交的单，另一个方向不受影响。"
-    public static let eventsTitle = "最近的事件"
 
     /// positionTitle 是有持仓时的卡片标题；pendingTitle 是只有挂单、还没成交时的；openTitle 是什么都没有时的。
     public static func positionTitle(_ name: String) -> String { name + positionSuffix }
@@ -128,11 +105,6 @@ public enum BinanceMessages {
     /// addTitle 是持仓上可以加仓时，详情里的小标题。
     public static func addTitle(_ name: String) -> String { name + "加仓" }
 
-    /// stepDown 是滑块左侧「减一格」按钮的读屏说法。iOS 独有：Web 的滑块靠键盘方向键一格一格地动，手机上没有，所以多这两个按钮。
-    public static let stepDown = "减一格"
-    /// stepUp 是滑块右侧「加一格」按钮的读屏说法。iOS 独有，原因同 `stepDown`。
-    public static let stepUp = "加一格"
-
     // MARK: 下单表单
 
     public static let profitTitle = "盈多少美元就平仓"
@@ -144,12 +116,8 @@ public enum BinanceMessages {
 
     /// profitUnit 是止盈金额一行右侧的说明里数字后面的部分。
     public static let profitUnit = " 美元"
-    /// profitKeptLead 是加仓时滑块没动过的说明里数字前面的部分：沿用持仓现在的止盈目标，不往云服务送新的。
-    public static let profitKeptLead = "沿用 "
-    /// profitKeptSpeech 是同一件事给读屏软件说的话。
-    public static func profitKeptSpeech(_ amount: String) -> String { "沿用当前的止盈目标 \(amount) 美元" }
 
-    /// startOpen 与 startAdd 是第一步按钮的字；confirmOpen、confirmAdd 与 confirmAddTarget 是第二步（确认）按钮的字：
+    /// startOpen 与 startAdd 是第一步按钮的字；confirmOpen 与 confirmAdd 是第二步（确认）按钮的字：
     /// 把要下的单写全，免得拿旧的「是」去确认新的内容。
     public static func startOpen(_ label: String) -> String { label + "挂单" }
     public static func startAdd(_ name: String) -> String { name + "加仓挂单" }
@@ -157,14 +125,12 @@ public enum BinanceMessages {
         "确认\(label) \(qty) 张，盈 \(amount) 美元平仓"
     }
     public static func confirmAdd(name: String, qty: String) -> String { "确认\(name)加仓 \(qty) 张" }
-    public static func confirmAddTarget(name: String, qty: String, amount: String) -> String {
-        "确认\(name)加仓 \(qty) 张，改为盈 \(amount) 美元平仓"
-    }
 
     // MARK: 止盈价
 
     public static let tpTitle = "调整止盈价"
     public static let tpApply = "改止盈价"
+    public static let closeNow = "一键平仓"
     public static let tpOutdated = "云服务的版本比页面旧，暂时不能调整止盈价；等云服务部署完再刷新。"
     public static let tpNoQuote = "还没有行情，暂时不能调整止盈价。"
     public static let tpNoRange =
@@ -193,11 +159,12 @@ public enum BinanceMessages {
 
     // MARK: 操作的结果
 
-    /// opened、added、cancelled 与 tpChanged 是操作成功后的提示。
+    /// opened、added、cancelled、tpChanged 与 closed 是操作成功后的提示。
     public static func opened(_ name: String) -> String { "已挂出\(name)开仓单" }
     public static func added(_ name: String) -> String { "已挂出\(name)加仓单" }
     public static func cancelled(_ name: String) -> String { "已撤销\(name)挂单" }
     public static func tpChanged(name: String, price: String) -> String { "已把\(name)的止盈价改为 \(price)" }
+    public static func closed(_ name: String) -> String { "已挂出\(name)平仓单" }
 
     public static let uncertainTitle = "这次操作的结果不确定"
     public static let acknowledge = "知道了"

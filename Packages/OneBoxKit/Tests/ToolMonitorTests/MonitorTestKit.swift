@@ -39,7 +39,7 @@ func snapshotJSON() -> JSONObject {
         ] as JSONObject,
         "cpu": [
             "model": "Intel(R) Xeon(R) CPU", "physical_cores": 4, "logical_cores": 8, "usage": 33.3, "user": 20.1,
-            "system": 10.2, "per_core": [10, 20, 30, 40, 50, 60, 70, 80], "load": [2.294, 2, 1.75],
+            "system": 10.2, "per_core": [10, 20, 30, 40, 50, 60, 70, 80],
             "temperature": 47.3,
         ] as JSONObject,
         "memory": [
@@ -90,12 +90,11 @@ func makeSnapshot(_ edit: (inout JSONObject) -> Void = { _ in }) throws -> Snaps
 
 func makePoint(
     _ t: Int, cpu: Double = 30, user: Double = 20, system: Double = 10, mem: Double = 40, cache: Double = 10,
-    swap: Double = 0, rx: Double = 1000, tx: Double = 500, diskRead: Double = 2000, diskWrite: Double = 1000,
-    load1: Double = 1.5
+    swap: Double = 0, rx: Double = 1000, tx: Double = 500, diskRead: Double = 2000, diskWrite: Double = 1000
 ) -> HistoryPoint {
     HistoryPoint(
         t: t, cpu: cpu, user: user, system: system, mem: mem, cache: cache, swap: swap, rx: rx, tx: tx,
-        diskRead: diskRead, diskWrite: diskWrite, load1: load1)
+        diskRead: diskRead, diskWrite: diskWrite)
 }
 
 func stepSeconds(of range: HistoryRange) -> Int {

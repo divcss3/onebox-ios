@@ -23,12 +23,6 @@ struct MonitorFormatTests {
         #expect(MonitorFormat.percent(.infinity) == "—")
     }
 
-    @Test("load 保留两位小数，和 uptime 一样")
-    func load() {
-        #expect(MonitorFormat.load(2.294) == "2.29")
-        #expect(MonitorFormat.load(0) == "0.00")
-    }
-
     @Test("temperature 是摄氏度，一位小数")
     func temperature() {
         #expect(MonitorFormat.temperature(47.34) == "47.3 °C")

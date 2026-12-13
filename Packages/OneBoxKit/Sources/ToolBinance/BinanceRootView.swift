@@ -21,7 +21,7 @@ public struct BinanceRootView: View {
 }
 
 /// BinancePage 是整页：顶部是几条横幅（操作结果不确定、云服务的问题、连接、读取失败），然后是行情卡与两个方向的卡片，
-/// 接着是「收益」卡（统计与盈亏日历），最后是折叠的「最近的事件」。
+/// 最后是「收益」卡（统计与盈亏日历）。
 /// 数据不是最新的时候，卡片仍然摆着最后一次读到的样子，但所有操作都被停用。
 private struct BinancePage: View {
     @State private var model: BinanceViewModel
@@ -59,9 +59,6 @@ private struct BinancePage: View {
             if model.shown != nil || model.stats != nil || history.history != nil {
                 StatsCardView(stats: model.stats, history: history.history)
             }
-            if !model.events.isEmpty {
-                EventsView(events: model.events)
-            }
         }
         .refreshable { await refreshAll() }
         // 只在看得见的时候干活：被别的标签盖住或 App 进了后台就歇着，回来补读一次；整个页面被换掉时视图模型随之释放，轮询跟着停。
@@ -85,6 +82,16 @@ private struct BinancePage: View {
         .onChange(of: model.stats?.total.pnl) { _, total in
             if let total { history.noteTotal(total) }
         }
+        // 行情卡顶部的价格每秒一变，图的 K 线隔几秒才读一回：把顶部的价格交给图叠在最后一根上，两处才是同一个数。
+        .onChange(of: liveQuote, initial: true) { _, quote in
+            chart.setLive(quote)
+        }
+    }
+
+    /// liveQuote 是行情卡顶部的最新成交价，连同云服务读到它的时刻；还没有行情时是 nil。
+    private var liveQuote: BinanceLiveQuote? {
+        guard let state = model.state, let market = state.market else { return nil }
+        return BinanceLiveQuote(last: market.last, observedAt: state.observedAt)
     }
 
     /// refreshAll 同时读状态与历史并等两个都读完：下拉刷新与「重试」走它，与 Web 的 `retry` 一致。
@@ -103,7 +110,8 @@ private struct BinancePage: View {
             open: { request in Task { await model.open(request) } },
             add: { request in Task { await model.add(request) } },
             cancel: { request in Task { await model.cancel(request) } },
-            setTp: { request in Task { await model.setTp(request) } })
+            setTp: { request in Task { await model.setTp(request) } },
+            close: { request in Task { await model.close(request) } })
     }
 
     // MARK: 横幅

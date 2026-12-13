@@ -3,7 +3,7 @@ import Observation
 import OneBoxCore
 
 /// BinanceCrossModel 管 K 线图下面的「订阅金叉死叉」开关：全平台只有一条订阅，同一时刻只订一个周期，订阅这个周期会取代原来的。
-/// 开关只在订阅的那个周期的图下面是开的；图看着别的周期时，开关是关的，并说明现在订阅的是哪个。
+/// 开关只在订阅的那个周期的图下面是开的；图看着别的周期时，开关是关的，打开它就改订这个周期。
 /// 行为对齐 Web 的 `CrossAlert.vue`：先按点下去的样子显示，保存失败再退回去，开关不等一次网络往返才动。
 @MainActor @Observable
 public final class BinanceCrossModel {
@@ -24,13 +24,6 @@ public final class BinanceCrossModel {
     /// isOn 是 `interval` 这个周期的开关开着没有：订阅的正好是它。
     public func isOn(for interval: BinanceKlineInterval) -> Bool {
         subscribed == interval.rawValue
-    }
-
-    /// elsewhere 是订阅着别的周期时它的名字，用来说明开关改订的是什么；没订阅、或订的就是 `interval` 是 nil。
-    /// 服务器认识的周期比页面能选的多，不认得的名字原样写出来。
-    public func elsewhere(for interval: BinanceKlineInterval) -> String? {
-        guard let subscribed, !subscribed.isEmpty, subscribed != interval.rawValue else { return nil }
-        return BinanceKlineInterval.label(of: subscribed)
     }
 
     /// load 读现在订阅的周期，图每次展开时读一次（Web 每次展开都是新建的，上一次的说明不带过来）。

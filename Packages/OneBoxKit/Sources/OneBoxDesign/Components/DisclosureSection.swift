@@ -63,10 +63,15 @@ public struct DisclosureSection<Label: View, Content: View>: View {
             .buttonStyle(.plain)
             .accessibilityValue(isExpanded ? DisclosureMessages.expanded : DisclosureMessages.collapsed)
             .accessibilityIdentifier("\(identifier).toggle")
-            if isExpanded {
-                content
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+            // 内容区单独裁剪：展开只做渐隐，不用从上方滑入，免得高内容（如图表）画出卡片与导航栏。
+            Group {
+                if isExpanded {
+                    content
+                        .transition(.opacity)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .clipped()
         }
         .haptic(.selection, trigger: isExpanded)
     }

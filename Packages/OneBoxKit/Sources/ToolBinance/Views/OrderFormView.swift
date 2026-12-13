@@ -1,7 +1,7 @@
 import OneBoxDesign
 import SwiftUI
 
-/// OrderFormView 是下单表单：数量、止盈金额两根滑块和一个两步下单按钮；空仓时开仓，有持仓时加仓。
+/// OrderFormView 是下单表单：空仓时是数量、止盈金额两根滑块和一个两步下单按钮（开仓）；有持仓时只有数量滑块和按钮（加仓，沿用持仓现在的止盈目标）。
 /// 下单会动真钱，所以按钮是两步的：第一次点击把要下的单写全，十秒内再点一下才发出去，改了任何一项就作废。
 /// 表单本身没有状态：数量与金额在调用方的草稿里，范围与文字都由 `BinanceOrderForm` 按此刻的状态算。
 struct OrderFormView: View {
@@ -12,7 +12,7 @@ struct OrderFormView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            // 请求在途时两根滑块都停用：没有「改了数量再发一次」的机会。
+            // 请求在途时滑块停用：没有「改了数量再发一次」的机会。
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 SliderHeaderView(title: BinanceMessages.quantity) { quantityReading }
                 StepSliderView(
@@ -23,20 +23,17 @@ struct OrderFormView: View {
                 )
                 .disabled(!form.hasRoom || !form.isIdle)
             }
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                SliderHeaderView(title: BinanceMessages.profitTitle) { profitReading }
-                StepSliderView(
-                    identifier: "\(identifier).profit", label: BinanceMessages.profitTitle,
-                    valueText: form.profitSpeech,
-                    value: Binding(
-                        get: { form.profit },
-                        set: {
-                            draft.profit = form.snapProfit($0)
-                            draft.moved = true
-                        }),
-                    range: BinanceOrderForm.profitStep...form.maxProfit, step: BinanceOrderForm.profitStep
-                )
-                .disabled(!form.isIdle)
+            if !form.isAdding {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    SliderHeaderView(title: BinanceMessages.profitTitle) { profitReading }
+                    StepSliderView(
+                        identifier: "\(identifier).profit", label: BinanceMessages.profitTitle,
+                        valueText: form.profitSpeech,
+                        value: Binding(get: { form.profit }, set: { draft.profit = form.snapProfit($0) }),
+                        range: BinanceOrderForm.profitStep...form.maxProfit, step: BinanceOrderForm.profitStep
+                    )
+                    .disabled(!form.isIdle)
+                }
             }
             if !form.hasQuote {
                 Text(BinanceMessages.orderNoQuote)
@@ -73,16 +70,9 @@ struct OrderFormView: View {
             .accessibilityIdentifier("\(identifier).qty.value")
     }
 
-    /// profitReading 是止盈金额一行的读数：加仓时滑块没动过，写「沿用」现有的目标。
+    /// profitReading 是止盈金额一行的读数：「5.0 美元」，数字加粗。
     private var profitReading: some View {
-        let amount = emphasized(form.profitValue)
-        return Group {
-            if form.keepsTarget {
-                Text("\(BinanceMessages.profitKeptLead)\(amount)\(BinanceMessages.profitUnit)")
-            } else {
-                Text("\(amount)\(BinanceMessages.profitUnit)")
-            }
-        }
-        .accessibilityIdentifier("\(identifier).profit.value")
+        Text("\(emphasized(form.profitValue))\(BinanceMessages.profitUnit)")
+            .accessibilityIdentifier("\(identifier).profit.value")
     }
 }

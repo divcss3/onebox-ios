@@ -116,11 +116,4 @@ struct BinanceKlineDecodingTests {
         #expect(BinanceKlineInterval.allCases.map(\.label) == ["3分", "15分", "4小时", "1天"])
         #expect(BinanceKlineInterval.standard == .minutes15)
     }
-
-    @Test("后端认得而页面没有的周期，名字原样写出来，不藏起来")
-    func anUnknownIntervalIsNamedAsItIs() {
-        #expect(BinanceKlineInterval.label(of: "15m") == "15分")
-        #expect(BinanceKlineInterval.label(of: "1m") == "1m")
-        #expect(BinanceKlineInterval.label(of: "") == "")
-    }
 }

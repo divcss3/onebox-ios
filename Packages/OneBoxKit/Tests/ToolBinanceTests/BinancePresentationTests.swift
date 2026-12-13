@@ -11,35 +11,18 @@ struct BinanceMarketPresentationTests {
         #expect(card.last == "612.40")
     }
 
-    @Test("名字、持仓模式与杠杆：永续合约 · 双向持仓 · 全仓 5 倍")
-    func contractLine() {
-        let card = BinanceMarketPresentation(makeState(symbol: "QQQUSDT", leverage: 5))
-        #expect(card.symbol == "QQQUSDT")
-        #expect(card.contract == "永续合约 · 双向持仓 · 全仓 5 倍")
-        #expect(BinanceMarketPresentation(makeState(symbol: "ETHUSDT")).symbol == "ETHUSDT", "合约名取云服务给的，不是写死的")
+    @Test("顶部只有合约名与最新价：合约名取云服务给的，不是写死的；持仓模式、杠杆与账户余额都不在这张卡上")
+    func symbolAndPriceOnly() {
+        #expect(BinanceMarketPresentation(makeState(symbol: "QQQUSDT")).symbol == "QQQUSDT")
+        #expect(BinanceMarketPresentation(makeState(symbol: "ETHUSDT")).symbol == "ETHUSDT")
+        let fields = Mirror(reflecting: BinanceMarketPresentation(makeState())).children.compactMap { $0.label }
+        #expect(fields == ["symbol", "last", "isStale"])
     }
 
-    @Test("云服务报什么保证金模式就写什么", arguments: [("cross", "全仓 5 倍"), ("isolated", "逐仓 5 倍")])
-    func marginMode(margin: String, words: String) {
-        #expect(BinanceMarketPresentation(makeState(margin: margin)).contract.hasSuffix(words))
-    }
-
-    @Test("旧版云服务不说保证金模式，当时它只有逐仓一种")
-    func oldServicesMeantIsolated() {
-        #expect(BinanceMarketPresentation(makeState(margin: nil)).contract == "永续合约 · 双向持仓 · 逐仓 5 倍")
-    }
-
-    @Test("账户里有多少、能用多少")
-    func account() {
-        let card = BinanceMarketPresentation(makeState(account: BinanceAccount(wallet: 1012.5, available: 980.25)))
-        #expect(card.account == "账户余额 1,012.50 美元，可用 980.25 美元")
-    }
-
-    @Test("还没有行情就明说，不写一串零；也没有余额那一行")
+    @Test("还没有行情就没有价格，不写一串零")
     func noQuoteYet() {
-        let card = BinanceMarketPresentation(makeState(market: nil, account: nil))
+        let card = BinanceMarketPresentation(makeState(market: nil))
         #expect(card.last == nil)
-        #expect(card.account == nil)
     }
 
     @Test("数据断了就提醒，免得屏幕上的价格被当成实时的；新鲜时不吭声")
@@ -50,7 +33,7 @@ struct BinanceMarketPresentationTests {
 }
 
 struct BinancePositionPresentationTests {
-    private func details(_ position: BinancePosition, leverage: Int = 5) -> BinancePositionPresentation {
+    private func details(_ position: BinancePosition, leverage: Int = 10) -> BinancePositionPresentation {
         BinancePositionPresentation(position, leverage: leverage)
     }
 
@@ -100,10 +83,11 @@ struct BinancePositionPresentationTests {
         #expect(!details(makePosition()).isUnmanaged)
     }
 
-    @Test("进度条跟着杠杆走")
+    @Test("进度条跟着杠杆走：同样亏 60 美元，10 倍占用 120 美元是一半，5 倍占用 240 美元是四分之一")
     func gaugeUsesTheLeverage() {
-        let shown = details(makePosition(qty: 2, entry: 600, unrealized: -60), leverage: 10)
-        #expect(shown.gauge?.fraction == 0.5)
+        let position = makePosition(qty: 2, entry: 600, unrealized: -60)
+        #expect(details(position, leverage: 10).gauge?.fraction == 0.5)
+        #expect(details(position, leverage: 5).gauge?.fraction == 0.25)
     }
 }
 

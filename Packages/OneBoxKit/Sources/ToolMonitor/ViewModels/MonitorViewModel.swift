@@ -36,7 +36,7 @@ public final class MonitorViewModel {
     /// failure 是页面上写的失败原因；空串表示上一轮读取都成功了。
     public private(set) var failure = ""
     public private(set) var range: HistoryRange = .live
-    /// labels 是横轴每一格的时刻，五张图共用。
+    /// labels 是横轴每一格的时刻，四张趋势图共用。
     public private(set) var labels: [String] = []
     public private(set) var trends: [TrendData] = []
 

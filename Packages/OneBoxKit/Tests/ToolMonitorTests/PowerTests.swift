@@ -103,21 +103,12 @@ struct PowerDecodingTests {
 // MARK: 文案
 
 struct PowerPresentationTests {
-    @Test("按钮上的字、完整名字与确认那一步的字，逐字取自 Web")
+    @Test("菜单项与弹窗确认键上的字，逐字取自 Web；弹窗标题是 iOS 独有的")
     func words() {
         #expect(PowerPresentation.label(.reboot) == "重启")
         #expect(PowerPresentation.label(.poweroff) == "关机")
-        #expect(PowerPresentation.title(.reboot) == "重启服务器")
-        #expect(PowerPresentation.title(.poweroff) == "关闭服务器")
-        #expect(PowerPresentation.confirmTitle(.reboot) == "确认重启")
-        #expect(PowerPresentation.confirmTitle(.poweroff) == "确认关机")
-    }
-
-    @Test("重启说页面会断线、自己恢复；关机说不会自己回来、要有人按电源键")
-    func consequences() {
-        #expect(PowerPresentation.hint(.reboot) == "服务器重新启动，页面会断线一两分钟，开机后自己恢复。")
-        #expect(PowerPresentation.hint(.poweroff).contains("要有人到机器旁按电源键才能再开机"))
-        #expect(PowerPresentation.hint(.poweroff).contains("微软积分都会停"))
+        #expect(PowerPresentation.confirmAlertTitle(.reboot) == "重启服务器？")
+        #expect(PowerPresentation.confirmAlertTitle(.poweroff) == "关机？")
     }
 
     @Test("发出后的提示只说「已发出」：执行与否服务器自己也不知道")
@@ -140,6 +131,55 @@ struct PowerViewModelTests {
     func idle() {
         let vm = make(ScriptedPowerAPI(), toasts: ToastCenter())
         #expect(vm.sending == nil)
+        #expect(vm.pending == nil)
+    }
+
+    @Test("菜单选中只记在 pending，确认才发，取消不发")
+    func confirmFlow() async {
+        let api = ScriptedPowerAPI()
+        api.hold.isOn = true
+        let toasts = ToastCenter()
+        let vm = make(api, toasts: toasts)
+        vm.choose(.reboot)
+        #expect(vm.pending == .reboot)
+        #expect(api.requests.isEmpty)
+
+        let sent = Task { await vm.confirm(.reboot) }
+        #expect(await eventually { api.hold.count == 1 })
+        #expect(vm.pending == nil)
+        #expect(api.requests == [.reboot])
+
+        api.hold.isOn = false
+        api.hold.release()
+        await sent.value
+        #expect(toastMessages(toasts, .success) == [PowerPresentation.sent(.reboot)])
+    }
+
+    @Test("取消清除 pending，不会发请求")
+    func cancelClearsPending() {
+        let api = ScriptedPowerAPI()
+        let vm = make(api, toasts: ToastCenter())
+        vm.choose(.poweroff)
+        vm.cancelPending()
+        #expect(vm.pending == nil)
+        #expect(api.requests.isEmpty)
+    }
+
+    @Test("发送中再选动作被忽略：弹窗里不会排上第二个")
+    func choosingWhileSendingIsIgnored() async {
+        let api = ScriptedPowerAPI()
+        api.hold.isOn = true
+        let vm = make(api, toasts: ToastCenter())
+        let first = Task { await vm.request(.reboot) }
+        #expect(await eventually { api.hold.count == 1 })
+
+        vm.choose(.poweroff)
+        #expect(vm.pending == nil)
+
+        api.hold.isOn = false
+        api.hold.release()
+        await first.value
+        #expect(api.requests == [.reboot])
     }
 
     @Test("重启：请求发出去，收下之后提示已发出", arguments: PowerAction.allCases)

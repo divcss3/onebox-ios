@@ -3,16 +3,16 @@ import Testing
 
 @testable import ToolBinance
 
-/// 「调整止盈价」此刻的样子对齐 Web 的 `TpAdjuster.vue`（与它的 `TpAdjuster.test.ts` 同一批用例）：
-/// 滑块在现价上下 0.2 到 10 美元之间、0.2 一格；没拖过时站在止盈单现在的位置上，拖过的价格跟着现价平移的范围收进去；
-/// 止盈单自己挪了就回到跟着它走。
+/// 「调整止盈价」与「一键平仓」此刻的样子对齐 Web 的 `TpAdjuster.vue`（与它的 `TpAdjuster.test.ts` 同一批用例）：
+/// 滑块在现价上下 0.2 到 10 美元之间、0.5 一格；没拖过时站在止盈单现在的位置上，拖过的价格跟着现价平移的范围收进去；
+/// 止盈单自己挪了就回到跟着它走；一键平仓不依赖滑块，能不能点只听云服务的。
 struct BinanceTpFormTests {
-    /// longPosition 是多头：均价 612.34，现价 614.10，止盈单挂在 616.09——滑块可选 614.40 到 624.00。
+    /// longPosition 是多头：均价 612.34，现价 614.10，止盈单挂在 616.09——滑块可选 614.50 到 624.00。
     private func longPosition(tp: BinanceProtect? = makeProtect(price: 616.09)) -> BinancePosition {
         makePosition(side: .long, entry: 612.34, tp: tp)
     }
 
-    /// shortPosition 是空头：均价 616.00，现价 614.10，止盈单挂在 610.50——滑块可选 604.20 到 613.80。
+    /// shortPosition 是空头：均价 616.00，现价 614.10，止盈单挂在 610.50——滑块可选 604.50 到 613.50。
     private func shortPosition(tp: BinanceProtect? = makeProtect(price: 610.5)) -> BinancePosition {
         makePosition(side: .short, entry: 616, tp: tp)
     }
@@ -20,26 +20,28 @@ struct BinanceTpFormTests {
     private func form(
         _ position: BinancePosition? = nil, last: Double? = 614.1,
         verdict: BinanceAction? = BinanceAction(allowed: true),
+        closeVerdict: BinanceAction? = BinanceAction(allowed: true),
         busy: BinanceBusy? = nil, picked: Int? = nil
     ) -> BinanceTpForm {
         BinanceTpForm(
-            position: position ?? longPosition(), last: last, verdict: verdict, busy: busy, picked: picked)
+            position: position ?? longPosition(), last: last, verdict: verdict, closeVerdict: closeVerdict,
+            busy: busy, picked: picked)
     }
 
     // MARK: 滑块
 
-    @Test("多头：从现价之上到 10 美元之上，0.2 一格；两端的文字是带两位小数的价格")
+    @Test("多头：从现价之上到 10 美元之上，0.5 一格；两端的文字是带两位小数的价格")
     func theLongRange() {
         let adjusting = form()
-        #expect(adjusting.range == BinanceTakeProfit.PriceRange(lo: 61440, hi: 62400))
-        #expect(adjusting.loText == "614.40")
+        #expect(adjusting.range == BinanceTakeProfit.PriceRange(lo: 61450, hi: 62400))
+        #expect(adjusting.loText == "614.50")
         #expect(adjusting.hiText == "624.00")
     }
 
     @Test("空头：从现价之下 10 美元到现价之下")
     func theShortRange() {
         let adjusting = form(shortPosition())
-        #expect(adjusting.range == BinanceTakeProfit.PriceRange(lo: 60420, hi: 61380))
+        #expect(adjusting.range == BinanceTakeProfit.PriceRange(lo: 60450, hi: 61350))
     }
 
     @Test("没拖过：站在离止盈单最近的一格，读数写它真实的价格")
@@ -53,7 +55,7 @@ struct BinanceTpFormTests {
     @Test("止盈单还没有价格：站在近的一头，读数写破折号")
     func standsAtTheNearEndWithoutAPrice() {
         let adjusting = form(longPosition(tp: makeProtect(price: 0, status: "missing")))
-        #expect(adjusting.at == 61440)
+        #expect(adjusting.at == 61450)
         #expect(adjusting.currentText == "当前 —")
     }
 
@@ -67,7 +69,7 @@ struct BinanceTpFormTests {
     @Test("止盈单是 nil（旧数据没有这一项）：当作没有价格")
     func noOrderAtAll() {
         let adjusting = form(longPosition(tp: nil))
-        #expect(adjusting.at == 61440)
+        #expect(adjusting.at == 61450)
         #expect(adjusting.placed == 0)
         #expect(adjusting.notice == nil)
     }
@@ -101,47 +103,47 @@ struct BinanceTpFormTests {
         #expect(idle.request() == nil)
     }
 
-    @Test("多头拖到 618.80：读数写高于现价多少，按钮写明改为多少，请求带这一边与精确的价格文本")
+    @Test("多头拖到 618.50：读数写高于现价多少，按钮写明改为多少，请求带这一边与精确的价格文本")
     func pickingForALong() {
-        let picked = form(picked: 61880)
+        let picked = form(picked: 61850)
         #expect(picked.hasPicked)
-        #expect(picked.pickedPrice == "618.80")
-        #expect(picked.gapText == "高于现价 4.70")
-        #expect(picked.applyTitle == "改止盈价为 618.80")
+        #expect(picked.pickedPrice == "618.50")
+        #expect(picked.gapText == "高于现价 4.40")
+        #expect(picked.applyTitle == "改止盈价为 618.50")
         #expect(picked.isReady)
-        #expect(picked.request() == BinanceTpRequest(side: .long, tpPrice: "618.80"))
+        #expect(picked.request() == BinanceTpRequest(side: .long, tpPrice: "618.50"))
     }
 
-    @Test("空头拖到 608.40：低于现价 5.70；整数价格也写两位小数，空头发空头")
+    @Test("空头拖到 608.50：低于现价 5.60；整数价格也写两位小数，空头发空头")
     func pickingForAShort() {
-        let picked = form(shortPosition(), picked: 60840)
-        #expect(picked.gapText == "低于现价 5.70")
+        let picked = form(shortPosition(), picked: 60850)
+        #expect(picked.gapText == "低于现价 5.60")
         let whole = form(shortPosition(), picked: 61000)
         #expect(whole.request() == BinanceTpRequest(side: .short, tpPrice: "610.00"))
     }
 
     @Test("拖到止盈单已经在的价格：没有东西可改")
     func pickingThePlacedPriceChangesNothing() {
-        let adjusting = form(longPosition(tp: makeProtect(price: 616.2)), picked: 61620)
+        let adjusting = form(longPosition(tp: makeProtect(price: 616.5)), picked: 61650)
         #expect(!adjusting.isChanged)
         #expect(!adjusting.isReady)
     }
 
     @Test("现价跳了一下：范围跟着平移，选好的价格不动、距离重新算")
     func theRangeFollowsTheLastPrice() {
-        let moved = form(last: 614.5, picked: 61880)
-        #expect(moved.at == 61880)
-        #expect(moved.range == BinanceTakeProfit.PriceRange(lo: 61480, hi: 62440))
-        #expect(moved.gapText == "高于现价 4.30")
-        #expect(moved.applyTitle == "改止盈价为 618.80")
+        let moved = form(last: 614.5, picked: 61850)
+        #expect(moved.at == 61850)
+        #expect(moved.range == BinanceTakeProfit.PriceRange(lo: 61500, hi: 62450))
+        #expect(moved.gapText == "高于现价 4.00")
+        #expect(moved.applyTitle == "改止盈价为 618.50")
     }
 
     @Test("现价追上了选好的价格：只能停在范围的边上")
     func thePriceIsPulledIntoTheRange() {
-        let caught = form(last: 620, picked: 61440)
-        #expect(caught.range?.lo == 62020)
-        #expect(caught.at == 62020)
-        #expect(caught.applyTitle == "改止盈价为 620.20")
+        let caught = form(last: 620, picked: 61450)
+        #expect(caught.range?.lo == 62050)
+        #expect(caught.at == 62050)
+        #expect(caught.applyTitle == "改止盈价为 620.50")
     }
 
     @Test("止盈单自己挪了：选过的价格已经过时（由页面清掉），读数写它现在的价格")
@@ -156,8 +158,8 @@ struct BinanceTpFormTests {
 
     @Test("有一件事在做时：不能改，请求发不出去；任何一种操作都算")
     func holdsStillWhileARequestIsOut() {
-        for busy in [BinanceBusy.tp, .open] {
-            let waiting = form(busy: busy, picked: 61880)
+        for busy in [BinanceBusy.tp, .open, .close] {
+            let waiting = form(busy: busy, picked: 61850)
             #expect(!waiting.isIdle)
             #expect(!waiting.isReady)
             #expect(waiting.request() == nil)
@@ -167,7 +169,7 @@ struct BinanceTpFormTests {
     @Test("云服务不让改：原因照摆，不能改")
     func refusedByTheServer() {
         let refused = form(
-            verdict: BinanceAction(allowed: false, reason: "加仓单还没成交完：止盈单要等持仓定了才能改"), picked: 61880)
+            verdict: BinanceAction(allowed: false, reason: "加仓单还没成交完：止盈单要等持仓定了才能改"), picked: 61850)
         #expect(refused.reason == "加仓单还没成交完：止盈单要等持仓定了才能改")
         #expect(!refused.isAllowed)
         #expect(!refused.isReady)
@@ -178,6 +180,7 @@ struct BinanceTpFormTests {
     func noReasonWhenAllowed() {
         #expect(form().reason == nil)
         #expect(form(verdict: BinanceAction(allowed: true, reason: "多余的话")).reason == nil)
+        #expect(form(closeVerdict: BinanceAction(allowed: true, reason: "多余的话")).reason == nil)
     }
 
     @Test("云服务不回这一项（比页面旧）：只说明原因，不摆滑块")
@@ -192,7 +195,7 @@ struct BinanceTpFormTests {
         #expect(form(last: nil).mode == .noQuote)
         // 没有现价就没有范围，滑块也不站在任何位置上；空头在现价 0 时按数学上算仍有一段，所以两个方向都要看。
         for position in [longPosition(), shortPosition()] {
-            let quoteless = form(position, last: nil, picked: 61880)
+            let quoteless = form(position, last: nil, picked: 61850)
             #expect(quoteless.range == nil)
             #expect(quoteless.at == 0)
             #expect(!quoteless.isReady)
@@ -209,6 +212,69 @@ struct BinanceTpFormTests {
 
     @Test("能调整时摆滑块")
     func adjustingMode() {
-        #expect(form().mode == .adjusting(BinanceTakeProfit.PriceRange(lo: 61440, hi: 62400)))
+        #expect(form().mode == .adjusting(BinanceTakeProfit.PriceRange(lo: 61450, hi: 62400)))
+    }
+
+    // MARK: 一键平仓
+
+    @Test("云服务允许、页面空闲：能平，请求里只有这个持仓所在的方向")
+    func closesTheSideThePositionIsOn() {
+        let long = form()
+        #expect(long.showsClose)
+        #expect(long.isCloseReady)
+        #expect(long.closeRequest() == BinanceCloseRequest(side: .long))
+        #expect(form(shortPosition()).closeRequest() == BinanceCloseRequest(side: .short))
+    }
+
+    @Test("不依赖滑块：持仓亏得比滑块够得着的还多、或者还没有行情时，能不能平也只听云服务的")
+    func closeDoesNotNeedTheSlider() {
+        let hopeless = form(last: 600)
+        #expect(hopeless.range == nil)
+        #expect(hopeless.showsClose)
+        #expect(hopeless.closeRequest() == BinanceCloseRequest(side: .long))
+
+        let quoteless = form(last: nil)
+        #expect(quoteless.mode == .noQuote)
+        #expect(quoteless.closeRequest() == BinanceCloseRequest(side: .long))
+    }
+
+    @Test("云服务不让平：原因照摆，请求发不出去")
+    func closeRefusedByTheServer() {
+        let words = "币安数据已超过 10 秒没更新，请稍后再试"
+        let refused = form(closeVerdict: BinanceAction(allowed: false, reason: words))
+        #expect(refused.reason == words)
+        #expect(!refused.isCloseReady)
+        #expect(refused.closeRequest() == nil)
+        // 改止盈价那个按钮仍由它自己的回答说了算。
+        #expect(refused.isAllowed)
+    }
+
+    @Test("两个按钮因为同一个原因被拒：原因只有一份，先说改止盈价的")
+    func aSharedReasonIsSaidOnce() {
+        let shared = BinanceAction(allowed: false, reason: "加仓单还没成交完：要等持仓定了才能操作")
+        #expect(form(verdict: shared, closeVerdict: shared).reason == shared.reason)
+
+        let first = BinanceAction(allowed: false, reason: "止盈单正在挂")
+        let second = BinanceAction(allowed: false, reason: "平仓单正在挂")
+        #expect(form(verdict: first, closeVerdict: second).reason == first.reason)
+        #expect(form(closeVerdict: second).reason == second.reason)
+    }
+
+    @Test("旧版云服务不回这一项：不画这个按钮，改止盈价照旧")
+    func anOlderCloudServiceHasNoCloseButton() {
+        let older = form(closeVerdict: nil)
+        #expect(!older.showsClose)
+        #expect(!older.isCloseReady)
+        #expect(older.closeRequest() == nil)
+        #expect(older.range != nil)
+    }
+
+    @Test("有一件事在做时不能平：它自己的请求在途时也一样；页面同一刻只做一件事")
+    func closeHoldsStillWhileARequestIsOut() {
+        for busy in [BinanceBusy.close, .tp, .open, .add, .cancel] {
+            let waiting = form(busy: busy)
+            #expect(!waiting.isCloseReady, "\(busy)")
+            #expect(waiting.closeRequest() == nil, "\(busy)")
+        }
     }
 }

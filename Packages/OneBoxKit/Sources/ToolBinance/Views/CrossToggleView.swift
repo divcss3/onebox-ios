@@ -2,7 +2,7 @@ import OneBoxDesign
 import SwiftUI
 
 /// CrossToggleView 是 K 线图下面的「订阅金叉死叉」开关，对应 Web 的 `CrossAlert.vue`：
-/// 开关订阅的是图此刻看的那个周期；订阅着别的周期时，开关是关的，下面说明现在订阅的是哪个，打开它会改订这个周期。
+/// 开关订阅的是图此刻看的那个周期；订阅着别的周期时，开关是关的，打开它就改订这个周期。开关下面没有说明文字。
 struct CrossToggleView: View {
     let chart: BinanceChartModel
     let cross: BinanceCrossModel
@@ -21,16 +21,6 @@ struct CrossToggleView: View {
             }
             .disabled(cross.isBusy)
             .accessibilityIdentifier("binance.cross.switch")
-            Text(BinanceMessages.crossExplain)
-                .font(Typography.note)
-                .foregroundStyle(.inkSoft)
-                .accessibilityIdentifier("binance.cross.explain")
-            if let name = cross.elsewhere(for: interval) {
-                Text(BinanceMessages.crossElsewhere(name))
-                    .font(Typography.note)
-                    .foregroundStyle(.inkSoft)
-                    .accessibilityIdentifier("binance.cross.elsewhere")
-            }
             if !cross.failure.isEmpty {
                 Text(cross.failure)
                     .font(Typography.rowDetail)

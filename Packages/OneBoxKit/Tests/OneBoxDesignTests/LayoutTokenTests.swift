@@ -15,12 +15,13 @@ struct LayoutTokenTests {
         #expect(Set(steps).count == steps.count)
     }
 
-    @Test("卡片与控件的圆角都是 16，缩略图是 8：控件圆角与 Web 不同，登记在 ios-tokens 的偏离名单里")
+    @Test("卡片 26、控件 16、缩略图 8：卡片与控件的圆角与 Web 不同，登记在 ios-tokens 的偏离名单里")
     func radiiFollowTheNativeScale() {
-        #expect(Radius.card == 16)
+        #expect(Radius.card == 26)
         #expect(Radius.control == 16)
         #expect(Radius.thumb == 8)
         #expect(Radius.thumb < Radius.control)
+        #expect(Radius.control < Radius.card)
     }
 
     @Test("可点区域不小于 44 点")

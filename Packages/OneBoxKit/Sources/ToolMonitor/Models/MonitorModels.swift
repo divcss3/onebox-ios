@@ -43,13 +43,11 @@ public struct CpuInfo: Decodable, Sendable, Equatable {
     public let user: Double
     public let system: Double
     public let perCore: [Double]
-    /// load 是 1、5、15 分钟平均负载。
-    public let load: [Double]
     /// temperature 是摄氏度；没有传感器时为 nil。
     public let temperature: Double?
 
     enum CodingKeys: String, CodingKey {
-        case model, usage, user, system, load, temperature
+        case model, usage, user, system, temperature
         case physicalCores = "physical_cores"
         case logicalCores = "logical_cores"
         case perCore = "per_core"
@@ -179,10 +177,9 @@ public struct HistoryPoint: Decodable, Sendable, Equatable {
     public let tx: Double
     public let diskRead: Double
     public let diskWrite: Double
-    public let load1: Double
 
     enum CodingKeys: String, CodingKey {
-        case t, cpu, user, system, mem, cache, swap, rx, tx, load1
+        case t, cpu, user, system, mem, cache, swap, rx, tx
         case diskRead = "disk_read"
         case diskWrite = "disk_write"
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// BinanceTpForm 是「调整止盈价」此刻的样子：从持仓、最新成交价、云服务的回答、正在进行的操作与用户拖出来的价格算出来的纯数据，
+/// BinanceTpForm 是「调整止盈价」与「一键平仓」此刻的样子：从持仓、最新成交价、云服务的回答、正在进行的操作与用户拖出来的价格算出来的纯数据，
 /// 行为逐条对应 Web 的 `TpAdjuster.vue`。每次重绘都重新算一遍，所以现价每秒跳一下，范围跟着平移而选好的价格不会跟着挪。
 struct BinanceTpForm: Equatable, Sendable {
     /// Mode 是这一块能摆什么：旧版云服务不回这一项、还没有行情、没有价格可选，都只说明原因，不摆滑块。
@@ -32,12 +32,18 @@ struct BinanceTpForm: Equatable, Sendable {
     let isAllowed: Bool
     /// isChanged 为真时选中的价格和止盈单现在的不一样，才有东西可改。
     let isChanged: Bool
-    /// reason 是云服务不让改时给的原因。
+    /// reason 是云服务不让做时给的原因：改止盈价与一键平仓走同一道关口，原因通常一样，只说一次，先说改止盈价的。
     let reason: String?
+    /// closeVerdict 是云服务对「一键平仓」的回答；旧版云服务不回这一项，是 nil，这时不画这个按钮。
+    let closeVerdict: BinanceAction?
     private let last: Int
 
-    init(position: BinancePosition, last: Double?, verdict: BinanceAction?, busy: BinanceBusy?, picked: Int?) {
+    init(
+        position: BinancePosition, last: Double?, verdict: BinanceAction?, closeVerdict: BinanceAction? = nil,
+        busy: BinanceBusy?, picked: Int?
+    ) {
         side = position.side
+        self.closeVerdict = closeVerdict
         self.last = BinanceTakeProfit.toCents(last ?? 0)
         let range = last.flatMap { BinanceTakeProfit.range(side: position.side, last: $0, entry: position.entry) }
         if verdict == nil {
@@ -64,8 +70,14 @@ struct BinanceTpForm: Equatable, Sendable {
         isIdle = busy == nil
         isAllowed = verdict?.allowed == true
         isChanged = picked != nil && at != placed
-        reason = verdict.flatMap { $0.allowed ? nil : $0.reason }
+        reason = Self.reason(of: verdict) ?? Self.reason(of: closeVerdict)
         notice = Self.notice(for: position.tp)
+    }
+
+    /// reason 取云服务拒绝时说的原因；允许、没有回答或没说原因都是 nil。
+    private static func reason(of verdict: BinanceAction?) -> String? {
+        guard let verdict, !verdict.allowed, let reason = verdict.reason, !reason.isEmpty else { return nil }
+        return reason
     }
 
     private static func notice(for protect: BinanceProtect?) -> Notice? {
@@ -81,6 +93,17 @@ struct BinanceTpForm: Equatable, Sendable {
     var range: BinanceTakeProfit.PriceRange? {
         if case .adjusting(let range) = mode { return range }
         return nil
+    }
+
+    /// showsClose 为真时画「一键平仓」。它不依赖滑块：持仓亏得比滑块够得着的还多、或者还没有行情时，能不能点也只听云服务的。
+    var showsClose: Bool { closeVerdict != nil }
+
+    /// isCloseReady 为真时才能点「一键平仓」：云服务允许、没有别的操作在进行。
+    var isCloseReady: Bool { closeVerdict?.allowed == true && isIdle }
+
+    /// closeRequest 是点「一键平仓」之后要发的请求；还不能平时是 nil。请求里只有方向，价格由云服务按它读到的盘口定。
+    func closeRequest() -> BinanceCloseRequest? {
+        isCloseReady ? BinanceCloseRequest(side: side) : nil
     }
 
     // MARK: 文字

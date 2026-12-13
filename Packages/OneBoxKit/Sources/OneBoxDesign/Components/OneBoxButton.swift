@@ -24,7 +24,7 @@ public enum ButtonSize: Sendable {
     case small
 }
 
-/// OneBoxButton 是全 App 统一的按钮：圆角矩形（`Radius.control`）、可带图标、带加载态（转圈加禁用，对应 Web 的 `loading`）。
+/// OneBoxButton 是全 App 统一的按钮：胶囊形、可带图标、带加载态（转圈加禁用，对应 Web 的 `loading`）。
 /// 内容里的按钮是实色的，不用玻璃（玻璃只给导航栏、标签栏与悬浮层）。禁用用 SwiftUI 的 `.disabled(_:)`，和系统按钮一样。
 public struct OneBoxButton: View {
     private let title: String
@@ -53,7 +53,7 @@ public struct OneBoxButton: View {
 
     public var body: some View {
         styled
-            .buttonBorderShape(.roundedRectangle(radius: Radius.control))
+            .buttonBorderShape(.capsule)
             .controlSize(size == .regular ? .large : .regular)
             .frame(minWidth: Metrics.minTapTarget)
             .opacity(dimsItself && (isLoading || !isEnabled) ? 0.5 : 1)

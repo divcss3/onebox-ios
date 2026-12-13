@@ -65,7 +65,7 @@ public struct BinanceAccount: Sendable, Equatable, Decodable {
     }
 }
 
-/// BinanceLimits 是下单数量的范围：从 0.1 到 `maxQty`，步进 0.1。
+/// BinanceLimits 是下单数量的上限：云服务按 0.1 张给；页面的滑块只用 0.5 张的整数倍，见 `BinanceQuantity`。
 public struct BinanceLimits: Sendable, Equatable, Decodable {
     public let maxQty: Double
 
@@ -186,18 +186,24 @@ public struct BinanceAction: Sendable, Equatable, Decodable {
     }
 }
 
-/// BinanceActions 是一个方向上四个操作的可用状态。`tp` 在更早的云服务里没有，缺了就当作不可用。
+/// BinanceActions 是一个方向上五个操作的可用状态。`tp` 与 `close` 在更早的云服务里没有：
+/// 缺了 `tp` 就当作不可用，缺了 `close` 就不画「一键平仓」。
 public struct BinanceActions: Sendable, Equatable, Decodable {
     public let open: BinanceAction
     public let add: BinanceAction
     public let cancel: BinanceAction
     public let tp: BinanceAction?
+    public let close: BinanceAction?
 
-    public init(open: BinanceAction, add: BinanceAction, cancel: BinanceAction, tp: BinanceAction?) {
+    public init(
+        open: BinanceAction, add: BinanceAction, cancel: BinanceAction, tp: BinanceAction?,
+        close: BinanceAction? = nil
+    ) {
         self.open = open
         self.add = add
         self.cancel = cancel
         self.tp = tp
+        self.close = close
     }
 
     enum CodingKeys: String, CodingKey {
@@ -205,14 +211,15 @@ public struct BinanceActions: Sendable, Equatable, Decodable {
         case add
         case cancel
         case tp
+        case close
     }
 }
 
 extension BinanceActions {
-    /// blocked 是四个操作一律停用、并说明原因：数据不是最新的时候不能凭它下单。
+    /// blocked 是五个操作一律停用、并说明原因：数据不是最新的时候不能凭它下单。
     public static func blocked(_ reason: String) -> BinanceActions {
         let action = BinanceAction(allowed: false, reason: reason)
-        return BinanceActions(open: action, add: action, cancel: action, tp: action)
+        return BinanceActions(open: action, add: action, cancel: action, tp: action, close: action)
     }
 }
 
@@ -250,7 +257,7 @@ public struct BinanceEvent: Sendable, Equatable, Decodable {
 public struct BinanceState: Sendable, Equatable, Decodable {
     public let symbol: String
     public let leverage: Int
-    /// margin 是合约此刻的保证金模式：`cross`（全仓）或 `isolated`（逐仓）；旧版云服务不回，当时它只有逐仓一种。
+    /// margin 是合约此刻的保证金模式：`cross`（全仓）或 `isolated`（逐仓）；旧版云服务不回，当时它只有逐仓一种。页面不显示它。
     public let margin: String?
     public let serverTime: Int64
     public let observedAt: Int64
@@ -263,7 +270,7 @@ public struct BinanceState: Sendable, Equatable, Decodable {
     public let limits: BinanceLimits
     public let long: BinanceSideState
     public let short: BinanceSideState
-    /// events 是最近发生的事，新的在前；云服务没有事件时回 `null`。
+    /// events 是最近发生的事，新的在前；云服务没有事件时回 `null`。页面不再列出它们，字段与 Web 的 `TradeState` 保持一致。
     public let events: [BinanceEvent]
 
     /// subscript 按方向取各自的状态。

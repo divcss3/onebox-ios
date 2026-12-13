@@ -92,17 +92,13 @@ public struct GroupedRowButtonStyle: ButtonStyle {
     }
 }
 
-/// PressableRow 画按下时的高亮；环境里的明暗只有视图里才读得到，所以不能直接写在 `makeBody` 里。
+/// PressableRow 把分组行的按下高亮交给 `PressableRowSurface`。
 private struct PressableRow<Label: View>: View {
     let isPressed: Bool
     @ViewBuilder let label: Label
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        label
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isPressed ? Token.shade.opacity(ShadeLevel.soft.opacity(in: colorScheme)) : Color.clear)
-            .contentShape(.rect)
+        PressableRowSurface(isPressed: isPressed) { label }
     }
 }
 

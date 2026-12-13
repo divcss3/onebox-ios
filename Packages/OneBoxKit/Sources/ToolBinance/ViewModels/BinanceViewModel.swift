@@ -3,16 +3,17 @@ import Observation
 import OneBoxCore
 import OneBoxDesign
 
-/// BinanceBusy 是正在进行的一次下单类操作：开仓、加仓、撤单或改止盈价。这些按钮共用，页面同一时刻只做一件。
+/// BinanceBusy 是正在进行的一次下单类操作：开仓、加仓、撤单、改止盈价或一键平仓。这些按钮共用，页面同一时刻只做一件。
 public enum BinanceBusy: Sendable, Equatable {
     case open
     case add
     case cancel
     case tp
+    case close
 }
 
 /// BinanceViewModel 管币安页的状态：读 `GET /api/binance/state`、按有没有持仓调整轮询节奏、连接出问题时的降级，
-/// 以及开仓、加仓、撤单与改止盈价（会动真钱）。
+/// 以及开仓、加仓、撤单、改止盈价与一键平仓（会动真钱）。
 /// 行为对齐 Web 的 `BinanceView.vue`：并发读取时只认最后发出的那一个；读到的状态是最后一次的样子，
 /// 连接断了就继续显示它（并停用所有操作），而不是把整页撤掉；云服务连不上与 OneBox 自己的接口读失败是两回事，各有各的横幅。
 @MainActor @Observable
@@ -75,9 +76,6 @@ public final class BinanceViewModel {
         guard let state, state.short.position != nil, state.long.position == nil else { return [.long, .short] }
         return [.short, .long]
     }
-
-    /// events 是最近的事件，新的在前。
-    public var events: [BinanceEvent] { shown?.events ?? [] }
 
     /// isLoading 为真时还什么都没读到：状态、线与失败都还没有。
     public var isLoading: Bool { state == nil && link == nil && failure.isEmpty }
@@ -164,7 +162,7 @@ public final class BinanceViewModel {
 
     // MARK: 下单类操作
 
-    /// open、add、cancel 与 setTp 各做一件事。同一刻只做一件：已经有一件在做就什么也不做，
+    /// open、add、cancel、setTp 与 close 各做一件事。同一刻只做一件：已经有一件在做就什么也不做，
     /// 所以同一个瞬间点两次也只会发一单。
     public func open(_ request: BinanceOpenRequest) async {
         let name = BinanceFormat.sideName(request.side)
@@ -185,6 +183,11 @@ public final class BinanceViewModel {
         let name = BinanceFormat.sideName(request.side)
         let done = BinanceMessages.tpChanged(name: name, price: request.tpPrice)
         await perform(.tp, done: done) { try await $0.setTp(request) }
+    }
+
+    public func close(_ request: BinanceCloseRequest) async {
+        let name = BinanceFormat.sideName(request.side)
+        await perform(.close, done: BinanceMessages.closed(name)) { try await $0.close(request) }
     }
 
     /// dismissUncertainty 是用户看过「结果不确定」的说明。

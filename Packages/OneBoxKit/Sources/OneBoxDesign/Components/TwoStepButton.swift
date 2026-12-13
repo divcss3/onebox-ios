@@ -47,15 +47,13 @@ public final class TwoStepController {
 }
 
 /// TwoStepButton 是高风险动作的两步按钮：第一次点击变成「确认」并多出一个「取消」，十秒后自动复原，再点一下才执行。
-/// 用于币安开仓、重启与关机、清空这类不能点错的事；删除类走滑动加系统的确认框，不用它。
+/// 用于币安开仓这类不能点错的事；删除类走滑动加系统的确认框，重启与关机这类整页的大动作走系统弹窗，都不用它。
 public struct TwoStepButton: View {
     private let title: String
     private let confirmTitle: String
     private let variant: ButtonVariant
     private let isLoading: Bool
     private let resetKey: AnyHashable
-    private let armedElsewhere: Bool
-    private let onArmedChange: (@MainActor (Bool) -> Void)?
     private let action: @MainActor () -> Void
 
     @State private var step = TwoStepController()
@@ -63,21 +61,15 @@ public struct TwoStepButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// init 的 `resetKey` 是「这次确认针对的内容」：它一变，已经进入的确认态立刻作废（对应 Web 里改了任何一项就取消确认）。
-    /// 并排的几个按钮要保证同一时刻只问一个：每个按钮用 `onArmedChange`（进入、离开确认态时调用）告诉调用方是谁在问，
-    /// 再把「别的按钮在问」作为 `armedElsewhere` 传回来，它变成真的那一刻，自己已经进入的确认态作废。
-    /// 这个值不能借 `resetKey` 传：`resetKey` 往哪个方向变都会作废，轮到自己进入确认态时「别人在问」恰好变回假，自己的确认态就被一并作废了。
     public init(
         _ title: String, confirmTitle: String = "确认", variant: ButtonVariant = .primary, isLoading: Bool = false,
-        resetKey: AnyHashable = 0, armedElsewhere: Bool = false, onArmedChange: (@MainActor (Bool) -> Void)? = nil,
-        action: @escaping @MainActor () -> Void
+        resetKey: AnyHashable = 0, action: @escaping @MainActor () -> Void
     ) {
         self.title = title
         self.confirmTitle = confirmTitle
         self.variant = variant
         self.isLoading = isLoading
         self.resetKey = resetKey
-        self.armedElsewhere = armedElsewhere
-        self.onArmedChange = onArmedChange
         self.action = action
     }
 
@@ -98,11 +90,9 @@ public struct TwoStepButton: View {
         // 进入确认态给一下「警告」，提醒这一步是最后一道关；确认之后的结果另有提示，不在这里重复。
         .haptic(trigger: step.isArmed) { _, armed in armed ? .warning : nil }
         .onChange(of: resetKey) { step.cancel() }
-        .onChange(of: armedElsewhere) { if armedElsewhere { step.cancel() } }
         .onChange(of: isEnabled) { if !isEnabled { step.cancel() } }
         .onChange(of: step.isArmed) {
             if step.isArmed { AccessibilityNotification.Announcement(confirmTitle).post() }
-            onArmedChange?(step.isArmed)
         }
         .onDisappear { step.cancel() }
     }

@@ -2,7 +2,7 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// TrendsSectionView 是「趋势」一节：小标题（写明看的是多久）、时间范围、五张图。
+/// TrendsSectionView 是「趋势」一节：小标题（写明看的是多久）、时间范围、四张图。
 /// 范围只管这几张图，选择器就放在它们上面：换了范围，图在手边；概览里的读数是此刻的，不受它管。
 /// 自己读视图模型里的曲线与范围：读数每秒变而曲线只在横轴或点变了才重算，页面骨架重画时这一节不跟着重画。
 struct TrendsSectionView: View {
@@ -31,7 +31,7 @@ struct TrendsSectionView: View {
                     axis: trend?.axis ?? ChartAxis.automatic(peak: 0), stacked: spec.stacked, format: spec.format,
                     loading: trend == nil
                 ) {
-                    // CPU 的各核心负载放在它的图下面，别的图没有。
+                    // CPU 的各核心使用率放在它的图下面，别的图没有。
                     if spec.id == "cpu" { CoreBarsView(model: model) }
                 }
             }

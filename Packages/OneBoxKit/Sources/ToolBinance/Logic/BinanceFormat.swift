@@ -91,7 +91,7 @@ public enum BinanceFormat {
         side == .long ? "多头" : "空头"
     }
 
-    /// profitText 是「盈多少美元就平仓」滑块上的数：步长 0.2，所以固定写一位小数（"5.0"）。
+    /// profitText 是「盈多少美元就平仓」滑块上的数：步长 0.5，所以固定写一位小数（"5.0"、"5.5"）。
     /// 这段文本原样发给云服务（它按十进制精确解析），所以不带千分位，也不经过会出浮点噪声的运算。
     public static func profitText(_ value: Double) -> String {
         Format.toFixed(value, 1)

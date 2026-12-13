@@ -1,26 +1,18 @@
 import Foundation
 import OneBoxCore
 
-/// BinanceMarketPresentation 是行情卡上的字：标题、合约一行、最新价、账户余额与数据中断的提示。
+/// BinanceMarketPresentation 是行情卡上的字：合约名、最新价与数据中断的提示。
+/// 合约类型、持仓模式、杠杆倍数与账户余额都不在这张卡上。
 public struct BinanceMarketPresentation: Sendable, Equatable {
     public let symbol: String
-    public let contract: String
     /// last 是最新成交价；还没有行情时是 nil，卡片上写「还没有行情」。
     public let last: String?
-    public let account: String?
     /// isStale 为真时价格不是最新的，卡片上多一行说明。
     public let isStale: Bool
 
     public init(_ state: BinanceState) {
         symbol = state.symbol
-        // 旧版云服务不回保证金模式，当时它只有逐仓一种。
-        let margin = state.margin == "cross" ? BinanceMessages.crossMargin : BinanceMessages.isolatedMargin
-        contract = BinanceMessages.contract(margin: margin, leverage: state.leverage)
         last = state.market.map { BinanceFormat.price($0.last) }
-        account = state.account.map {
-            BinanceMessages.account(
-                wallet: BinanceFormat.money($0.wallet), available: BinanceFormat.money($0.available))
-        }
         isStale = state.stale
     }
 }

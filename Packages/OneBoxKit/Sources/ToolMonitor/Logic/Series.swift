@@ -2,7 +2,7 @@ import Foundation
 
 /// HistoryKey 是历史曲线上可以画的指标，与 `HistoryPoint` 除 `t` 外的字段一一对应。
 public enum HistoryKey: Sendable, CaseIterable, Equatable {
-    case cpu, user, system, mem, cache, swap, rx, tx, diskRead, diskWrite, load1
+    case cpu, user, system, mem, cache, swap, rx, tx, diskRead, diskWrite
 
     public func value(in point: HistoryPoint) -> Double {
         switch self {
@@ -16,7 +16,6 @@ public enum HistoryKey: Sendable, CaseIterable, Equatable {
         case .tx: point.tx
         case .diskRead: point.diskRead
         case .diskWrite: point.diskWrite
-        case .load1: point.load1
         }
     }
 }

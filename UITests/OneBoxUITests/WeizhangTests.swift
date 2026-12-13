@@ -90,7 +90,7 @@ final class WeizhangTests: XCTestCase {
         let labels = (0..<tabs.buttons.count).map { tabs.buttons.element(boundBy: $0).label }
         XCTAssertEqual(labels.count, 4)
         XCTAssertEqual(
-            labels.map { $0.split(separator: " ").first.map(String.init) ?? $0 }, ["待提交", "受理中", "审核通过", "审核未通过"])
+            labels.map { $0.split(separator: " ").first.map(String.init) ?? $0 }, ["待提交", "受理中", "通过", "未通过"])
     }
 
     @MainActor

@@ -5,6 +5,7 @@ import OneBoxDesign
 
 /// BinanceChartModel 管行情卡里默认折叠的 K 线图：展开时每 5 秒读一次，收起就停；每个周期读过的 K 线留在内存里，
 /// 折叠后再展开、切到别的周期再切回来，都先拿它画，只补最新的几根（合并规则见 `BinanceKlineStore`）。
+/// 行情卡顶部的最新成交价由页面经 `setLive` 交进来，叠在还没收盘的最后一根上，图与顶部才是同一个数（见 `BinanceLivePrice`）。
 /// 行为对齐 Web 的 `KlineChart.vue` 与 `MarketCard.vue`：读失败时图上的东西原样留着，在图下面说明原因并自动重试；
 /// 同一时刻只认最后发出的那次读取。
 @MainActor @Observable
@@ -17,7 +18,8 @@ public final class BinanceChartModel {
     public private(set) var isOpen = false
     /// interval 是此刻看的周期。
     public private(set) var interval = BinanceKlineInterval.standard
-    /// candles 是手上这个周期的 K 线，按开盘时间升序；`averages` 是三条均线，与 `BinanceEMALine.allCases` 一一对应、与 `candles` 等长。
+    /// candles 是手上这个周期的 K 线，按开盘时间升序，最后一根已经叠上了顶部的最新价；
+    /// `averages` 是三条均线，与 `BinanceEMALine.allCases` 一一对应、与 `candles` 等长。
     public private(set) var candles: [BinanceCandle] = []
     public private(set) var averages: [[Double?]] = BinanceEMALine.allCases.map { _ in [] }
     /// isLoaded 为真时这个周期读到过回答（哪怕是空的）：内存里有，或者刚读成功。
@@ -34,6 +36,9 @@ public final class BinanceChartModel {
     private let store = BinanceKlineStore()
     private let gate = LatestGate()
     @ObservationIgnored private var polling: PollingLoop?
+    /// fetched 是读到的 K 线，不含顶部价格的叠加；`live` 是页面交进来的顶部价格。两样一变都要重算 `candles` 与 `averages`。
+    @ObservationIgnored private var fetched: [BinanceCandle] = []
+    @ObservationIgnored private var live: BinanceLiveQuote?
 
     public init(api: any BinanceKlineAPI, clock: any Clock<Duration> = ContinuousClock()) {
         self.api = api
@@ -102,6 +107,13 @@ public final class BinanceChartModel {
     public func pause() { polling?.pause() }
     public func resume() { polling?.resume() }
 
+    /// setLive 记下行情卡顶部的最新成交价，叠到最后一根上；没有行情时传 nil。图收起着也记，展开时就用得上。
+    public func setLive(_ quote: BinanceLiveQuote?) {
+        guard quote != live else { return }
+        live = quote
+        rebuild()
+    }
+
     // MARK: 位置与选中
 
     /// pan 把图翻到离最新 `target` 根的位置，收进能翻到的范围；位置变了，点中的那一根随之取消（它多半已经不在手指下面）。
@@ -140,13 +152,21 @@ public final class BinanceChartModel {
 
     /// showKept 拿内存里读过的这个周期来画；没读过就是空的，等第一次读取回来。
     private func showKept() {
-        let kept = store.candles(for: interval)
-        candles = kept
-        averages = Self.averages(of: kept)
-        isLoaded = !kept.isEmpty
+        fetched = store.candles(for: interval)
+        candles = BinanceLivePrice.overlay(fetched, interval: interval, quote: live)
+        averages = Self.averages(of: candles)
+        isLoaded = !fetched.isEmpty
         failure = ""
         offset = 0
         selectedOpenTime = nil
+    }
+
+    /// rebuild 用读到的 K 线与顶部的价格重新算出要画的 K 线与均线；没有变化就不动，免得白白重画与重算均线。
+    private func rebuild() {
+        let next = BinanceLivePrice.overlay(fetched, interval: interval, quote: live)
+        guard next != candles else { return }
+        candles = next
+        averages = Self.averages(of: next)
     }
 
     /// load 读一次。收起与换周期都会取消在路上的那次读取，它收场时可能是各种错误，所以这样的结果一律不采用：
@@ -177,10 +197,10 @@ public final class BinanceChartModel {
     private func adopt(_ next: [BinanceCandle]) {
         isLoaded = true
         failure = ""
-        guard next != candles else { return }
-        offset = BinanceKlineWindow.anchoredOffset(offset, from: candles, to: next)
-        candles = next
-        averages = Self.averages(of: next)
+        guard next != fetched else { return }
+        offset = BinanceKlineWindow.anchoredOffset(offset, from: fetched, to: next)
+        fetched = next
+        rebuild()
     }
 
     private static func averages(of candles: [BinanceCandle]) -> [[Double?]] {

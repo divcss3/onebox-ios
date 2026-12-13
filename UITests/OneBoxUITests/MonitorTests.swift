@@ -58,7 +58,7 @@ final class MonitorTests: XCTestCase {
     func testEveryTrendHasItsChart() {
         let app = launch(.light, .standard)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        for id in ["cpu", "memory", "network", "disk", "load"] {
+        for id in ["cpu", "memory", "network", "disk"] {
             let chart = item("monitor.trend.\(id).chart", in: app)
             reveal(chart, in: app)
             XCTAssertTrue(chart.exists, "「\(id)」的图要在")
@@ -285,6 +285,8 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 8))
         XCTAssertTrue(item("monitor.process.1832", in: app).waitForExistence(timeout: 8))
 
+        // 进程是页面的最后一块，展开前它的开关最多滑到屏幕下沿；展开后输入框落在悬浮标签栏底下，要再滑一次才点得到。
+        reveal(search, in: app)
         tapWhenSettled(search)
         Thread.sleep(forTimeInterval: 1)
         XCTAssertTrue(search.isHittable, "键盘升起后输入框要还看得见，不能被键盘盖住")
@@ -297,8 +299,9 @@ final class MonitorTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         attachScreenshot("monitor-processes-search-light-standard")
 
+        // 命中一条之后整页的内容猛地缩短，键盘收起与页面回弹一起发生；慢的模拟器上要几秒，所以等得比默认的久。
         search.typeText("\n")
-        waitUntilGone(app.keyboards.firstMatch, "回车收起键盘")
+        waitUntilGone(app.keyboards.firstMatch, "回车收起键盘", timeout: 15)
         reveal(summary, in: app)
         XCTAssertTrue(item("monitor.process.3120", in: app).isHittable, "键盘收起后命中的进程看得见")
         attachScreenshot("monitor-processes-search-result-light-standard")
@@ -308,7 +311,7 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(item("monitor.processes.empty", in: app).waitForExistence(timeout: 10), "没有匹配的要说明")
         XCTAssertTrue(app.staticTexts["没有匹配的进程，换个进程名或 PID 试试。"].exists)
         search.typeText("\n")
-        waitUntilGone(app.keyboards.firstMatch, "回车收起键盘")
+        waitUntilGone(app.keyboards.firstMatch, "回车收起键盘", timeout: 15)
         reveal(summary, in: app)
         attachScreenshot("monitor-processes-empty-light-standard")
     }
@@ -670,42 +673,65 @@ final class MonitorTests: XCTestCase {
 
     // MARK: 电源
 
-    /// openPower 把页面滑到电源一块：它在页面最底下。两个按钮按文字在这一块里找：确认前后的标题不同，容器上的标识不会盖掉按钮自己的标签。
+    /// powerMenu 等导航栏右侧的电源按钮出现。`needsReading` 为假时不等机器说明：读不到指标的场景里它不会出现，电源却照常在。
     @MainActor
-    private func openPower(_ app: XCUIApplication) -> XCUIElement {
-        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        let card = item("monitor.power", in: app)
-        reveal(card, in: app)
-        XCTAssertTrue(card.waitForExistence(timeout: 10), "页面最底下要有电源一块")
-        return card
+    private func powerMenu(in app: XCUIApplication, needsReading: Bool = true) -> XCUIElement {
+        if needsReading { XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12)) }
+        let button = app.navigationBars.firstMatch.buttons["monitor.power"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "导航栏右侧要有电源")
+        return button
     }
 
     @MainActor
-    func testPowerCardExplainsTheConsequences() {
+    private func openPowerMenu(_ app: XCUIApplication) {
+        tapWhenSettled(powerMenu(in: app))
+    }
+
+    @MainActor
+    private func choosePowerMenuItem(_ id: String, in app: XCUIApplication) {
+        let item = item(id, in: app)
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "菜单里要有 \(id)")
+        tapWhenSettled(item)
+    }
+
+    @MainActor
+    private func alert(_ app: XCUIApplication) -> XCUIElement {
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "选了菜单项会弹系统确认框")
+        return alert
+    }
+
+    @MainActor
+    func testPowerMenuIsOnTheNavigationBar() {
         let app = launch(.light, .standard)
-        let card = openPower(app)
-        XCTAssertTrue(has("服务器重新启动，页面会断线一两分钟", in: card), "说明重启的后果")
-        XCTAssertTrue(has("要有人到机器旁按电源键才能再开机", in: card), "说明关机的后果")
-        XCTAssertTrue(card.buttons["重启"].exists)
-        XCTAssertTrue(card.buttons["关机"].exists)
-        XCTAssertFalse(card.buttons["取消"].exists, "没点之前不在确认态")
-        attachScreenshot("monitor-power-light-standard")
+        let menu = powerMenu(in: app)
+        XCTAssertTrue(menu.isHittable)
+        XCTAssertEqual(menu.label, "电源")
+        openPowerMenu(app)
+        XCTAssertTrue(item("monitor.power.menu.reboot", in: app).exists)
+        XCTAssertTrue(item("monitor.power.menu.poweroff", in: app).exists)
+        XCTAssertFalse(has("服务器重新启动，页面会断线一两分钟", in: app), "页面上不写后果说明")
+        attachScreenshot("monitor-power-menu-light-standard")
     }
 
     @MainActor
     func testRebootAsksFirstThenSends() {
         let app = launch(.light, .standard)
-        let card = openPower(app)
-        tapWhenSettled(card.buttons["重启"])
-        XCTAssertTrue(card.buttons["确认重启"].waitForExistence(timeout: 5), "第一次点击只是进入确认态")
-        XCTAssertTrue(card.buttons["取消"].exists)
-        XCTAssertFalse(item("toast.success", in: app).exists, "还没确认，不发请求")
-        attachScreenshot("monitor-power-armed-light-standard")
+        openPowerMenu(app)
+        choosePowerMenuItem("monitor.power.menu.reboot", in: app)
+        let box = alert(app)
+        XCTAssertTrue(box.staticTexts["重启服务器？"].exists)
+        XCTAssertFalse(item("toast.success", in: app).exists, "还没在弹窗里确认，不发请求")
+        attachScreenshot("monitor-power-alert-light-standard")
 
-        tapWhenSettled(card.buttons["确认重启"])
+        tapWhenSettled(box.buttons["取消"])
+        XCTAssertFalse(box.exists, "取消后弹窗消失")
+        XCTAssertFalse(item("toast.success", in: app).exists, "取消了就没有发过请求")
+
+        openPowerMenu(app)
+        choosePowerMenuItem("monitor.power.menu.reboot", in: app)
+        tapWhenSettled(alert(app).buttons["重启"])
         XCTAssertTrue(waitForToast("success", containing: "已发出重启请求，服务器马上开始重启", in: app))
-        XCTAssertTrue(card.buttons["重启"].waitForExistence(timeout: 5), "发完之后复原")
-        XCTAssertFalse(card.buttons["确认重启"].exists)
         XCTAssertFalse(item("toast.error", in: app).exists)
         attachScreenshot("monitor-power-sent-light-standard")
     }
@@ -713,57 +739,25 @@ final class MonitorTests: XCTestCase {
     @MainActor
     func testPoweringOffAsksFirstThenSends() {
         let app = launch(.light, .standard)
-        let card = openPower(app)
-        tapWhenSettled(card.buttons["关机"])
-        XCTAssertTrue(card.buttons["确认关机"].waitForExistence(timeout: 5), "第一次点击只是进入确认态")
+        openPowerMenu(app)
+        choosePowerMenuItem("monitor.power.menu.poweroff", in: app)
+        XCTAssertTrue(alert(app).staticTexts["关机？"].exists)
         XCTAssertFalse(item("toast.success", in: app).exists, "还没确认，不发请求")
 
-        tapWhenSettled(card.buttons["确认关机"])
+        tapWhenSettled(app.alerts.buttons["关机"])
         XCTAssertTrue(waitForToast("success", containing: "已发出关机请求，服务器马上关机", in: app))
-        XCTAssertTrue(card.buttons["关机"].waitForExistence(timeout: 5), "发完之后复原")
-        XCTAssertFalse(card.buttons["确认关机"].exists)
-    }
-
-    @MainActor
-    func testCancelingPutsTheButtonBack() {
-        let app = launch(.light, .standard)
-        let card = openPower(app)
-        tapWhenSettled(card.buttons["重启"])
-        XCTAssertTrue(card.buttons["确认重启"].waitForExistence(timeout: 5))
-
-        tapWhenSettled(card.buttons["取消"])
-        XCTAssertTrue(card.buttons["重启"].waitForExistence(timeout: 5), "取消后复原")
-        XCTAssertFalse(card.buttons["确认重启"].exists)
-        XCTAssertFalse(card.buttons["取消"].exists)
-        XCTAssertFalse(item("toast.success", in: app).exists, "取消了就没有发过请求")
-        XCTAssertFalse(item("toast.error", in: app).exists)
-    }
-
-    @MainActor
-    func testAskingForOneDropsTheOther() {
-        let app = launch(.light, .standard)
-        let card = openPower(app)
-        tapWhenSettled(card.buttons["重启"])
-        XCTAssertTrue(card.buttons["确认重启"].waitForExistence(timeout: 5))
-
-        tapWhenSettled(card.buttons["关机"])
-        XCTAssertTrue(card.buttons["确认关机"].waitForExistence(timeout: 5), "改问关机")
-        XCTAssertTrue(card.buttons["重启"].waitForExistence(timeout: 5), "重启那一项复原，同一时刻只问一个")
-        XCTAssertFalse(card.buttons["确认重启"].exists)
-        XCTAssertEqual(card.buttons.matching(NSPredicate(format: "label == %@", "取消")).count, 1, "只有一个「取消」")
-        XCTAssertFalse(item("toast.success", in: app).exists, "改问不是确认，不发请求")
     }
 
     @MainActor
     func testRefusedPowerRequestShowsTheServersWords() {
         let app = launch(.light, .standard, scenario: "power-refused")
-        let card = openPower(app)
-        tapWhenSettled(card.buttons["重启"])
-        tapWhenSettled(card.buttons["确认重启"])
+        openPowerMenu(app)
+        choosePowerMenuItem("monitor.power.menu.reboot", in: app)
+        tapWhenSettled(alert(app).buttons["重启"])
         XCTAssertTrue(
             waitForToast("error", containing: "服务器上还没有装好重启与关机的辅助服务", in: app), "被拒绝的原话要弹出来")
         XCTAssertFalse(item("toast.success", in: app).exists, "被拒绝了不能同时说成功")
-        XCTAssertTrue(card.buttons["重启"].waitForExistence(timeout: 5), "被拒绝之后也复原，可以再试")
+        XCTAssertTrue(powerMenu(in: app).exists, "被拒绝之后菜单仍可用，可以再试")
         attachScreenshot("monitor-power-refused-light-standard")
     }
 
@@ -771,35 +765,37 @@ final class MonitorTests: XCTestCase {
     func testPowerIsStillThereWhenTheMetricsCannotBeRead() {
         let app = launch(.light, .standard, scenario: "warming-up")
         XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 12))
-        let card = item("monitor.power", in: app)
-        XCTAssertTrue(card.waitForExistence(timeout: 10), "读不到指标时也要能重启：服务器出了毛病，正是最想重启它的时候")
-        XCTAssertTrue(card.buttons["重启"].exists)
-        XCTAssertTrue(card.buttons["关机"].exists)
+        let menu = powerMenu(in: app, needsReading: false)
+        XCTAssertTrue(menu.exists, "读不到指标时也要能重启：服务器出了毛病，正是最想重启它的时候")
+        tapWhenSettled(menu)
+        XCTAssertTrue(item("monitor.power.menu.reboot", in: app).exists)
+        XCTAssertTrue(item("monitor.power.menu.poweroff", in: app).exists)
         attachScreenshot("monitor-power-warming-light-standard")
     }
 
     @MainActor
     func testPowerDark() {
         let app = launch(.dark, .standard)
-        let card = openPower(app)
-        tapWhenSettled(card.buttons["重启"])
-        XCTAssertTrue(card.buttons["确认重启"].waitForExistence(timeout: 5))
+        openPowerMenu(app)
+        choosePowerMenuItem("monitor.power.menu.reboot", in: app)
+        XCTAssertTrue(alert(app).staticTexts["重启服务器？"].exists)
         attachScreenshot("monitor-power-dark-standard")
     }
 
     @MainActor
     func testPowerAccessibilityXL() {
         let app = launch(.light, .xl)
-        let card = openPower(app)
+        XCTAssertTrue(powerMenu(in: app).exists, "字号放大后电源仍在导航栏里")
         attachScreenshot("monitor-power-light-xl")
-        tapWhenSettled(card.buttons["重启"])
-        XCTAssertTrue(card.buttons["确认重启"].waitForExistence(timeout: 5))
-        attachScreenshot("monitor-power-armed-light-xl")
+        openPowerMenu(app)
+        choosePowerMenuItem("monitor.power.menu.reboot", in: app)
+        XCTAssertTrue(alert(app).staticTexts["重启服务器？"].exists)
+        attachScreenshot("monitor-power-alert-light-xl")
     }
 
     // MARK: 手势
 
-    /// 页面上一连五张图，手指落在图上的机会很多：从图上起手的拖动必须能滚动页面，慢慢拖也一样。
+    /// 页面上一连四张图，手指落在图上的机会很多：从图上起手的拖动必须能滚动页面，慢慢拖也一样。
     /// 图上的拖动类手势（系统的图表选择、长按之后拖动）都会把它抢走，页面纹丝不动，所以图上只认点一下。
     @MainActor
     func testDraggingSlowlyFromAChartStillScrollsThePage() {
@@ -876,7 +872,7 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(item(first, in: app).waitForExistence(timeout: 10), "展开后要出现 \(first)")
     }
 
-    /// reveal 把页面滑到元素停在屏幕偏上的位置：这一页很长，概览、五张图、明细与进程要滑好几屏；
+    /// reveal 把页面滑到元素停在屏幕偏上的位置：这一页很长，概览、四张图、明细与进程要滑好几屏；
     /// 偏上是为了展开之后下面的内容也在屏幕里。用「按住拖动再停一下」而不是 `swipeUp`：后者带惯性，容易一下滑过头，
     /// 而图这类元素的 `isHittable` 常是 false（手势层盖在上面），所以按 `frame` 判断位置。滑到头了（再拖位置也不变）就停。
     @MainActor

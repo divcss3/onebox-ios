@@ -147,13 +147,12 @@ struct MonitorSeriesTests {
         #expect(values == [5, nil, 7])
     }
 
-    @Test("pluck 能取到十一个指标的每一个")
+    @Test("pluck 能取到十个指标的每一个")
     func pluckReadsEveryKey() {
         let point = makePoint(
-            1, cpu: 1, user: 2, system: 3, mem: 4, cache: 5, swap: 6, rx: 7, tx: 8, diskRead: 9, diskWrite: 10,
-            load1: 11)
+            1, cpu: 1, user: 2, system: 3, mem: 4, cache: 5, swap: 6, rx: 7, tx: 8, diskRead: 9, diskWrite: 10)
         let values = HistoryKey.allCases.map { Series.pluck([point], $0) }
-        #expect(values == (1...11).map { [Double($0)] })
+        #expect(values == (1...10).map { [Double($0)] })
     }
 
     @Test("lastValue 是最新的一个读数")

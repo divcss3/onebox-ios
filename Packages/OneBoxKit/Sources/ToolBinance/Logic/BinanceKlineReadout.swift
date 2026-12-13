@@ -1,7 +1,8 @@
 import Foundation
 
-/// BinanceKlineReadout 是图上方的两行读数：一行是某一根 K 线的时间与开高低收，一行是三条均线在那一根上的值。
-/// 读数是文字而不是画在图里：画布里的字读屏软件读不到。点中了一根就读它，没点中读最新的一根；点中的那一根不在了，也回到最新的。
+/// BinanceKlineReadout 是图的读数：三条均线在某一根上的值写在图上方一行，这一根的时间与开高低收（`bar`）不再单独写出来，
+/// 只放进图的无障碍值里给读屏软件读。读数是文字而不是画在图里：画布里的字读屏软件读不到。
+/// 点中了一根就读它，没点中读最新的一根；点中的那一根不在了，也回到最新的。
 struct BinanceKlineReadout: Equatable {
     /// Average 是一条均线在这一根上的读数。
     struct Average: Equatable {
@@ -17,7 +18,7 @@ struct BinanceKlineReadout: Equatable {
         Average(line: $0, text: BinanceKlineFormat.average(nil))
     }
 
-    /// init 没有 K 线时是 nil（两行读数的位置仍占着，免得图被顶得上下跳）。
+    /// init 没有 K 线时是 nil（均线读数的位置仍占着，免得图被顶得上下跳）。
     /// `averages` 与 `BinanceEMALine.allCases` 一一对应、与 `candles` 等长。
     init?(
         candles: [BinanceCandle], averages all: [[Double?]], selectedOpenTime: Int64?,

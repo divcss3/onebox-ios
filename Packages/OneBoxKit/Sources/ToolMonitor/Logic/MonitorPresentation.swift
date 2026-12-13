@@ -123,11 +123,7 @@ public enum MonitorPresentation {
 
     public static func cpu(_ snapshot: Snapshot) -> CpuCard {
         let cpu = snapshot.cpu
-        var facts = [
-            MetricFact(
-                label: MonitorMessages.factLoad,
-                value: cpu.load.map { MonitorFormat.load($0) }.joined(separator: " · "))
-        ]
+        var facts: [MetricFact] = []
         // 没有传感器的机器（多数虚拟机、容器）不显示这一行，而不是显示一个假的 0。
         if let temperature = cpu.temperature {
             facts.append(

@@ -57,31 +57,30 @@ struct BinanceCrossModelTests {
         #expect(model.failure.isEmpty)
     }
 
-    @Test("开关只在订阅的那个周期上是开的；看着别的周期时，说明现在订阅的是哪个")
+    @Test("开关只在订阅的那个周期上是开的；看着别的周期时它是关的")
     func onlyUnderTheSubscribedInterval() async {
         let (model, _) = await shown("3m")
         #expect(model.isOn(for: .minutes3))
-        #expect(model.elsewhere(for: .minutes3) == nil)
         for other in [BinanceKlineInterval.minutes15, .hours4, .day1] {
             #expect(!model.isOn(for: other), "\(other)")
-            #expect(model.elsewhere(for: other) == "3分", "\(other)")
         }
     }
 
-    @Test("没订阅时：哪个周期都是关的，也不说「现在订阅的是」")
+    @Test("没订阅时：哪个周期都是关的")
     func notSubscribed() async {
         let (model, _) = await shown("")
         for interval in BinanceKlineInterval.allCases {
             #expect(!model.isOn(for: interval))
-            #expect(model.elsewhere(for: interval) == nil)
         }
     }
 
-    @Test("服务器认识的周期比页面能选的多：不认得的名字原样写出来，不藏起来")
-    func unknownIntervalIsShownAsIs() async {
+    @Test("服务器订阅着页面没有的周期：每个周期的开关都是关的，页面也不另外说明")
+    func unknownIntervalKeepsEverySwitchOff() async {
         let (model, _) = await shown("1m")
-        #expect(model.elsewhere(for: .minutes3) == "1m")
-        #expect(!model.isOn(for: .minutes3))
+        #expect(model.subscribed == "1m")
+        for interval in BinanceKlineInterval.allCases {
+            #expect(!model.isOn(for: interval))
+        }
     }
 
     @Test("读失败：说原因，回到「不知道」，开关仍可试着用")
@@ -188,7 +187,6 @@ struct BinanceCrossModelTests {
         #expect(api.saves == [""])
         #expect(!model.isOn(for: .minutes3))
         #expect(model.subscribed == "")
-        #expect(model.elsewhere(for: .minutes15) == nil)
     }
 
     @Test("在另一个周期上打开：订阅改到这个周期，原来那个周期的开关自然关了")
@@ -197,9 +195,7 @@ struct BinanceCrossModelTests {
         await save(model, "15m")
         #expect(api.saves == ["15m"])
         #expect(model.isOn(for: .minutes15))
-        #expect(model.elsewhere(for: .minutes15) == nil)
         #expect(!model.isOn(for: .minutes3))
-        #expect(model.elsewhere(for: .minutes3) == "15分")
     }
 
     @Test("服务器回什么就是订阅成了什么，以它为准")
@@ -209,7 +205,7 @@ struct BinanceCrossModelTests {
         await save(model, "3m")
         #expect(!model.isOn(for: .minutes3))
         #expect(model.subscribed == "4h")
-        #expect(model.elsewhere(for: .minutes3) == "4小时")
+        #expect(model.isOn(for: .hours4))
     }
 
     @Test("点下去的同一刻开关就变了，不等一次网络往返；保存在路上时再点没有用")
@@ -277,7 +273,7 @@ struct BinanceCrossModelTests {
         await save(model, "3m")
         #expect(!model.isOn(for: .minutes3))
         #expect(model.subscribed == "15m")
-        #expect(model.elsewhere(for: .minutes3) == "15分")
+        #expect(model.isOn(for: .minutes15))
         #expect(model.failure == "服务器出错了")
         #expect(!model.isBusy)
     }

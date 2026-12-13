@@ -38,7 +38,7 @@ struct BinanceDecodingTests {
     func topLevelFields() throws {
         let state = try current("state.json")
         #expect(state.symbol == "QQQUSDT")
-        #expect(state.leverage == 5)
+        #expect(state.leverage == 10)
         #expect(state.margin == "cross")
         #expect(state.serverTime == 1_796_726_400_000)
         #expect(state.observedAt == 1_796_726_399_000)
@@ -75,13 +75,23 @@ struct BinanceDecodingTests {
         #expect(state.short.entry == nil)
     }
 
-    @Test("四个操作各有各的可用与原因")
+    @Test("五个操作各有各的可用与原因")
     func actions() throws {
         let long = try current("state.json").long.actions
         #expect(long.open == BinanceAction(allowed: false, reason: "多头已经有持仓，请使用「加仓」"))
         #expect(long.add == BinanceAction(allowed: true, reason: nil))
         #expect(long.cancel == BinanceAction(allowed: false, reason: "多头当前没有未成交的开仓单"))
         #expect(long.tp == BinanceAction(allowed: true, reason: nil))
+        #expect(long.close == BinanceAction(allowed: true, reason: nil))
+    }
+
+    @Test("一键平仓之后的回应：平仓单挂在现价之上 0.1 美元，是持仓的止盈单位置；事件记着这张单")
+    func decodeClosed() throws {
+        let state = try current("reply-close.json")
+        let position = try #require(state.long.position)
+        #expect(position.tp == BinanceProtect(price: 612.44, status: "working", error: nil))
+        #expect(state.events.first?.message == "已挂多头平仓单：卖出 1.5 张，价格 612.44")
+        #expect(state.long.actions.close == BinanceAction(allowed: true, reason: nil))
     }
 
     @Test("事件：时间是毫秒，新的在前")
@@ -119,6 +129,8 @@ struct BinanceDecodingTests {
         #expect(value.stats == nil)
         #expect(state.long.actions.open.allowed)
         #expect(state.long.actions.add.reason == "当前没有多头持仓，无法加仓")
+        #expect(state.long.actions.close == BinanceAction(allowed: false, reason: "当前没有多头持仓，没有仓位可以平"))
+        #expect(state.short.actions.close == BinanceAction(allowed: false, reason: "当前没有空头持仓，没有仓位可以平"))
     }
 
     @Test("挂单夹具：多头只有一张开仓单，空头持仓上挂着一张核实中的加仓单")
@@ -150,6 +162,8 @@ struct BinanceDecodingTests {
         #expect(state.stale)
         #expect(state.long.actions.open.reason == "与币安的数据已经中断超过 10 秒，暂时不能操作；恢复后会自动可用")
         #expect(state.short.actions.tp?.allowed == false)
+        #expect(state.short.actions.close?.allowed == false)
+        #expect(state.short.actions.close?.reason == state.short.actions.open.reason)
     }
 
     @Test("云服务说不能下单的夹具：problem 带代号与原话，没有行情与余额，保证金模式是逐仓")
@@ -235,7 +249,7 @@ struct BinanceDecodingTests {
         #expect(try decode(nullLong).state == .outdated)
     }
 
-    @Test("旧版云服务不回 margin 与 actions.tp、持仓上没有 tp_usd：缺的当作没有，不是失败")
+    @Test("旧版云服务不回 margin 与 actions.tp、actions.close、持仓上没有 tp_usd：缺的当作没有，不是失败")
     func olderFieldsMayBeMissing() throws {
         let json = """
             {"link":{"status":"ok","message":""},"state":{"symbol":"QQQUSDT","leverage":5,"server_time":1,"observed_at":1,\
@@ -251,6 +265,7 @@ struct BinanceDecodingTests {
         }
         #expect(state.margin == nil)
         #expect(state.long.actions.tp == nil)
+        #expect(state.long.actions.close == nil)
         #expect(state.long.position?.tpUSD == 0)
         #expect(state.events.isEmpty)
     }
