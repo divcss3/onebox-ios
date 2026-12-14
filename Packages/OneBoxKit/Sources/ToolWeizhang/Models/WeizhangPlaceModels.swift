@@ -100,3 +100,43 @@ public struct WeizhangReportMeta: Encodable, Sendable, Equatable {
         case shotTimes = "shot_times"
     }
 }
+
+/// WeizhangReportUpdate 是 `PUT /api/weizhang/reports/:id` 的 JSON 请求体：只改举报信息，不动视频与截图。
+public struct WeizhangReportUpdate: Encodable, Sendable, Equatable {
+    public var carNum: String
+    public var carType: String
+    public var reportType: Int
+    public var illegalAddr: String
+    public var locateAddr: String
+    public var description: String
+    public var illegalTime: String
+    public var lat: Double
+    public var lng: Double
+
+    public init(
+        carNum: String, carType: String, reportType: Int, illegalAddr: String, locateAddr: String,
+        description: String, illegalTime: String, lat: Double, lng: Double
+    ) {
+        self.carNum = carNum
+        self.carType = carType
+        self.reportType = reportType
+        self.illegalAddr = illegalAddr
+        self.locateAddr = locateAddr
+        self.description = description
+        self.illegalTime = illegalTime
+        self.lat = lat
+        self.lng = lng
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case carNum = "car_num"
+        case carType = "car_type"
+        case reportType = "report_type"
+        case illegalAddr = "illegal_addr"
+        case locateAddr = "locate_addr"
+        case description
+        case illegalTime = "illegal_time"
+        case lat
+        case lng
+    }
+}

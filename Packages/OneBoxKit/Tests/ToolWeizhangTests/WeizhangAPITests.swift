@@ -203,6 +203,22 @@ struct WeizhangAPITests {
         }
     }
 
+    @Test("改举报走 PUT /api/weizhang/reports/:id，请求体是 JSON")
+    func updatesReport() async throws {
+        let h = APIHarness()
+        h.transport.stub("PUT", "/api/weizhang/reports/3", .ok(reportBody(id: 3)))
+        let body = WeizhangReportUpdate(
+            carNum: "粤B55555", carType: "01", reportType: 8, illegalAddr: "示例路", locateAddr: "附近",
+            description: "补充", illegalTime: "2026-12-07 08:15:30", lat: 22.5431, lng: 114.0579)
+        _ = try await LiveWeizhangAPI(client: h.api).updateReport(id: 3, body)
+        let sent = try #require(h.transport.lastRequest)
+        #expect(sent.method == "PUT")
+        #expect(sent.path == "/api/weizhang/reports/3")
+        #expect(sent.header("Content-Type") == "application/json")
+        let json = try JSONSerialization.jsonObject(with: #require(sent.body)) as? [String: Any]
+        #expect(json?["car_num"] as? String == "粤B55555")
+    }
+
     @Test("取已截取的视频走 GET /api/weizhang/reports/:id/video：带登录凭据，要原样的字节，时限放宽到 5 分钟")
     func downloadsTheClip() async throws {
         let h = APIHarness(gateToken: "fixture-gate-token", sessionToken: "fixture-session-token")

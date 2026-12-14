@@ -72,9 +72,8 @@ struct SideCardView: View {
                 }
             }
         }
-        // 账户能开的数量变少了、张数变少了：滑块的位置不能停在新的范围之外。
+        // 账户能开的数量变少了：滑块的位置不能停在新的范围之外。
         .onChange(of: form.maxQty) { fit() }
-        .onChange(of: form.maxProfit) { fit() }
         .onChange(of: formIdentity) { draft = BinanceOrderDraft() }
         // 止盈单自己挪了（改成功，或加仓成交后重算）：拖出来的价格已经过时，回到跟着止盈单走。
         .onChange(of: tpForm?.placed) { picked = nil }
@@ -82,7 +81,7 @@ struct SideCardView: View {
 
     private func fit() {
         let form = form
-        draft.fit(maxQty: form.maxQty, maxProfit: form.maxProfit)
+        draft.fit(maxQty: form.maxQty)
     }
 
     @ViewBuilder private var header: some View {
@@ -92,7 +91,7 @@ struct SideCardView: View {
                 Spacer(minLength: Spacing.sm)
                 pnl(position)
             }
-        } else {
+        } else if presentation.position != nil || presentation.entry != nil {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 title
                 if let position = presentation.position { pnl(position) }
@@ -163,7 +162,6 @@ struct SideCardView: View {
                             .accessibilityIdentifier("\(identifier).unmanagedReason")
                     }
                 } else {
-                    heading(BinanceMessages.addTitle(presentation.name))
                     orderForm
                 }
             }

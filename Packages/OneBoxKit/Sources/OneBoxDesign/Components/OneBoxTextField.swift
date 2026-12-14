@@ -120,6 +120,7 @@ public struct OneBoxTextField<Suffix: View>: View {
     private let autocapitalization: TextInputAutocapitalization
     private let submitLabel: SubmitLabel
     private let maxLength: Int?
+    private let mono: Bool
     private let identifier: String?
     private let externalFocus: Binding<Bool>?
     private let onSubmit: (() -> Void)?
@@ -139,8 +140,8 @@ public struct OneBoxTextField<Suffix: View>: View {
         _ label: String, text: Binding<String>, placeholder: String = "", hint: String? = nil, error: String? = nil,
         keyboard: UIKeyboardType = .default, contentType: UITextContentType? = nil,
         autocapitalization: TextInputAutocapitalization = .never, submitLabel: SubmitLabel = .done,
-        maxLength: Int? = nil, identifier: String? = nil, focus: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil,
-        @ViewBuilder suffix: () -> Suffix
+        maxLength: Int? = nil, mono: Bool = false, identifier: String? = nil, focus: Binding<Bool>? = nil,
+        onSubmit: (() -> Void)? = nil, @ViewBuilder suffix: () -> Suffix
     ) {
         self.label = label
         _text = text
@@ -153,6 +154,7 @@ public struct OneBoxTextField<Suffix: View>: View {
         self.autocapitalization = autocapitalization
         self.submitLabel = submitLabel
         self.maxLength = maxLength
+        self.mono = mono
         self.identifier = identifier
         externalFocus = focus
         self.onSubmit = onSubmit
@@ -162,7 +164,7 @@ public struct OneBoxTextField<Suffix: View>: View {
     public var body: some View {
         FieldChrome(label: label, hint: hint, error: error, identifier: identifier, isFocused: isFocused) {
             TextField(placeholder, text: $draft)
-                .font(.body)
+                .font(mono ? .body.monospaced() : .body)
                 .foregroundStyle(.ink)
                 .keyboardType(keyboard)
                 .textContentType(contentType)
@@ -229,12 +231,13 @@ extension OneBoxTextField where Suffix == EmptyView {
         _ label: String, text: Binding<String>, placeholder: String = "", hint: String? = nil, error: String? = nil,
         keyboard: UIKeyboardType = .default, contentType: UITextContentType? = nil,
         autocapitalization: TextInputAutocapitalization = .never, submitLabel: SubmitLabel = .done,
-        maxLength: Int? = nil, identifier: String? = nil, focus: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil
+        maxLength: Int? = nil, mono: Bool = false, identifier: String? = nil, focus: Binding<Bool>? = nil,
+        onSubmit: (() -> Void)? = nil
     ) {
         self.init(
             label, text: text, placeholder: placeholder, hint: hint, error: error, keyboard: keyboard,
             contentType: contentType, autocapitalization: autocapitalization, submitLabel: submitLabel,
-            maxLength: maxLength, identifier: identifier, focus: focus, onSubmit: onSubmit
+            maxLength: maxLength, mono: mono, identifier: identifier, focus: focus, onSubmit: onSubmit
         ) { EmptyView() }
     }
 }

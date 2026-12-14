@@ -80,8 +80,6 @@ public enum BinanceMessages {
     public static let lots = "张"
     public static let unmanagedNote = "这个持仓不是 OneBox 开的，云服务不会替它挂止盈单。"
     public static let verifying = "币安没有明确回应这张单，云服务正在向它核实结果；核实清楚之前不能下新单。"
-    public static let queueNote =
-        "挂单只在盘口排队等成交，成交之后云服务会立刻挂上止盈单；撤销只影响这张没成交的单，另一个方向不受影响。"
 
     /// positionTitle 是有持仓时的卡片标题；pendingTitle 是只有挂单、还没成交时的；openTitle 是什么都没有时的。
     public static func positionTitle(_ name: String) -> String { name + positionSuffix }
@@ -107,31 +105,22 @@ public enum BinanceMessages {
 
     // MARK: 下单表单
 
-    public static let profitTitle = "盈多少美元就平仓"
     public static let limitPriceTitle = "挂单价格"
     public static let limitPricePlaceholder = BinanceEntryPrice.placeholder
     public static let limitPriceFormatError = BinanceEntryPrice.formatError
+    public static let limitPriceClear = "清除"
+    public static let limitPriceDone = "完成"
     public static let orderNoQuote = "还没有行情，暂时不能下单。"
     public static let cancelEntry = "撤销挂单"
 
-    /// quantityReadout 是数量一行右侧的说明里数字后面的部分：「 张，最多 3（1 张 = 1 QQQ）」；数字本身单独加粗。
-    public static func quantityReadout(max: String) -> String { " 张，最多 \(max)（1 张 = 1 QQQ）" }
+    /// quantityReadout 是数量一行右侧的说明里数字后面的部分：「 个，最多 3」；数字本身单独加粗。
+    public static func quantityReadout(max: String) -> String { " 个，最多 \(max)" }
 
-    /// profitUnit 是止盈金额一行右侧的说明里数字后面的部分。
-    public static let profitUnit = " 美元"
-
-    /// startOpen 与 startAdd 是第一步按钮的字；confirmOpen 与 confirmAdd 是第二步（确认）按钮的字：
-    /// 把要下的单写全，免得拿旧的「是」去确认新的内容。
+    /// startOpen 与 startAdd 是第一步按钮的字；confirmOpen 与 confirmAdd 是第二步（确认）按钮的字。
     public static func startOpen(_ label: String) -> String { label + "挂单" }
     public static func startAdd(_ name: String) -> String { name + "加仓挂单" }
-    public static func confirmOpen(label: String, qty: String, amount: String, price: String?) -> String {
-        let tail = price.map { "，挂单价 \($0)" } ?? ""
-        return "确认\(label) \(qty) 张，盈 \(amount) 美元平仓\(tail)"
-    }
-    public static func confirmAdd(name: String, qty: String, price: String?) -> String {
-        let tail = price.map { "，挂单价 \($0)" } ?? ""
-        return "确认\(name)加仓 \(qty) 张\(tail)"
-    }
+    public static func confirmOpen(label: String) -> String { "确认\(label)" }
+    public static func confirmAdd(name: String) -> String { "确认\(name)加仓" }
 
     // MARK: 止盈价
 

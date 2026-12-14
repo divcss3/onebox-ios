@@ -70,7 +70,17 @@ private struct ReturnContentView: View {
         // 数据换了（净值公布、写操作之后），选中的下标可能落到区间外面。
         .onChange(of: rangeStats.filtered.count) { _, count in model.clamp(count: count) }
         // 隔夜开着页面时服务器的「今天」会变，日历要回到新的一天所在的月。
-        .onChange(of: history.today) { _, today in calendar.resync(today: today) }
+        .onChange(of: history.today) { _, today in
+            calendar.resync(today: today)
+            calendar.applyDefaultSelection(history: history)
+        }
+        .onAppear { calendar.applyDefaultSelection(history: history) }
+        .onChange(of: calendar.year) { _, _ in calendar.applyDefaultSelection(history: history) }
+        .onChange(of: calendar.month) { _, _ in calendar.applyDefaultSelection(history: history) }
+        .onChange(of: calendar.mode) { _, _ in calendar.applyDefaultSelection(history: history) }
+        .onChange(of: model.mode) { _, mode in
+            if mode == .calendar { calendar.applyDefaultSelection(history: history) }
+        }
         .haptic(.selection, trigger: model.range)
         .haptic(.selection, trigger: model.mode)
     }
@@ -78,9 +88,10 @@ private struct ReturnContentView: View {
     @ViewBuilder private func stats(rangeStats: RangeStats) -> some View {
         switch model.mode {
         case .chart:
-            StatsRowView(
-                periodTitle: FundReturnMessages.periodReturn, rateTitle: FundReturnMessages.rate,
-                stats: rangeStats)
+            ReturnStatsHeader(
+                periodTitle: FundReturnMessages.periodReturn, periodReturn: rangeStats.periodReturn,
+                winDays: rangeStats.winDays, lossDays: rangeStats.lossDays,
+                returnRate: FundReturnPresentation.rate(rangeStats))
         case .calendar:
             let calendarStats =
                 calendar.mode == .month
@@ -88,78 +99,20 @@ private struct ReturnContentView: View {
                 : FundCalendar.yearStats(history.points, year: calendar.year)
             let periodTitle =
                 calendar.mode == .month ? FundReturnMessages.monthPeriodReturn : FundReturnMessages.yearPeriodReturn
-            let rateTitle = calendar.mode == .month ? FundReturnMessages.monthRate : FundReturnMessages.yearRate
-            StatsRowView(periodTitle: periodTitle, rateTitle: rateTitle, calendarStats: calendarStats)
+            ReturnStatsHeader(
+                periodTitle: periodTitle, periodReturn: calendarStats.periodReturn,
+                winDays: calendarStats.winDays, lossDays: calendarStats.lossDays,
+                returnRate: FundReturnPresentation.rate(calendarStats))
         }
     }
 }
 
-/// StatsRowView 是三列统计：盈亏、天数、收益率（成本不是正数时没有第三项）。放不下并排就上下排。
-private struct StatsRowView: View {
-    let periodTitle: String
-    let rateTitle: String
-    private let periodReturn: String
-    private let winLoss: String
-    private let rate: String?
-    private let tone: FundTone
-
-    init(periodTitle: String, rateTitle: String, stats: RangeStats) {
-        self.periodTitle = periodTitle
-        self.rateTitle = rateTitle
-        periodReturn = FundReturnPresentation.periodReturn(stats)
-        winLoss = FundReturnPresentation.winLoss(stats)
-        rate = FundReturnPresentation.rate(stats)
-        tone = FundFormat.tone(stats.periodReturn)
-    }
-
-    init(periodTitle: String, rateTitle: String, calendarStats: CalendarPeriodStats) {
-        self.periodTitle = periodTitle
-        self.rateTitle = rateTitle
-        periodReturn = FundReturnPresentation.periodReturn(calendarStats)
-        winLoss = FundReturnPresentation.winLoss(calendarStats)
-        rate = FundReturnPresentation.rate(calendarStats)
-        tone = FundFormat.tone(calendarStats.periodReturn)
-    }
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: Spacing.md) { items }
-            VStack(alignment: .leading, spacing: Spacing.sm) { items }
-        }
-    }
-
-    @ViewBuilder private var items: some View {
-        stat(periodTitle, periodReturn, color: tone.style, identifier: "fund.returns.periodReturn")
-        stat(FundReturnMessages.winLoss, winLoss, color: Token.ink, identifier: "fund.returns.winLoss")
-        if let rate {
-            stat(rateTitle, rate, color: tone.style, identifier: "fund.returns.rate")
-        }
-    }
-
-    private func stat(_ title: String, _ value: String, color: Color, identifier: String) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(.inkSoft)
-            Text(verbatim: value)
-                .font(.body.weight(.semibold).monospacedDigit())
-                .foregroundStyle(color)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // 合并的标签会用顿号连起来：写明白，读成「标题 数值」，例如「区间收益 +12.00」。
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title) \(value)")
-        .accessibilityIdentifier(identifier)
-    }
-}
-
-/// ReturnChartPanel 是曲线：提示语在统计下面，选中后读数仍出现在提示这一行。
-/// 这一行始终占着位置：选中某天才出现的话，会把图往下顶。
+/// ReturnChartPanel 是曲线与提示条：选中后左边换成那一天的读数，右边仍是区间日期。
 private struct ReturnChartPanel: View {
     let model: ReturnViewModel
     let points: [FundHistoryPoint]
 
-    @ScaledMetric(relativeTo: .subheadline) private var readoutHeight = 20.0
+    @ScaledMetric(relativeTo: .caption) private var hintHeight = 36.0
 
     private var selection: Binding<Int?> {
         Binding(get: { model.selectedIndex }, set: { model.select($0, count: points.count) })
@@ -167,41 +120,62 @@ private struct ReturnChartPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            hint
+            hintBar
             if !points.isEmpty {
                 ReturnChartView(points: points, selection: selection)
             }
         }
     }
 
-    /// hint 是图上面的一行：选中某天写那天的累计收益，没选写一句提示。
-    /// 一行放不下（大字号）就折行；选中的读数改成日期在上、数值在下，免得「·」孤零零挂在行尾。
-    @ViewBuilder private var hint: some View {
-        Group {
-            if let readout = FundReturnPresentation.readout(points, selected: model.selectedIndex) {
-                let value = Text(verbatim: FundFormat.money(readout.value, sign: true))
-                    .foregroundStyle(FundFormat.tone(readout.value).style)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.xs) {
-                        Text(verbatim: readout.date + " ·").foregroundStyle(.ink)
-                        value
-                    }
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(verbatim: readout.date).foregroundStyle(.ink)
-                        value
-                    }
-                }
-                .font(.subheadline.weight(.medium).monospacedDigit())
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(FundReturnPresentation.readoutText(readout))
-            } else {
-                Text(points.isEmpty ? FundReturnMessages.noData : FundReturnMessages.tapHint)
-                    .font(.subheadline)
-                    .foregroundStyle(.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder private var hintBar: some View {
+        HStack(alignment: .center, spacing: Spacing.sm) {
+            hintLeading
+            Spacer(minLength: Spacing.xs)
+            if let range = FundReturnPresentation.chartDateRange(points) {
+                Text(verbatim: range)
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .accessibilityIdentifier("fund.returns.dateRange")
             }
         }
-        .frame(maxWidth: .infinity, minHeight: readoutHeight, alignment: .leading)
-        .accessibilityIdentifier("fund.returns.readout")
+        .padding(.horizontal, Spacing.md)
+        .padding(.vertical, Spacing.sm)
+        .frame(maxWidth: .infinity, minHeight: hintHeight, alignment: .leading)
+        .background(Token.shade.opacity(0.06), in: .rect(cornerRadius: Radius.control))
+    }
+
+    @ViewBuilder private var hintLeading: some View {
+        if let readout = FundReturnPresentation.readout(points, selected: model.selectedIndex) {
+            HStack(spacing: Spacing.xs) {
+                Text(verbatim: readout.date)
+                    .font(.subheadline.weight(.medium).monospacedDigit())
+                    .foregroundStyle(.ink)
+                Text(verbatim: FundFormat.money(readout.value, sign: true))
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(FundFormat.tone(readout.value).style)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(FundReturnPresentation.readoutText(readout))
+            .accessibilityIdentifier("fund.returns.readout")
+        } else {
+            HStack(spacing: Spacing.xs) {
+                Image(systemName: "hand.draw")
+                    .font(.caption)
+                    .foregroundStyle(.inkSoft)
+                    .accessibilityHidden(true)
+                Text(points.isEmpty ? FundReturnMessages.noData : FundReturnMessages.scrubHint)
+                    .font(.caption)
+                    .foregroundStyle(.inkSoft)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(points.isEmpty ? FundReturnMessages.noData : FundReturnMessages.scrubHint)
+            .accessibilityIdentifier("fund.returns.readout")
+        }
     }
 }

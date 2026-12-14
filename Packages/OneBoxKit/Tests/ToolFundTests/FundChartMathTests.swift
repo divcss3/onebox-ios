@@ -84,6 +84,14 @@ struct FundChartMathTests {
         #expect(domain == -1...1, "零在中间，两边对称")
     }
 
+    @Test("chartDomain 在基础留白之外再给气泡留出纵向空间")
+    func chartDomainPadsForBubbles() {
+        let plain = FundChartMath.domain(of: [-100, 50])
+        let padded = FundChartMath.chartDomain(of: [-100, 50], plotHeight: 200, bubbleHeight: 40)
+        #expect(padded.lowerBound < plain.lowerBound)
+        #expect(padded.upperBound > plain.upperBound)
+    }
+
     // MARK: 高低点
 
     @Test("最高点与最低点各一个，并列取第一个")

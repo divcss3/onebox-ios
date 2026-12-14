@@ -3,7 +3,7 @@ import Testing
 
 @testable import ToolBinance
 
-/// 数量与止盈金额的网格对齐 Web 的 `qty.ts`：页面上的数量一律是 0.5 张的整数倍（0.5 在二进制浮点里是精确的，
+/// 数量网格对齐 Web 的 `qty.ts`：页面上的数量一律是 0.5 张的整数倍（0.5 在二进制浮点里是精确的，
 /// 不带 0.30000000000000004 这类浮点噪声），请求里的数字才能原样写成云服务认得的十进制。
 struct BinanceQuantityTests {
     @Test("上限向下收到 0.5 张：8.25 是 8，8.5 与 16.49 各自站在自己那一格，放不下一档的是 0")
@@ -32,20 +32,6 @@ struct BinanceQuantityTests {
         #expect(BinanceQuantity.snap(1.3, lower: 0.5, upper: 8) == 1.5)
         #expect(BinanceQuantity.snap(0.1, lower: 0.5, upper: 8) == 0.5)
         #expect(BinanceQuantity.snap(3, lower: 0.5, upper: 8) == 3)
-    }
-
-    @Test("止盈金额的上限收到分：每张 10 美元，持仓与本次的张数都算")
-    func computesTheMaxProfit() {
-        #expect(BinanceQuantity.maxProfit(totalLots: 1.3, perLot: 10) == 13)
-        #expect(BinanceQuantity.maxProfit(totalLots: 5, perLot: 10) == 50)
-        #expect(BinanceQuantity.maxProfit(totalLots: 0.5, perLot: 10) == 5)
-    }
-
-    @Test("持仓张数不一定在 0.5 的网格上（旧单留下的 0.1 档）：相加带着浮点噪声也收到整分")
-    func roundsNoisyLots() {
-        #expect(BinanceQuantity.maxProfit(totalLots: 0.1 + 0.2, perLot: 10) == 3)
-        #expect(BinanceQuantity.maxProfit(totalLots: 0.1 + 0.7, perLot: 10) == 8)
-        #expect(BinanceQuantity.maxProfit(totalLots: 0.1 + 1.1, perLot: 10) == 12)
     }
 
     @Test("步长与下限是 0.5 张：和 Web 的 `QTY_MIN`、`QTY_STEP` 一致")

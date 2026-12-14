@@ -1,7 +1,7 @@
 import OneBoxDesign
 import SwiftUI
 
-/// StepSliderView 是一根按格子走的滑块：数量（0.5 张）、止盈金额（0.5 美元）与止盈价（0.5 美元）都落在固定的格子上，
+/// StepSliderView 是一根按格子走的滑块：数量（0.5 张）与止盈价（0.5 美元）都落在固定的格子上，
 /// 拖到哪一格由 `step` 决定。滑块两侧没有加减按钮：格子已经够粗，手指拖得到。
 /// 值怎么收进网格、有没有动过，由调用方给的 `Binding` 的写入端决定。
 struct StepSliderView: View {

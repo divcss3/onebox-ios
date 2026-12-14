@@ -7,8 +7,26 @@ struct ReturnReadout: Equatable {
     let value: Double
 }
 
+/// WinLossBarWidths 是盈/亏天数下方两条横条的宽度（点）。
+struct WinLossBarWidths: Equatable {
+    let win: Double
+    let loss: Double
+}
+
+/// CalendarDetailLines 是月历明细卡上展示的内容。
+struct CalendarDetailLines: Equatable {
+    let date: String
+    let weekday: String
+    let dailyText: String
+    let dailyTone: FundTone?
+    let footnote: String?
+}
+
 /// FundReturnPresentation 把收益卡上要显示与要读出来的文字集中在一处：这些都是纯函数，不用界面就能测。
 enum FundReturnPresentation {
+    /// 横条总宽约 112 pt，单条至少 12 pt，与 Web 一致。
+    static let winLossBarTotalWidth = 112.0
+    static let winLossBarMinWidth = 12.0
     // MARK: 统计
 
     static func periodReturn(_ stats: RangeStats) -> String { FundFormat.money(stats.periodReturn, sign: true) }
@@ -34,11 +52,39 @@ enum FundReturnPresentation {
         stats.returnRate.map { Format.toFixed($0 * 100, 2) + "%" }
     }
 
+    /// winLossBarWidths 按天数比例切分总宽；某一侧为 0 时不画那条。
+    static func winLossBarWidths(win: Int, loss: Int) -> WinLossBarWidths {
+        let total = Double(win + loss)
+        guard total > 0 else { return WinLossBarWidths(win: 0, loss: 0) }
+        var winWidth = winLossBarTotalWidth * Double(win) / total
+        var lossWidth = winLossBarTotalWidth - winWidth
+        if win > 0, winWidth < winLossBarMinWidth {
+            winWidth = winLossBarMinWidth
+            lossWidth = winLossBarTotalWidth - winWidth
+        }
+        if loss > 0, lossWidth < winLossBarMinWidth {
+            lossWidth = winLossBarMinWidth
+            winWidth = winLossBarTotalWidth - lossWidth
+        }
+        return WinLossBarWidths(win: win > 0 ? winWidth : 0, loss: loss > 0 ? lossWidth : 0)
+    }
+
     // MARK: 曲线
 
     /// labels 是横轴上每一天的写法：日期去掉年份，「12-05」。
     static func labels(_ points: [FundHistoryPoint]) -> [String] {
         points.map { String($0.date.dropFirst(5)) }
+    }
+
+    /// chartDateRange 是区间起止「11/16 – 12/11」。
+    static func chartDateRange(_ points: [FundHistoryPoint]) -> String? {
+        guard let first = points.first?.date, let last = points.last?.date else { return nil }
+        return "\(slashDate(first)) – \(slashDate(last))"
+    }
+
+    private static func slashDate(_ iso: String) -> String {
+        let body = String(iso.dropFirst(5))
+        return body.replacingOccurrences(of: "-", with: "/")
     }
 
     /// readout 是选中那一天的读数；没选或选的位置已经不在区间里（数据换了）就是 nil。
@@ -69,6 +115,38 @@ enum FundReturnPresentation {
     }
 
     // MARK: 日历
+
+    /// calendarDetailLines 把选中的格子翻成明细卡上的文字；休息日、净值未公布与无记录只写当日收益说明。
+    static func calendarDetailLines(_ cell: CalendarCell, point: FundHistoryPoint?) -> CalendarDetailLines? {
+        guard cell.kind != .pad else { return nil }
+        let weekday = weekdayName(cell.date)
+        switch cell.kind {
+        case .rest:
+            return CalendarDetailLines(
+                date: cell.date, weekday: weekday, dailyText: FundReturnMessages.restDay, dailyTone: nil, footnote: nil)
+        case .dash:
+            return CalendarDetailLines(
+                date: cell.date, weekday: weekday, dailyText: FundReturnMessages.pendingNav, dailyTone: nil,
+                footnote: nil)
+        case .blank:
+            return CalendarDetailLines(
+                date: cell.date, weekday: weekday, dailyText: FundReturnMessages.noRecord, dailyTone: nil,
+                footnote: nil)
+        case .pl:
+            let daily = cell.daily ?? 0
+            let tone = FundFormat.tone(daily)
+            let foot =
+                point.map {
+                    "\(FundMessages.totalLabel) \(FundFormat.money($0.totalReturn, sign: true))　"
+                        + "\(FundMessages.valueLabel) \(FundFormat.money($0.value))"
+                }
+            return CalendarDetailLines(
+                date: cell.date, weekday: weekday, dailyText: FundFormat.money(daily, sign: true),
+                dailyTone: tone, footnote: foot)
+        case .pad:
+            return nil
+        }
+    }
 
     /// weekdayName 是「周几」，日期写得不对返回空串。
     static func weekdayName(_ date: String) -> String {

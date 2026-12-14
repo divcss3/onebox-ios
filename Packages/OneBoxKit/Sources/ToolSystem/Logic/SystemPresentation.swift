@@ -39,21 +39,8 @@ extension SettingItem {
     /// placeholder 只有密钥才有：它是要从别处复制来的东西，没有值时提示一声。
     public var placeholder: String { kind == .secret ? SystemMessages.paste(label) : "" }
 
-    /// hint 是输入框下的提示：有默认值就带上，清空后保存会回到它。
-    public var hint: String {
-        defaultValue.isEmpty ? description : SystemMessages.hint(description, defaultValue: defaultValue)
-    }
-
-    /// clearsToNothing 说明清空后保存会怎样：有默认值回到默认值，没有就是清除。
-    public var clearsToNothing: Bool { defaultValue.isEmpty }
-
-    /// canRestoreDefault 为真时界面给出「恢复默认」：保存过值、而且有默认值可回。没有默认值的项只能清空后保存。
-    public var canRestoreDefault: Bool { configured && !defaultValue.isEmpty }
-
-    /// status 写谁在什么时候保存过；没保存过的项没有这一行，框里的内容（默认值或空）已经说明了一切。
-    public func status(timeZone: TimeZone = .current) -> String? {
-        configured ? SystemMessages.updatedBy(updatedBy, at: Format.dateTime(updatedAt, timeZone: timeZone)) : nil
-    }
+    /// isMono 为真时输入框用等宽字体显示密钥与网址。
+    public var isMono: Bool { kind == .secret }
 }
 
 extension SettingGroup {
@@ -77,12 +64,24 @@ enum ChoiceList {
         return list + choices
     }
 
-    /// status 是菜单下的状态行：取的时候说在取；取到了写服务器的说明（降级时有）加项数；取不到就是原因。
-    static func status(state: ChoicesState, note: String, count: Int) -> String {
-        switch state {
-        case .loading: SystemMessages.choicesLoading
-        case .ok: SystemMessages.choiceCount(note: note, count: count)
-        case .noKey, .failed: note
+}
+
+/// BalancePresentation 把余额接口的一项项数字排成余额条上的主副文案，对齐 Web `GroupBalance.vue`。
+enum BalancePresentation {
+    static func primaryValue(in items: [BalanceEntry]) -> String {
+        guard !items.isEmpty else { return "" }
+        let preferred = items.first { $0.label == "总余额" || $0.label == "剩余额度" }
+        return (preferred ?? items[0]).value
+    }
+
+    static func secondaryText(groupID: String, items: [BalanceEntry]) -> String {
+        if groupID == "deepseek" {
+            let topup = items.first { $0.label == "充值" }?.value ?? ""
+            let bonus = items.first { $0.label == "赠送" }?.value ?? ""
+            if topup.isEmpty, bonus.isEmpty { return "" }
+            return "充值 \(topup)\u{3000}赠送 \(bonus)"
         }
+        let rest = items.filter { $0.label != "总余额" && $0.label != "剩余额度" }
+        return rest.map { "\($0.label) \($0.value)" }.joined(separator: "\u{3000}")
     }
 }

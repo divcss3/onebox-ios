@@ -123,12 +123,13 @@ struct SystemViewModelTests {
         let api = ScriptedSystemAPI(settings: [.value(providers())], update: [.value(providers(deepseekKey: newKey))])
         let vm = make(api)
         await vm.load()
-        let field = try #require(vm.group(id: "deepseek")?.fields.first)
-        field.draft = "FixtureSecret_new"
+        let deepseekGroup = try #require(vm.group(id: "deepseek"))
+        deepseekGroup.field(for: "deepseek.api_key")?.draft = "FixtureSecret_new"
 
-        await field.save()
+        await deepseekGroup.save()
 
-        #expect(vm.group(id: "deepseek")?.group.settings.first == newKey)
+        let field = try #require(deepseekGroup.field(for: "deepseek.api_key"))
+        #expect(deepseekGroup.group.settings.first == newKey)
         #expect(field.setting == newKey)
         #expect(field.draft == "FixtureSecret_new")
     }
@@ -142,13 +143,12 @@ struct SystemViewModelTests {
         let deepseek = try #require(vm.group(id: "deepseek"))
         let other = try #require(vm.group(id: "backup")?.fields.first)
         other.draft = "敲了一半"
-        let saved = try #require(deepseek.fields.last)
-        saved.draft = "deepseek-reasoner"
+        deepseek.field(for: "deepseek.model")?.draft = "deepseek-reasoner"
 
-        await saved.save()
+        await deepseek.save()
 
         #expect(other.draft == "敲了一半")
-        #expect(other.canSave)
+        #expect(vm.group(id: "backup")?.dirty == true)
     }
 
     @Test("保存换回整份设置，各组各项沿用原来的模型：页面上的控件不会被换掉")
@@ -159,10 +159,10 @@ struct SystemViewModelTests {
         await vm.load()
         let groupsBefore = vm.groups
         let fieldsBefore = groupsBefore.flatMap(\.fields)
-        let target = try #require(fieldsBefore.first { $0.id == "deepseek.model" })
-        target.draft = "deepseek-reasoner"
+        let deepseekGroup = try #require(vm.group(id: "deepseek"))
+        deepseekGroup.field(for: "deepseek.model")?.draft = "deepseek-reasoner"
 
-        await target.save()
+        await deepseekGroup.save()
 
         #expect(vm.groups.count == groupsBefore.count)
         for (before, after) in zip(groupsBefore, vm.groups) { #expect(before === after) }
@@ -177,12 +177,12 @@ struct SystemViewModelTests {
         let vm = make(api)
         await vm.load()
         let before = vm.groups.map(\.group)
-        let field = try #require(vm.group(id: "deepseek")?.fields.last)
-        field.draft = "x"
+        let deepseekGroup = try #require(vm.group(id: "deepseek"))
+        deepseekGroup.field(for: "deepseek.model")?.draft = "x"
 
-        await field.save()
+        await deepseekGroup.save()
 
-        #expect(field.failure == "模型 不能为空")
+        #expect(deepseekGroup.error(for: "deepseek.model") == "模型 不能为空")
         #expect(vm.groups.map(\.group) == before)
     }
 
@@ -192,10 +192,10 @@ struct SystemViewModelTests {
         let api = ScriptedSystemAPI(settings: [.value(providers())], update: [.value(shrunk)])
         let vm = make(api)
         await vm.load()
-        let field = try #require(vm.group(id: "deepseek")?.fields.last)
-        field.draft = "deepseek-reasoner"
+        let deepseekGroup = try #require(vm.group(id: "deepseek"))
+        deepseekGroup.field(for: "deepseek.model")?.draft = "deepseek-reasoner"
 
-        await field.save()
+        await deepseekGroup.save()
 
         #expect(vm.groups.map(\.id) == ["deepseek"])
         #expect(vm.group(id: "openrouter") == nil)
@@ -273,10 +273,9 @@ struct SystemViewModelTests {
         deepseek.start()
         openrouter.start()
         #expect(await eventually { api.balanceCalls.count == 2 && api.optionsCalls.count == 1 })
-        let key = try #require(openrouter.fields.first)
-        key.draft = "FixtureSecret_or_new"
+        openrouter.field(for: "openrouter.api_key")?.draft = "FixtureSecret_or_new"
 
-        await key.save()
+        await openrouter.save()
 
         #expect(await eventually { api.balanceCalls.count == 3 && api.optionsCalls.count == 2 })
         #expect(api.balanceCalls.sorted() == ["deepseek", "openrouter", "openrouter"])
@@ -292,10 +291,9 @@ struct SystemViewModelTests {
         let deepseek = try #require(vm.group(id: "deepseek"))
         deepseek.start()
         #expect(await eventually { api.balanceCalls.count == 1 })
-        let target = try #require(deepseek.fields.last)
-        target.draft = "deepseek-reasoner"
+        deepseek.field(for: "deepseek.model")?.draft = "deepseek-reasoner"
 
-        await target.save()
+        await deepseek.save()
         try? await Task.sleep(for: .milliseconds(50))
 
         #expect(api.updateCalls.count == 1)
@@ -322,10 +320,9 @@ struct SystemViewModelTests {
         let openrouter = try #require(vm.group(id: "openrouter"))
         openrouter.start()
         #expect(await eventually { api.balanceCalls.count == 1 })
-        let key = try #require(openrouter.fields.first)
-        key.draft = "FixtureSecret_x"
+        openrouter.field(for: "openrouter.api_key")?.draft = "FixtureSecret_x"
 
-        await key.save()
+        await openrouter.save()
         try? await Task.sleep(for: .milliseconds(50))
 
         #expect(api.balanceCalls.filter { $0 == "deepseek" }.isEmpty)

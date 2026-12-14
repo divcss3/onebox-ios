@@ -288,18 +288,12 @@ struct RewardsAccountPresentationTests {
 
     private let english = "Punchcard child: step incomplete; Mobile search quota: quota unavailable"
 
-    private func partial(
-        level: String = "", tasks: AccountTasks?? = nil, punchCards: [PunchCard] = [], lastRunAt: String? = nil
-    ) -> Account {
-        let defaultTasks = tasksOf([
-            sampleTask(activity: "daily-check-in", platform: "mobile"),
-            incompleteTask(activity: "punchcard-child", platform: "desktop"),
-        ])
+    private func partial(level: String = "", tasks: AccountTasks?? = nil, lastRunAt: String? = nil) -> Account {
         return sampleAccount(
             1,
             stats: sampleStats(
                 level: level, status: "partial", lastRunAt: lastRunAt ?? todayRun, lastSuccess: false,
-                lastError: english, tasks: tasks ?? defaultTasks, punchCards: punchCards))
+                lastError: english, tasks: tasks ?? sampleTasks(incomplete: 1)))
     }
 
     @Test("部分完成：脚本跑完了、有任务没做完，不是出错；有明细时那串英文错误不再显示")
@@ -326,7 +320,7 @@ struct RewardsAccountPresentationTests {
     func aRealFailureStaysRed() {
         let view = presentation(
             sampleAccount(
-                stats: sampleStats(status: "failed", lastError: "登录被拒绝", tasks: tasksOf([sampleTask()]))))
+                stats: sampleStats(status: "failed", lastError: "登录被拒绝", tasks: sampleTasks(incomplete: 0))))
         #expect(view.failedError == "登录被拒绝")
         #expect(!view.isPartial)
     }

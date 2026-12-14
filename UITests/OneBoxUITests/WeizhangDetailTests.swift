@@ -235,6 +235,37 @@ final class WeizhangDetailTests: XCTestCase {
         attachScreenshot("weizhang-detail-record-dark-standard")
     }
 
+    // MARK: 编辑
+
+    @MainActor
+    func testEditFromPendingDetailLight() {
+        let app = launch(.light, .standard, scenario: "report-edit-success")
+        openDetail(ofReport: 3, in: app)
+        XCTAssertTrue(app.buttons["weizhang.detail.edit"].exists, "待提交的详情里有「编辑」")
+        tapWhenSettled(app.buttons["weizhang.detail.edit"])
+        XCTAssertTrue(waitForDisappearance(of: item("weizhang.detail", in: app)))
+        XCTAssertTrue(item("weizhang.edit", in: app).waitForExistence(timeout: 10), "编辑表单出现")
+        XCTAssertTrue(app.navigationBars["编辑举报"].exists)
+        let plate = app.textFields["weizhang.form.carNum"]
+        XCTAssertTrue(plate.waitForExistence(timeout: 5))
+        XCTAssertEqual(plate.value as? String, "粤B11111")
+        tapWhenSettled(plate)
+        plate.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12))
+        plate.typeText("粤B55555")
+        tapWhenSettled(app.buttons["weizhang.edit.save"])
+        XCTAssertTrue(waitForToast(.success, "已保存修改", in: app))
+        XCTAssertTrue(waitForDisappearance(of: item("weizhang.edit", in: app)))
+        attachScreenshot("weizhang-edit-saved-light")
+    }
+
+    @MainActor
+    func testSubmittingReportDetailHasNoEditButton() {
+        let app = launch(.light, .standard)
+        tapWhenSettled(app.buttons["weizhang.report.4.view"])
+        XCTAssertTrue(item("weizhang.detail", in: app).waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["weizhang.detail.edit"].exists, "提交中的详情没有「编辑」")
+    }
+
     // MARK: 辅助
 
     @MainActor

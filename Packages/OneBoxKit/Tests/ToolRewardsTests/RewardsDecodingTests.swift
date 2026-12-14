@@ -12,7 +12,7 @@ struct RewardsDecodingTests {
         try Fixture.decode(OverviewEnvelope.self, from: "rewards/\(name)").data
     }
 
-    @Test("默认夹具：服务空闲、版本已是最新、定时开着，两个账号、两轮运行记录")
+    @Test("默认夹具：服务空闲、版本已是最新、定时开着，两个账号")
     func decodeDefault() throws {
         let overview = try decode("overview-default.json")
         #expect(overview.installed)
@@ -33,12 +33,11 @@ struct RewardsDecodingTests {
                     enabled: true, startHour: 8, endHour: 12, nextAt: "2026-12-08T10:23:00+08:00", legacyCron: ""))
         #expect(overview.run == nil)
         #expect(overview.accounts.map(\.email) == ["alice@example.test", "bob@example.test"])
-        #expect(overview.history.map(\.runID) == ["fixture-run-2", "fixture-run-1"])
         #expect(overview.errors.isEmpty)
         #expect(overview.degraded.isEmpty)
     }
 
-    @Test("有统计的账号：设置、代理、积分、任务明细与打卡卡片都读到了")
+    @Test("有统计的账号：设置、代理、积分与未完成项数都读到了")
     func decodeAccountWithStats() throws {
         let alice = try #require(try decode("overview-default.json").accounts.first)
         #expect(alice.index == 1)
@@ -66,23 +65,7 @@ struct RewardsDecodingTests {
         #expect(stats.lastError.isEmpty)
         #expect(stats.totalCollected == 4210)
         #expect(stats.runs == 87)
-        let tasks = try #require(stats.tasks)
-        #expect(
-            tasks.counts == TaskCounts(incomplete: 2, completed: 3, unavailable: 1, notApplicable: 1))
-        #expect(tasks.items.count == 7)
-        #expect(tasks.items[0].activity == "daily-set")
-        #expect(tasks.items[0].category == .incomplete)
-        #expect(tasks.items[0].title == "Fixture quiz")
-        #expect(tasks.items[0].points == 10)
-        #expect(tasks.items[1].points == nil, "没核实的点数是 null，不是 0")
-        #expect(tasks.items[5].category == .unavailable)
-        #expect(tasks.items[6].category == .notApplicable)
-        #expect(
-            stats.punchCards == [
-                PunchCard(
-                    title: "Fixture punch card", doneSteps: 2, totalSteps: 5, lockedSteps: 1, pointsGained: 20,
-                    pointsAvailable: 50, complete: false)
-            ])
+        #expect(stats.tasks == AccountTasks(incomplete: 2))
     }
 
     @Test("没有密码也没有统计的账号：stats 是 nil，代理是 nil")
@@ -93,25 +76,6 @@ struct RewardsDecodingTests {
         #expect(bob.proxy == nil)
         #expect(bob.stats == nil)
         #expect(bob.nextRunAt.isEmpty)
-    }
-
-    @Test("运行记录：每一轮的结果与每个账号的结果，null 的积分与没做完的数量读成 nil")
-    func decodeHistory() throws {
-        let history = try decode("overview-default.json").history
-        #expect(history[0].status == "partial")
-        #expect(history[0].collected == 35)
-        #expect(history[0].startedAt == "2026-12-07T01:00:00Z")
-        #expect(history[0].endedAt == "2026-12-07T01:21:00Z")
-        #expect(
-            history[0].accounts == [
-                HistoryAccount(
-                    email: "alice@example.test", status: "partial", balance: 12345, collected: 35, error: "",
-                    incomplete: 2)
-            ])
-        #expect(history[1].collected == nil)
-        #expect(history[1].accounts[0].balance == nil)
-        #expect(history[1].accounts[0].incomplete == nil)
-        #expect(history[1].accounts[0].error == "Login failed: fixture")
     }
 
     @Test("正在运行：服务状态是 running，这一轮的进度都读到了")
@@ -151,7 +115,6 @@ struct RewardsDecodingTests {
         #expect(stats.status == "failed")
         #expect(stats.lastError == "Login failed: fixture")
         #expect(stats.tasks == nil, "没有任务明细是 null")
-        #expect(stats.punchCards.isEmpty)
         #expect(overview.release.updateAvailable == nil, "还没检测成功时 update_available 是 null")
         #expect(overview.release.error == "request timed out")
         #expect(overview.release.errorAt == "2026-12-08T00:00:05Z")
@@ -164,11 +127,10 @@ struct RewardsDecodingTests {
         #expect(overview.errors[0].message == "Login failed: fixture")
     }
 
-    @Test("没有账号：账号与记录都是空数组，定时关着")
+    @Test("没有账号：账号列表是空的，定时关着")
     func decodeEmpty() throws {
         let overview = try decode("overview-empty.json")
         #expect(overview.accounts.isEmpty)
-        #expect(overview.history.isEmpty)
         #expect(overview.schedule?.enabled == false)
     }
 
@@ -247,22 +209,9 @@ struct RewardsDecodingTests {
                     enabled: true, startHour: 9, endHour: 11, nextAt: "2026-12-08T10:23:00+08:00", legacyCron: ""))
     }
 
-    @Test("历史夹具：进行中的一轮没有结束时间，部分完成有的带数目、有的没有，失败带原话；错误三条")
-    func decodeRichHistory() throws {
+    @Test("历史场景夹具：总览里有三条错误日志，用于错误折叠区")
+    func decodeHistoryScenarioErrors() throws {
         let overview = try decode("overview-history.json")
-        #expect(overview.history.map(\.runID) == ["fixture-run-4", "fixture-run-3", "fixture-run-2", "fixture-run-1"])
-        let running = overview.history[0]
-        #expect(running.status == "running")
-        #expect(running.endedAt.isEmpty)
-        #expect(running.collected == 10)
-        #expect(running.accounts.map(\.balance) == [nil], "进行中的一轮还不知道余额")
-        let partial = overview.history[2]
-        #expect(partial.accounts.map(\.incomplete) == [2, nil])
-        #expect(partial.accounts[1].error == "Some tasks did not finish: fixture")
-        let failed = overview.history[3]
-        #expect(failed.collected == nil)
-        #expect(failed.accounts[0].collected == nil)
-        #expect(failed.accounts[0].error == "Login failed: fixture")
         #expect(overview.errors.map(\.id) == [11, 12, 13])
         #expect(overview.errors[2].platform.isEmpty)
         #expect(overview.errors[2].title.isEmpty)
@@ -297,11 +246,5 @@ struct RewardsDecodingTests {
     func unknownServiceStateFallsBack() throws {
         let json = Data(#""rebooting""#.utf8)
         #expect(try JSONDecoder().decode(ServiceState.self, from: json) == .unknown)
-    }
-
-    @Test("任务归类认不出就算「脚本不处理」，页面默认把它收起来")
-    func unknownTaskCategoryFallsBack() throws {
-        let json = Data(#""brand-new""#.utf8)
-        #expect(try JSONDecoder().decode(TaskCategory.self, from: json) == .notApplicable)
     }
 }

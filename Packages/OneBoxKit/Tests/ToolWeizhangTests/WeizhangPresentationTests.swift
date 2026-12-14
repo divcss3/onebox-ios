@@ -28,6 +28,14 @@ struct WeizhangPresentationTests {
         #expect(WeizhangPresentation.errorLine(for: report) == "上游暂时不可用，稍后重试")
     }
 
+    @Test("canEdit：只有待提交与失败可以改")
+    func canEditStatuses() {
+        #expect(WeizhangPresentation.canEdit(sampleReport(status: .scheduled)))
+        #expect(WeizhangPresentation.canEdit(sampleReport(status: .failed)))
+        #expect(!WeizhangPresentation.canEdit(sampleReport(status: .submitting)))
+        #expect(!WeizhangPresentation.canEdit(sampleReport(status: .submitted)))
+    }
+
     @Test("提交中：正在提交…，没有失败原因")
     func submittingSchedule() {
         let report = sampleReport(status: .submitting, attempts: 1)

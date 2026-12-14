@@ -94,4 +94,11 @@ struct FundRangeTests {
         #expect(stats == RangeStats(periodReturn: 0, winDays: 0, lossDays: 0, returnRate: nil, filtered: []))
         #expect(FundRangeMath.stats([], today: "2026-12-31", range: .all).filtered.isEmpty)
     }
+
+    @Test("按日期窗口算统计：与区间口径相同")
+    func windowStats() {
+        let stats = FundRangeMath.windowStats(points, from: "2026-01-01", through: "2026-01-15")
+        #expect(stats.periodReturn == 5)
+        #expect(stats.winDays == 1 && stats.lossDays == 1)
+    }
 }

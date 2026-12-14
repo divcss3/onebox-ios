@@ -3,15 +3,16 @@ import SwiftUI
 
 /// LocationPickerView 是「违法位置」卡片里的内容，对应 Web `LocationPicker.vue`：地图加一行说明（定位中、提示点地图、点中位置的地址）。
 /// 没配腾讯地图的 Key 就画不出地图，改成一句说明。
-struct LocationPickerView: View {
-    let editor: ReportEditorModel
+/// MapLocationSection 是静态地图与下面那行说明，新建与编辑举报共用。
+struct MapLocationSection: View {
+    let place: WeizhangPlace?
+    let locating: Bool
     let map: MapPickerModel
-    /// ready 是服务器说的「腾讯地图的 Key 已经配好」。
     let ready: Bool
 
     var body: some View {
         if ready {
-            let caption = WeizhangPresentation.locationCaption(place: editor.place, locating: editor.locating)
+            let caption = WeizhangPresentation.locationCaption(place: place, locating: locating)
             VStack(alignment: .leading, spacing: Spacing.md) {
                 MapPickerView(model: map)
                 Text(caption.text)
@@ -33,5 +34,16 @@ struct LocationPickerView: View {
                 .background(Token.shade.opacity(0.04), in: .rect(cornerRadius: Radius.control))
                 .accessibilityIdentifier("weizhang.location.unavailable")
         }
+    }
+}
+
+struct LocationPickerView: View {
+    let editor: ReportEditorModel
+    let map: MapPickerModel
+    /// ready 是服务器说的「腾讯地图的 Key 已经配好」。
+    let ready: Bool
+
+    var body: some View {
+        MapLocationSection(place: editor.place, locating: editor.locating, map: map, ready: ready)
     }
 }

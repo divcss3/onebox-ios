@@ -171,6 +171,6 @@ public struct AccountPresentation: Sendable, Equatable {
         let shown = rawError.isEmpty ? "" : (failed || tasks == nil ? rawError : "")
         failedError = failed ? shown : ""
         quietError = failed ? "" : shown
-        partialNote = RewardsMessages.partialNote(incomplete: tasks?.counts.incomplete ?? 0)
+        partialNote = RewardsMessages.partialNote(incomplete: tasks?.incomplete ?? 0)
     }
 }

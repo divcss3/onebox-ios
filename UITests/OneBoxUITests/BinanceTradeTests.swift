@@ -3,7 +3,7 @@ import XCTest
 /// 币安界面测试（下单与止盈）：夹具回放，不连真实服务器，更不会下单。
 /// 下单类请求在夹具里按请求体应答：只有界面发出的请求体恰好是测试预期的那一份才回成功，别的回一个看得见的错误，
 /// 所以「成功的提示出现了」就证明表单里选的数量与金额原样发了出去（键按字母排序、数字怎么写就怎么发）。
-/// 数量、止盈金额与止盈价都是 0.5 一格的滑块，两侧没有加减按钮；测试里经 `setSlider` 一格一格拖到位。
+/// 数量与止盈价是 0.5 一格的滑块，两侧没有加减按钮；测试里经 `setSlider` 一格一格拖到位。
 /// 夹具在回放时不会记住「下过单」：成功之后下一次轮询读到的仍是原来的状态，所以这里只核对提示与横幅，不核对之后的持仓。
 /// `flat` 空仓；默认夹具是一多一空；`pending-order` 多头只有一张开仓单；`flat-unconfirmed`、`flat-refused`、`flat-lost`
 /// 是空仓时开仓分别得到「不确定」「被拒绝」「没有回音」；`stale` 是数据中断（所有按钮停用并说明原因）。
@@ -17,19 +17,17 @@ final class BinanceTradeTests: XCTestCase {
     // MARK: 开仓
 
     @MainActor
-    func testTheOpenFormStartsAtOneLotAndFiveDollars() {
+    func testTheOpenFormStartsAtOneLotWithNoProfitSlider() {
         let app = launch(.light, .standard, scenario: "flat")
         let quantity = item("binance.side.long.order.qty.value", in: app)
         XCTAssertTrue(quantity.waitForExistence(timeout: 12))
-        XCTAssertEqual(quantity.label, "1 张，最多 3（1 张 = 1 QQQ）")
-        XCTAssertEqual(item("binance.side.long.order.profit.value", in: app).label, "5.0 美元")
+        XCTAssertEqual(quantity.label, "1 个，最多 3")
+        XCTAssertFalse(item("binance.side.long.order.profit.value", in: app).exists)
+        XCTAssertTrue(item("binance.side.long.order.price.open", in: app).exists)
         XCTAssertEqual(
             item("binance.side.long.order.qty.slider", in: app).value as? String, "1 张", "读屏软件读的是数量，不是百分比")
-        XCTAssertEqual(item("binance.side.long.order.profit.slider", in: app).value as? String, "5.0 美元")
-        for key in ["qty", "profit"] {
-            for button in ["up", "down"] {
-                XCTAssertFalse(item("binance.side.long.order.\(key).\(button)", in: app).exists, "滑块两侧没有加减按钮")
-            }
+        for button in ["up", "down"] {
+            XCTAssertFalse(item("binance.side.long.order.qty.\(button)", in: app).exists, "滑块两侧没有加减按钮")
         }
         XCTAssertTrue(app.buttons["做多挂单"].exists)
         XCTAssertTrue(app.buttons["做多挂单"].isEnabled)
@@ -45,26 +43,17 @@ final class BinanceTradeTests: XCTestCase {
     func testTheSlidersGoByHalfALotAndStopAtTheEnds() {
         let app = launch(.light, .standard, scenario: "flat")
         let quantity = item("binance.side.long.order.qty.value", in: app)
-        let profit = item("binance.side.long.order.profit.value", in: app)
         let quantitySlider = item("binance.side.long.order.qty.slider", in: app)
-        let profitSlider = item("binance.side.long.order.profit.slider", in: app)
         XCTAssertTrue(quantity.waitForExistence(timeout: 12))
-        reveal(profitSlider, in: app)
 
-        // 拖到最右：账户最多开 3 张；金额的上限是每张 10 美元，三张就是 30。
         setSlider(quantitySlider, to: 3, in: Self.quantityRange, step: Self.step)
-        waitUntil(quantity, "label BEGINSWITH '3 张'", "数量拖到上限")
+        waitUntil(quantity, "label BEGINSWITH '3 个'", "数量拖到上限")
         XCTAssertEqual(quantitySlider.value as? String, "3 张")
-        setSlider(profitSlider, to: 30, in: 0.5...30, step: Self.step)
-        waitUntil(profit, "label == '30.0 美元'", "金额拖到三张的上限")
         attachScreenshot("binance-order-sliders-max-light-standard")
 
-        // 拖回最左：最少 0.5 张；金额的上限跟着缩到 5 美元，选好的 30 美元不能留在滑块外面。
         setSlider(quantitySlider, to: 0.5, in: Self.quantityRange, step: Self.step)
-        waitUntil(quantity, "label BEGINSWITH '0.5 张'", "数量拖到下限")
-        waitUntil(profit, "label == '5.0 美元'", "张数少了，金额收回到新的最远处")
+        waitUntil(quantity, "label BEGINSWITH '0.5 个'", "数量拖到下限")
         XCTAssertEqual(quantitySlider.value as? String, "0.5 张")
-        XCTAssertEqual(profitSlider.value as? String, "5.0 美元")
         attachScreenshot("binance-order-sliders-min-light-standard")
     }
 
@@ -72,29 +61,26 @@ final class BinanceTradeTests: XCTestCase {
     func testOpeningALongAsksTwiceAndSendsWhatWasOnTheScreen() {
         let app = launch(.light, .standard, scenario: "flat")
         let quantity = item("binance.side.long.order.qty.value", in: app)
-        let profit = item("binance.side.long.order.profit.value", in: app)
         XCTAssertTrue(quantity.waitForExistence(timeout: 12))
-        reveal(item("binance.side.long.order.profit.slider", in: app), in: app)
 
-        // 数量 1 → 1.5、金额 5.0 → 5.5：夹具只认这一份请求体。先拖金额，数量一变，金额的上限也跟着变，滑块上一格的宽度就不同了。
-        setSlider(item("binance.side.long.order.profit.slider", in: app), to: 5.5, in: 0.5...10, step: Self.step)
-        waitUntil(profit, "label == '5.5 美元'", "金额动了一格")
         setSlider(
             item("binance.side.long.order.qty.slider", in: app), to: 1.5, in: Self.quantityRange, step: Self.step)
-        waitUntil(quantity, "label BEGINSWITH '1.5 张'", "数量动了一格")
+        waitUntil(quantity, "label BEGINSWITH '1.5 个'", "数量动了一格")
 
         let start = app.buttons["做多挂单"]
         reveal(start, in: app)
+        let startHeight = start.frame.height
         tapWhenSettled(start)
-        let confirm = app.buttons["确认做多 1.5 张，盈 5.5 美元平仓"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "第一步把要下的单写全")
+        let confirm = app.buttons["确认做多"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "第一步进入确认态")
+        XCTAssertEqual(confirm.frame.height, startHeight, accuracy: 1, "确认态与开始态按钮同高，避免玻璃被裁切")
         XCTAssertTrue(app.buttons["取消"].exists)
         XCTAssertFalse(item("toast.success", in: app).exists, "第一次点击只是进入确认态，还没有发请求")
         XCTAssertFalse(item("toast.error", in: app).exists)
         attachScreenshot("binance-order-confirm-light-standard")
 
         tapWhenSettled(confirm)
-        XCTAssertTrue(waitForToast("success", containing: "已挂出多头开仓单", in: app), "夹具只认 qty 1.5、tp_usd 5.5 的请求体")
+        XCTAssertTrue(waitForToast("success", containing: "已挂出多头开仓单", in: app), "夹具只认 qty 1.5、tp_usd 12.0 的请求体")
         XCTAssertFalse(item("toast.error", in: app).exists)
         attachScreenshot("binance-order-sent-light-standard")
     }
@@ -105,11 +91,11 @@ final class BinanceTradeTests: XCTestCase {
         let start = app.buttons["做多挂单"]
         XCTAssertTrue(start.waitForExistence(timeout: 12))
         tapWhenSettled(start)
-        XCTAssertTrue(app.buttons["确认做多 1 张，盈 5.0 美元平仓"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["确认做多"].waitForExistence(timeout: 5))
 
         tapWhenSettled(app.buttons["取消"])
         XCTAssertTrue(app.buttons["做多挂单"].waitForExistence(timeout: 5), "取消之后复原")
-        XCTAssertFalse(app.buttons["确认做多 1 张，盈 5.0 美元平仓"].exists)
+        XCTAssertFalse(app.buttons["确认做多"].exists)
         XCTAssertFalse(item("toast.success", in: app).exists)
         XCTAssertFalse(item("toast.error", in: app).exists)
     }
@@ -120,13 +106,13 @@ final class BinanceTradeTests: XCTestCase {
         let start = app.buttons["做多挂单"]
         XCTAssertTrue(start.waitForExistence(timeout: 12))
         tapWhenSettled(start)
-        XCTAssertTrue(app.buttons["确认做多 1 张，盈 5.0 美元平仓"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["确认做多"].waitForExistence(timeout: 5))
 
         setSlider(
             item("binance.side.long.order.qty.slider", in: app), to: 1.5, in: Self.quantityRange, step: Self.step)
 
         XCTAssertTrue(app.buttons["做多挂单"].waitForExistence(timeout: 5), "改了数量，旧的「是」作废，要重新确认")
-        XCTAssertFalse(app.buttons["确认做多 1 张，盈 5.0 美元平仓"].exists)
+        XCTAssertFalse(app.buttons["确认做多"].exists)
         XCTAssertFalse(item("toast.success", in: app).exists)
     }
 
@@ -135,7 +121,7 @@ final class BinanceTradeTests: XCTestCase {
         let dark = launch(.dark, .standard, scenario: "flat")
         XCTAssertTrue(item("binance.side.long.order.qty.value", in: dark).waitForExistence(timeout: 12))
         tapWhenSettled(dark.buttons["做多挂单"])
-        XCTAssertTrue(dark.buttons["确认做多 1 张，盈 5.0 美元平仓"].waitForExistence(timeout: 5))
+        XCTAssertTrue(dark.buttons["确认做多"].waitForExistence(timeout: 5))
         attachScreenshot("binance-order-confirm-dark-standard")
         dark.terminate()
 
@@ -158,16 +144,15 @@ final class BinanceTradeTests: XCTestCase {
         openDetails(of: "long", in: app)
         let quantity = item("binance.side.long.order.qty.value", in: app)
         reveal(quantity, in: app)
-        XCTAssertEqual(quantity.label, "1 张，最多 3（1 张 = 1 QQQ）")
-        XCTAssertFalse(item("binance.side.long.order.profit.value", in: app).exists, "加仓沿用持仓的止盈目标，没有「盈多少美元」")
-        XCTAssertFalse(item("binance.side.long.order.profit.slider", in: app).exists)
+        XCTAssertEqual(quantity.label, "1 个，最多 3")
+        XCTAssertFalse(item("binance.side.long.order.profit.value", in: app).exists, "加仓沿用持仓的止盈目标，没有盈利滑块")
         attachScreenshot("binance-add-light-standard")
 
         let start = app.buttons["多头加仓挂单"]
         reveal(start, in: app)
         tapWhenSettled(start)
-        let confirm = app.buttons["确认多头加仓 1 张"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "确认键上不提止盈目标")
+        let confirm = app.buttons["确认多头加仓"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "确认键只写动作")
         attachScreenshot("binance-add-confirm-light-standard")
 
         tapWhenSettled(confirm)
@@ -183,13 +168,13 @@ final class BinanceTradeTests: XCTestCase {
         reveal(slider, in: app)
 
         setSlider(slider, to: 1.5, in: Self.quantityRange, step: Self.step)
-        waitUntil(quantity, "label BEGINSWITH '1.5 张'", "数量动了一格")
+        waitUntil(quantity, "label BEGINSWITH '1.5 个'", "数量动了一格")
 
         let start = app.buttons["多头加仓挂单"]
         reveal(start, in: app)
         tapWhenSettled(start)
-        let confirm = app.buttons["确认多头加仓 1.5 张"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "按钮上写明加多少")
+        let confirm = app.buttons["确认多头加仓"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "确认键只写动作")
         tapWhenSettled(confirm)
         XCTAssertTrue(waitForToast("success", containing: "已挂出多头加仓单", in: app), "夹具只认 qty 1.5 的请求体")
     }
@@ -428,7 +413,7 @@ final class BinanceTradeTests: XCTestCase {
         let start = app.buttons["做多挂单"]
         center(start, in: app)
         tapWhenSettled(start)
-        let confirm = app.buttons["确认做多 1 张，盈 5.0 美元平仓"]
+        let confirm = app.buttons["确认做多"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         tapWhenSettled(confirm)
     }

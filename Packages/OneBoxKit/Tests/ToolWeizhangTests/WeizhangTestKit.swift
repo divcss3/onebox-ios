@@ -116,6 +116,13 @@ final class ScriptedWeizhangAPI: WeizhangMetaAPI, WeizhangProfileAPI, WeizhangPr
     /// submitReportResult 为空时，请求立即举报成功并回「提交中」的这一条。
     var submitReportResult: Result<WeizhangReport, ApiError>?
     var removeReportFailure: ApiError?
+    /// updateReportResult 为空时，保存修改成功并回「改过后的这一条」。
+    var updateReportResult: Result<WeizhangReport, ApiError>?
+    var holdUpdateReport = false
+    private(set) var updateBodies: [WeizhangReportUpdate] = []
+    private var heldUpdateReport: [CheckedContinuation<Void, Never>] = []
+
+    var heldUpdateReportCount: Int { heldUpdateReport.count }
 
     /// 为真时对应的请求挂起，直到 `releaseXxx()`。
     var holdMeta = false
@@ -282,4 +289,25 @@ final class ScriptedWeizhangAPI: WeizhangMetaAPI, WeizhangProfileAPI, WeizhangPr
         }
         if let removeReportFailure { throw removeReportFailure }
     }
+
+    func updateReport(id: Int, _ body: WeizhangReportUpdate) async throws -> WeizhangReport {
+        updateBodies.append(body)
+        let scripted = updateReportResult
+        if holdUpdateReport {
+            await withCheckedContinuation { heldUpdateReport.append($0) }
+            try Task.checkCancellation()
+        }
+        if let scripted { return try scripted.get() }
+        let base = reportsResults.last.flatMap { try? $0.get() }?.first { $0.id == id } ?? sampleReport(id: id)
+        return WeizhangReport(
+            id: base.id, status: base.status, carNum: body.carNum, carType: body.carType,
+            carTypeLabel: base.carTypeLabel, reportType: body.reportType, reportTypeLabel: base.reportTypeLabel,
+            illegalAddr: body.illegalAddr, locateAddr: body.locateAddr, description: body.description,
+            illegalTime: body.illegalTime, lat: body.lat, lng: body.lng, clipStart: base.clipStart,
+            clipEnd: base.clipEnd, videoName: base.videoName, videoSize: base.videoSize, submitAt: base.submitAt,
+            nextTryAt: base.nextTryAt, attempts: base.attempts, lastError: base.lastError, submittedAt: base.submittedAt,
+            expiresAt: base.expiresAt, createdAt: base.createdAt, shots: base.shots)
+    }
+
+    func releaseUpdateReport() { release(&heldUpdateReport) }
 }

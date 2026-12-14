@@ -7,6 +7,7 @@ struct ReturnChartOverlay: View {
     let proxy: ChartProxy
     let labels: [String]
     let ticks: [Int]
+    let yTicks: [Double]
     let band: Double
     let gap: Double
     @Binding var selection: Int?
@@ -16,6 +17,9 @@ struct ReturnChartOverlay: View {
             if let anchor = proxy.plotFrame {
                 let plot = geometry[anchor]
                 ZStack(alignment: .topLeading) {
+                    ForEach(yTicks, id: \.self) { value in
+                        yTickLabel(value, in: plot)
+                    }
                     Color.clear
                         .contentShape(Rectangle())
                         .onTapGesture(coordinateSpace: .local) { location in toggle(at: location, in: plot) }
@@ -30,6 +34,16 @@ struct ReturnChartOverlay: View {
                 .sensoryFeedback(.selection, trigger: selection) { _, chosen in chosen != nil }
             }
         }
+    }
+
+    private func yTickLabel(_ value: Double, in plot: CGRect) -> some View {
+        let y = proxy.position(forY: value) ?? 0
+        return Text(FundFormat.axisTick(value))
+            .font(.caption2)
+            .foregroundStyle(.inkSoft)
+            .fixedSize()
+            .position(x: plot.minX + Spacing.sm, y: y)
+            .allowsHitTesting(false)
     }
 
     private func tick(_ index: Int, in plot: CGRect) -> some View {

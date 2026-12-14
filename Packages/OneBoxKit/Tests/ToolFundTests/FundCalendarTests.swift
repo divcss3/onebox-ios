@@ -208,11 +208,26 @@ struct FundCalendarTests {
         #expect(FundCalendar.shiftMonth(year: 0, month: 6, by: -7) == (-1, 11))
     }
 
-    @Test("monthStats 把当月当日收益相加，收益率除以月末成本")
+    @Test("yearStats 用全年窗口与全量历史算基数，不是只拿当年点当全集")
+    func yearStats() throws {
+        let points = [
+            FundHistoryPoint(date: "2025-12-31", value: 1, cost: 100, daily: 0, totalReturn: 50, realized: 0),
+            FundHistoryPoint(date: "2026-01-02", value: 1, cost: 100, daily: 5, totalReturn: 55, realized: 0),
+            FundHistoryPoint(date: "2026-06-01", value: 1, cost: 200, daily: -2, totalReturn: 80, realized: 0),
+        ]
+        let stats = FundCalendar.yearStats(points, year: 2026)
+        #expect(stats.periodReturn == 30)
+        #expect(stats.winDays == 1 && stats.lossDays == 1)
+        let rate = try #require(stats.returnRate)
+        #expect(abs(rate - 30.0 / 200.0) < 1e-12)
+    }
+
+    @Test("monthStats 按窗口末累计减月初前基数，盈/亏天数看每日当日收益")
     func monthStats() throws {
         let points = [
-            FundHistoryPoint(date: "2026-12-01", value: 1, cost: 100, daily: 10, totalReturn: 0, realized: 0),
-            FundHistoryPoint(date: "2026-12-02", value: 1, cost: 200, daily: -3, totalReturn: 0, realized: 0),
+            FundHistoryPoint(date: "2026-11-30", value: 1, cost: 100, daily: 0, totalReturn: 100, realized: 0),
+            FundHistoryPoint(date: "2026-12-01", value: 1, cost: 100, daily: 10, totalReturn: 110, realized: 0),
+            FundHistoryPoint(date: "2026-12-02", value: 1, cost: 200, daily: -3, totalReturn: 107, realized: 0),
         ]
         let stats = FundCalendar.monthStats(points, year: 2026, month: 12)
         #expect(stats.periodReturn == 7)
@@ -220,5 +235,21 @@ struct FundCalendarTests {
         #expect(stats.lossDays == 1)
         let rate = try #require(stats.returnRate, "月末成本是正数，应当算得出收益率")
         #expect(abs(rate - 7.0 / 200.0) < 1e-12)
+    }
+
+    @Test("defaultSelectedDate：这个月有「今天」就选今天，否则选最后一个净值日")
+    func defaultSelectedDate() {
+        let today = "2026-12-08"
+        let decCells = cells(2026, 12, today: today, first: "2026-12-01", latest: "2026-12-07")
+        let points = [point("2026-12-01", daily: 1), point("2026-12-07", daily: 2)]
+        #expect(
+            FundCalendar.defaultSelectedDate(
+                year: 2026, month: 12, today: today, points: points, cells: decCells) == today)
+        let novCells = cells(
+            2026, 11, today: today, first: "2026-11-01", latest: "2026-11-28", daily: ["2026-11-28": 1])
+        let novPoints = [point("2026-11-28", daily: 1)]
+        #expect(
+            FundCalendar.defaultSelectedDate(
+                year: 2026, month: 11, today: today, points: novPoints, cells: novCells) == "2026-11-28")
     }
 }

@@ -77,6 +77,11 @@ public enum WeizhangMessages {
 
     // MARK: 举报详情
 
+    public static let edit = "编辑"
+    public static let editReportTitle = "编辑举报"
+    public static let saveChanges = "保存修改"
+    public static let savedChanges = "已保存修改"
+
     public static func detailTitle(plate: String, type: String) -> String {
         "\(plate) · \(type)"
     }
@@ -284,6 +289,7 @@ public enum WeizhangMessages {
     public static let mapLoading = "正在加载地图…"
     public static let mapFailed = "地图加载失败"
     public static let locating = "正在定位…"
+    public static let relocate = "定位"
     public static let pickLocation = "点击地图，选择违法发生的位置"
     public static let addressUnknown = "没有查到这个位置的地址"
     public static let locateFailed = "定位失败，请重试"

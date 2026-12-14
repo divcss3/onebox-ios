@@ -33,6 +33,8 @@ private struct WeizhangPage: View {
     @State private var presetsOpen = false
     @State private var remarksOpen = false
     @State private var marksOpen = false
+    @State private var editModel: ReportEditModel?
+    @State private var editMap: MapPickerModel?
     /// showsPhotoPicker 与 showsFileImporter 是「选择视频」菜单打开两个系统选择器的开关（选择器挂在页面上，见 `videoImporter`）。
     @State private var showsPhotoPicker = false
     @State private var showsFileImporter = false
@@ -91,11 +93,25 @@ private struct WeizhangPage: View {
         .sheet(
             isPresented: Binding(
                 get: { model.detail != nil },
-                set: { if !$0 { model.closeDetail() } })
+                set: { if !$0 { model.closeDetail() } }),
+            onDismiss: { presentScheduledEdit() }
         ) {
             if let detail = model.detail {
-                ReportDetailView(detail: detail, context: context)
-                    .sheetDetents()
+                ReportDetailView(detail: detail, context: context) {
+                    model.reports.scheduleEdit(detail.report)
+                    model.closeDetail()
+                }
+                .sheetDetents()
+            }
+        }
+        .sheet(item: $editModel) { editor in
+            if let meta = model.meta, let editMap {
+                ReportEditView(
+                    model: editor, meta: meta, map: editMap,
+                    onManageAddresses: { presetsOpen = true },
+                    onPickRemark: { remarksOpen = true }
+                )
+                .sheetDetents()
             }
         }
         // 启动信息与列表的第一次读取由 `.task` 做（读完才开始轮询）；被别的标签盖住或 App 进了后台就歇着，回来补读一次。
@@ -119,6 +135,27 @@ private struct WeizhangPage: View {
         // 下一个视频的地图还停在上一个的位置。
         .onChange(of: editor.place?.gcj02) { _, point in map.pointChanged(to: point) }
         .onChange(of: editor.locating) { _, busy in map.busyChanged(to: busy) }
+    }
+
+    /// presentScheduledEdit 在详情弹层消失后打开编辑表单，避免两个 sheet 同时在场。
+    private func presentScheduledEdit() {
+        guard let id = model.reports.takePendingEdit(), let meta = model.meta,
+            let report = model.reports.reports.first(where: { $0.id == id })
+        else { return }
+        let api = LiveWeizhangAPI(client: context.api)
+        let editor = ReportEditModel(
+            report: report, geoAPI: api, reportsAPI: api, toasts: context.toasts)
+        editor.onSaved = { [weak model] updated in
+            model?.reports.applyUpdate(updated)
+        }
+        let mapModel = MapPickerModel { request in
+            await context.images.image(at: WeizhangGeo.mapPath, query: request.query, using: context.api)
+        }
+        mapModel.onPick = { point in
+            Task { await editor.pick(point) }
+        }
+        editMap = mapModel
+        editModel = editor
     }
 
     /// showsPickButton 与 Web 一致：选了视频之后入口就消失，换视频要先放弃当前这一个。

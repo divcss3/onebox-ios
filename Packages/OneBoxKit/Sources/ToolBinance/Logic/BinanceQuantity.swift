@@ -1,6 +1,6 @@
 import Foundation
 
-/// BinanceQuantity 是下单数量与止盈金额的网格，口径逐条对应 Web 的 `qty.ts`。
+/// BinanceQuantity 是下单数量的网格，口径逐条对应 Web 的 `qty.ts`。
 /// 页面的数量滑块最小 0.5 张、步进 0.5：只给粗一点的档位，好在手机上拖；云服务本身仍认 0.1 的整数倍，所以这里不是它的限制。
 /// 0.5 的倍数在二进制浮点里是精确的，乘除不会带出噪声；发给云服务的数量一律先收到网格上。
 /// 运算的先后顺序也照 Web 来，两端对同一个数收到同一格。
@@ -18,10 +18,5 @@ public enum BinanceQuantity {
     /// snap 把数量收到 0.5 张的网格上，再收进 `lower...upper`。
     public static func snap(_ value: Double, lower: Double, upper: Double) -> Double {
         Swift.min(upper, Swift.max(lower, (value / step).rounded() * step))
-    }
-
-    /// maxProfit 是止盈金额的上限：张数乘每张的上限，收到分。
-    public static func maxProfit(totalLots: Double, perLot: Double) -> Double {
-        (totalLots * perLot * 100).rounded() / 100
     }
 }

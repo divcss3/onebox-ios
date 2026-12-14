@@ -15,7 +15,7 @@ struct FundReturnPresentationTests {
     func stats() {
         let stats = RangeStats(periodReturn: 200, winDays: 2, lossDays: 1, returnRate: 0.1, filtered: [])
         #expect(FundReturnPresentation.periodReturn(stats) == "+200.00")
-        #expect(FundReturnPresentation.winLoss(stats) == "2/1")
+        #expect(FundReturnPresentation.winLoss(stats) == "2 / 1")
         #expect(FundReturnPresentation.rate(stats) == "10.00%")
     }
 
@@ -34,6 +34,21 @@ struct FundReturnPresentationTests {
     @Test("横轴上每一天的写法是去掉年份的日期")
     func labels() {
         #expect(FundReturnPresentation.labels(points) == ["12-03", "12-04", "12-07"])
+    }
+
+    @Test("区间日期写成 MM/DD – MM/DD")
+    func chartDateRange() {
+        #expect(FundReturnPresentation.chartDateRange(points) == "12/03 – 12/07")
+        #expect(FundReturnPresentation.chartDateRange([]) == nil)
+    }
+
+    @Test("盈/亏横条按天数比例切分，至少 12 pt，某一侧为零就不画")
+    func winLossBars() {
+        #expect(FundReturnPresentation.winLossBarWidths(win: 0, loss: 0) == WinLossBarWidths(win: 0, loss: 0))
+        #expect(FundReturnPresentation.winLossBarWidths(win: 9, loss: 0) == WinLossBarWidths(win: 112, loss: 0))
+        let split = FundReturnPresentation.winLossBarWidths(win: 9, loss: 11)
+        #expect(abs(split.win + split.loss - 112) < 1e-9)
+        #expect(split.win >= 12 && split.loss >= 12)
     }
 
     @Test("选中的那一天读出日期与累计收益；没选或下标已经出了范围就没有读数")
@@ -136,6 +151,13 @@ struct FundReturnPresentationTests {
         #expect(FundReturnMessages.monthTitle(year: 2026, month: 12) == "2026-12")
         #expect(FundReturnMessages.yearTitle(year: 2026) == "2026年")
         #expect(FundReturnMessages.monthName(11) == "11月")
-        #expect(FundReturnMessages.winLossText(win: 5, loss: 3) == "5/3")
+        #expect(FundReturnMessages.winLossText(win: 5, loss: 3) == "5 / 3")
+    }
+
+    @Test("明细卡第二行用全角空格隔开累计收益与市值")
+    func calendarDetailLines() throws {
+        let lines = try #require(
+            FundReturnPresentation.calendarDetailLines(cell(.pl, daily: 24.5), point: points[2]))
+        #expect(lines.footnote == "累计收益 +120.50　市值 1,120.50")
     }
 }

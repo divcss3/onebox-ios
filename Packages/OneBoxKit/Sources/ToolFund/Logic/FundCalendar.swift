@@ -93,34 +93,39 @@ enum FundCalendar {
         return (1...12).map { YearMonthCell(month: $0, total: has[$0 - 1] ? totals[$0 - 1] : nil) }
     }
 
-    /// monthStats 算某个月的盈亏：当日收益相加，零不算盈也不算亏；收益率是合计除以月末最后一个净值日的成本。
+    /// monthStats 算某个月的盈亏：窗口末累计减月初前最近一天的累计，盈/亏天数按当日收益符号；收益率用窗口末成本。
     static func monthStats(_ points: [FundHistoryPoint], year: Int, month: Int) -> CalendarPeriodStats {
         periodStats(points, year: year, month: month)
     }
 
-    /// yearStats 算某一年的盈亏；口径与 `monthStats` 相同。
+    /// yearStats 算某一年的盈亏；口径与 `monthStats` 相同（窗口末累计减年初前最近一天的累计）。
     static func yearStats(_ points: [FundHistoryPoint], year: Int) -> CalendarPeriodStats {
-        let prefix = "\(year)-"
-        let filtered = points.filter { $0.date.hasPrefix(prefix) }
-        return aggregateStats(filtered)
+        let start = FundDates.format(year, 1, 1)
+        let end = FundDates.format(year, 12, 31)
+        return calendarPeriodStats(FundRangeMath.windowStats(points, from: start, through: end))
     }
 
     private static func periodStats(_ points: [FundHistoryPoint], year: Int, month: Int) -> CalendarPeriodStats {
-        let prefix = FundReturnMessages.monthTitle(year: year, month: month)
-        let filtered = points.filter { $0.date.hasPrefix(prefix + "-") }
-        return aggregateStats(filtered)
+        let start = FundDates.format(year, month, 1)
+        let end = FundDates.format(year, month, FundDates.daysInMonth(year, month))
+        return calendarPeriodStats(FundRangeMath.windowStats(points, from: start, through: end))
     }
 
-    private static func aggregateStats(_ filtered: [FundHistoryPoint]) -> CalendarPeriodStats {
-        guard let last = filtered.last else {
-            return CalendarPeriodStats(periodReturn: 0, winDays: 0, lossDays: 0, returnRate: nil)
+    private static func calendarPeriodStats(_ stats: RangeStats) -> CalendarPeriodStats {
+        CalendarPeriodStats(
+            periodReturn: stats.periodReturn, winDays: stats.winDays, lossDays: stats.lossDays,
+            returnRate: stats.returnRate)
+    }
+
+    /// defaultSelectedDate 是月视图打开或翻页后的默认选中：这个月里有「今天」就选今天，否则选这个月最后一个有净值日的日子。
+    static func defaultSelectedDate(
+        year: Int, month: Int, today: String, points: [FundHistoryPoint], cells: [CalendarCell]
+    ) -> String? {
+        let prefix = FundReturnMessages.monthTitle(year: year, month: month) + "-"
+        if today.hasPrefix(prefix), cells.contains(where: { $0.date == today && $0.kind != .pad }) {
+            return today
         }
-        let periodReturn = filtered.reduce(0) { $0 + $1.daily }
-        let winDays = filtered.filter { $0.daily > 0 }.count
-        let lossDays = filtered.filter { $0.daily < 0 }.count
-        return CalendarPeriodStats(
-            periodReturn: periodReturn, winDays: winDays, lossDays: lossDays,
-            returnRate: last.cost > 0 ? periodReturn / last.cost : nil)
+        return points.last { $0.date.hasPrefix(prefix) }?.date
     }
 
     /// dailyByDate 把点整理成「日期 → 当日收益」，日历按日期查。

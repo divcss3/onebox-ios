@@ -76,6 +76,8 @@ public struct OneBoxButton: View {
                     Image(systemName: systemImage)
                 }
                 Text(title)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             // 最小高度放在标签里而不是外面：这样按钮的底与可点范围一起撑高，不会出现看着小、点着也只有那么小的情况。
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: size == .small ? Self.smallLabelHeight : nil)

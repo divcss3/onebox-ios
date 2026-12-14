@@ -71,7 +71,7 @@ struct ProfitCalendarModelTests {
         #expect(model.title == "2027年", "今年之后翻不动")
     }
 
-    @Test("点一格选中，再点同一格放掉；点另一格换成另一格")
+    @Test("点一格选中，再点同一格仍保持；点另一格换成另一格")
     func selecting() {
         let model = ProfitCalendarModel(today: "2026-12-08")
         model.select("2026-12-03")
@@ -79,7 +79,7 @@ struct ProfitCalendarModelTests {
         model.select("2026-12-04")
         #expect(model.selected == "2026-12-04")
         model.select("2026-12-04")
-        #expect(model.selected == nil)
+        #expect(model.selected == "2026-12-04")
     }
 
     @Test("翻页、换粒度都放掉选中的格子")

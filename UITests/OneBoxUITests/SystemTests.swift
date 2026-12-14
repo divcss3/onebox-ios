@@ -76,19 +76,15 @@ final class SystemTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["DeepSeek"].waitForExistence(timeout: 5), "详情页以组名为标题")
         XCTAssertTrue(item("system.balance.deepseek.item.总余额", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(item("system.balance.deepseek.item.总余额", in: app).label.contains("¥12.34"))
-        XCTAssertTrue(item("system.balance.deepseek.time", in: app).label.hasPrefix("查询于 "))
+        XCTAssertTrue(item("system.deepseek.pricing", in: app).exists)
+        XCTAssertFalse(item("system.field.deepseek.api_key.status", in: app).exists, "不再显示更新人邮箱")
 
-        // 密钥与别的设置一样直接显示（红线 13）。
         let key = app.textFields["system.field.deepseek.api_key"]
         XCTAssertTrue(key.exists)
         XCTAssertEqual(key.value as? String, "FixtureSecret_deepseek_api_key")
         XCTAssertEqual(app.secureTextFields.count, 0, "没有任何遮成圆点的输入框")
         XCTAssertEqual(app.textFields["system.field.deepseek.model"].value as? String, "deepseek-chat")
-        XCTAssertTrue(
-            item("system.field.deepseek.api_key.status", in: app).label.hasPrefix("me@example.test 更新于 "),
-            "保存过的项写谁什么时候保存的")
-        XCTAssertFalse(item("system.field.deepseek.model.status", in: app).exists, "没保存过的项没有这一行")
-        XCTAssertFalse(app.buttons["system.field.deepseek.api_key.save"].isEnabled, "没改过就没有可保存的")
+        XCTAssertFalse(app.buttons["system.group.deepseek.save"].isEnabled, "没改过就不能保存")
         attachScreenshot("system-deepseek-light-standard")
 
         // 退回根页面，各组都还在。
@@ -122,7 +118,7 @@ final class SystemTests: XCTestCase {
     func testSavingShowsAToast() {
         let app = launch(.light, .standard)
         tapWhenSettled(item("system.row.deepseek", in: app))
-        let save = app.buttons["system.field.deepseek.model.save"]
+        let save = app.buttons["system.group.deepseek.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 10))
         XCTAssertFalse(save.isEnabled)
 
@@ -142,7 +138,7 @@ final class SystemTests: XCTestCase {
         let field = app.textFields["system.field.deepseek.api_key"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         replaceText(of: field, with: "sk bad value")
-        tapWhenSettled(app.buttons["system.field.deepseek.api_key.save"])
+        tapWhenSettled(app.buttons["system.group.deepseek.save"])
 
         let error = item("system.field.deepseek.api_key.error", in: app)
         XCTAssertTrue(error.waitForExistence(timeout: 10))
@@ -157,18 +153,19 @@ final class SystemTests: XCTestCase {
     func testRestoringTheDefaultShowsAToast() {
         let app = launch(.light, .standard)
         tapWhenSettled(item("system.row.backup", in: app))
-        let restore = app.buttons["system.field.backup.interval_hours.restore"]
-        XCTAssertTrue(restore.waitForExistence(timeout: 10), "保存过、又有默认值的项才有「恢复默认」")
-        XCTAssertFalse(app.buttons["system.field.backup.passphrase.restore"].exists, "没有默认值的项没有它")
-        XCTAssertFalse(app.buttons["system.field.backup.google_client_id.restore"].exists)
+        let restore = app.buttons["system.group.backup.restore"]
+        let save = app.buttons["system.group.backup.save"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 10), "有默认值的组才显示「恢复默认」")
         XCTAssertEqual(app.textFields["system.field.backup.interval_hours"].value as? String, "6")
         attachScreenshot("system-backup-light-standard")
 
         tapWhenSettled(restore)
-
-        XCTAssertTrue(waitForToast("success", containing: "已恢复默认", in: app))
-        XCTAssertTrue(waitForDisappearance(of: restore), "回到默认之后就没有可恢复的了")
         XCTAssertEqual(app.textFields["system.field.backup.interval_hours"].value as? String, "12")
+        XCTAssertTrue(save.isEnabled)
+        tapWhenSettled(save)
+
+        XCTAssertTrue(waitForToast("success", containing: "已保存", in: app))
+        XCTAssertFalse(restore.isEnabled, "草稿已是默认值时「恢复默认」停用")
     }
 
     // MARK: 余额
@@ -203,9 +200,6 @@ final class SystemTests: XCTestCase {
         tapWhenSettled(item("system.row.openrouter", in: app))
         let field = app.textFields["system.field.openrouter.model"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
-        let status = item("system.field.openrouter.model.choices", in: app)
-        waitUntil(status, "label CONTAINS '共 5 项'", "候选项取到后状态行写项数")
-        XCTAssertTrue(status.label.contains("已只按性能指数排序"), "服务器的降级说明要带出来")
         attachScreenshot("system-openrouter-light-standard")
 
         tapWhenSettled(app.buttons["system.field.openrouter.model.menu"])
@@ -216,7 +210,7 @@ final class SystemTests: XCTestCase {
         option.tap()
 
         waitUntil(field, "value == 'nova/charlie:free'", "选中只是把值填进输入框")
-        XCTAssertTrue(app.buttons["system.field.openrouter.model.save"].isEnabled, "填了就有可保存的")
+        XCTAssertTrue(app.buttons["system.group.openrouter.save"].isEnabled, "填了就有可保存的")
         XCTAssertFalse(item("toast.success", in: app).exists, "选一项不等于保存")
     }
 

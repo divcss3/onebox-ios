@@ -44,6 +44,11 @@ public enum WeizhangPresentation {
         report.status != .submitting
     }
 
+    /// canEdit 说这条举报能不能改字段：待提交与失败可以，提交中与已提交的不行（与 `ReportEditNavigation.canEdit` 相同，详情按钮读它）。
+    public static func canEdit(_ report: WeizhangReport) -> Bool {
+        ReportEditNavigation.canEdit(report)
+    }
+
     /// submitTitle 是「提交」那个按钮上的字：失败了的是「重新举报」，其余是「立即举报」；等着确认时是「确认举报」。
     public static func submitTitle(for report: WeizhangReport, confirming: Bool) -> String {
         if confirming { return WeizhangMessages.confirmSubmit }

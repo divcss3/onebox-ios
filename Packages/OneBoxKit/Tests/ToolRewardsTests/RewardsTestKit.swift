@@ -26,56 +26,18 @@ let networkDown = ApiError(status: 0, message: "网络连接失败，请检查�
 
 // MARK: 样例数据（明显是假的；构造方式与 Web 的 `fixtures.ts` 同一份，默认值也一样）
 
+func sampleTasks(incomplete: Int = 0) -> AccountTasks {
+    AccountTasks(incomplete: incomplete)
+}
+
 func sampleStats(
     balance: Int? = 12345, level: String = "", status: String = "completed",
     lastRunAt: String = "2026-11-21T07:00:00Z", lastCollected: Int? = 35, lastSuccess: Bool? = true,
-    lastError: String = "", totalCollected: Int? = 700, runs: Int? = 20, tasks: AccountTasks? = nil,
-    punchCards: [PunchCard] = []
+    lastError: String = "", totalCollected: Int? = 700, runs: Int? = 20, tasks: AccountTasks? = nil
 ) -> AccountStats {
     AccountStats(
         balance: balance, level: level, status: status, lastRunAt: lastRunAt, lastCollected: lastCollected,
-        lastSuccess: lastSuccess, lastError: lastError, totalCollected: totalCollected, runs: runs, tasks: tasks,
-        punchCards: punchCards)
-}
-
-func sampleTask(
-    activity: String = "daily-check-in", label: String = "Daily Check-In", platform: String = "mobile",
-    category: TaskCategory = .completed, reason: String = "already-complete", message: String = "Already completed",
-    title: String = "", points: Int? = 0
-) -> TaskItem {
-    TaskItem(
-        activity: activity, label: label, platform: platform, category: category, reason: reason, message: message,
-        title: title, points: points)
-}
-
-/// incompleteTask 是没做完的一项：默认缘由是「步骤没做完」，没有核实到的点数。
-func incompleteTask(
-    activity: String = "daily-check-in", platform: String = "mobile", reason: String = "step-incomplete",
-    message: String = "step incomplete", title: String = ""
-) -> TaskItem {
-    sampleTask(
-        activity: activity, platform: platform, category: .incomplete, reason: reason, message: message, title: title,
-        points: nil)
-}
-
-/// tasksOf 按条目的类别数出各类的总数，省得每个测试都手写 counts。
-func tasksOf(_ items: [TaskItem], counts: TaskCounts? = nil) -> AccountTasks {
-    func tally(_ category: TaskCategory) -> Int { items.filter { $0.category == category }.count }
-    return AccountTasks(
-        counts: counts
-            ?? TaskCounts(
-                incomplete: tally(.incomplete), completed: tally(.completed), unavailable: tally(.unavailable),
-                notApplicable: tally(.notApplicable)),
-        items: items)
-}
-
-func samplePunchCard(
-    title: String = "充分利用十一月", doneSteps: Int? = 2, totalSteps: Int? = 5, lockedSteps: Int? = 0,
-    pointsGained: Int? = 0, pointsAvailable: Int? = 50, complete: Bool = false
-) -> PunchCard {
-    PunchCard(
-        title: title, doneSteps: doneSteps, totalSteps: totalSteps, lockedSteps: lockedSteps,
-        pointsGained: pointsGained, pointsAvailable: pointsAvailable, complete: complete)
+        lastSuccess: lastSuccess, lastError: lastError, totalCollected: totalCollected, runs: runs, tasks: tasks)
 }
 
 func sampleAccount(
@@ -141,17 +103,6 @@ func sampleRun(
         currentAccount: currentAccount)
 }
 
-func sampleHistoryRun(_ id: String, status: String = "completed", accounts: [HistoryAccount]? = nil) -> HistoryRun {
-    HistoryRun(
-        runID: id, operation: "rewards", status: status, startedAt: "2026-11-21T07:00:00Z",
-        endedAt: "2026-11-21T07:12:30Z", collected: 35,
-        accounts: accounts ?? [
-            HistoryAccount(
-                email: "user1@example.test", status: "completed", balance: 12345, collected: 35, error: "",
-                incomplete: nil)
-        ])
-}
-
 func sampleLog(
     _ id: Int, level: String = "info", user: String = "MAIN", platform: String = "MAIN", title: String = "API"
 ) -> LogEntry {
@@ -160,18 +111,18 @@ func sampleLog(
         message: "message \(id)")
 }
 
-/// sampleOverview 与 Web 的 `overview()` 一样：服务空闲、已是最新、有一个跑过的账号和一条运行记录。
+/// sampleOverview 与 Web 的 `overview()` 一样：服务空闲、已是最新、有一个跑过的账号。
 func sampleOverview(
     installed: Bool = true, service: Service = sampleService(),
     release: Release = sampleRelease(
         latest: "5.0.0", url: githubReleases + "5.0.0", updateAvailable: false),
     pendingApply: Bool = false, schedule: Schedule? = sampleSchedule(), run: RunSummary? = nil,
-    accounts: [Account]? = nil, history: [HistoryRun]? = nil, errors: [LogEntry] = [], degraded: [String] = []
+    accounts: [Account]? = nil, errors: [LogEntry] = [], degraded: [String] = []
 ) -> Overview {
     Overview(
         installed: installed, service: service, release: release, pendingApply: pendingApply, schedule: schedule,
         run: run, accounts: accounts ?? [sampleAccount(1, stats: sampleStats())],
-        history: history ?? [sampleHistoryRun("r1")], errors: errors, degraded: degraded)
+        errors: errors, degraded: degraded)
 }
 
 // MARK: 假接口

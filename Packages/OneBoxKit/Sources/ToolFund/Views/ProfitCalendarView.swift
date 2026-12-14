@@ -75,7 +75,7 @@ struct ProfitCalendarView: View {
                 enabled: calendar.canGoPrevious(firstDate: history.firstDate), identifier: "fund.calendar.previous"
             ) { calendar.previous(firstDate: history.firstDate) }
             Text(stepperTitle)
-                .font(.subheadline.weight(.medium).monospacedDigit())
+                .font(.headline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.ink)
                 // 标题不折行：折了行 `ViewThatFits` 就以为并排放得下，实际是把「2026」与「-12」拆成两行。
                 .fixedSize()
@@ -113,49 +113,73 @@ struct ProfitCalendarView: View {
 
     // MARK: 明细
 
-    /// detail 是点中一格之后的说明；没点就是一句提示。放在格子上面（点的时候一定看得见），并始终占着两行的位置，免得点一下格子就往下顶。
-    private var detail: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if let info = detailText {
-                Text(verbatim: info.title)
-                    .font(.subheadline.weight(.medium).monospacedDigit())
-                    .foregroundStyle(.ink)
+    /// detail 是月视图的明细卡：默认选中有记录的一天，展示当日收益与累计、市值。
+    @ViewBuilder private var detail: some View {
+        if calendar.mode == .month {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                if let lines = detailLines, let cell = detailCell {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                        Text(verbatim: lines.date)
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(.ink)
+                        if !lines.weekday.isEmpty {
+                            Text(verbatim: lines.weekday)
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(.inkSoft)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Token.shade.opacity(0.08), in: .capsule)
+                        }
+                        Spacer(minLength: 0)
+                        HStack(spacing: Spacing.xs) {
+                            Text(FundMessages.dailyLabel)
+                                .font(.caption)
+                                .foregroundStyle(.inkSoft)
+                            Text(verbatim: lines.dailyText)
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(lines.dailyTone?.style ?? Token.ink)
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(detailAccessibilityTitle(cell: cell, lines: lines))
                     .accessibilityIdentifier("fund.calendar.detail.title")
-                if let second = info.detail {
-                    Text(verbatim: second)
-                        .font(.subheadline.monospacedDigit())
+                    if let foot = lines.footnote {
+                        Text(verbatim: foot)
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.inkSoft)
+                            .accessibilityIdentifier("fund.calendar.detail.more")
+                    }
+                } else {
+                    Text(FundReturnMessages.noRecord)
+                        .font(.subheadline)
                         .foregroundStyle(.inkSoft)
-                        .accessibilityIdentifier("fund.calendar.detail.more")
+                        .accessibilityIdentifier("fund.calendar.detail.title")
                 }
-            } else {
-                Text(FundReturnMessages.calendarHint)
-                    .font(.subheadline)
-                    .foregroundStyle(.inkSoft)
-                    .accessibilityIdentifier("fund.calendar.detail.hint")
             }
+            .padding(Spacing.md)
+            .frame(maxWidth: .infinity, minHeight: detailHeight, alignment: .topLeading)
+            .background(Token.shade.opacity(0.06), in: .rect(cornerRadius: Radius.control))
         }
-        .frame(maxWidth: .infinity, minHeight: detailHeight, alignment: .topLeading)
     }
 
-    /// detailText 按点中的格子算说明：月视图的键是日期，年视图的键是「年-月」。
-    private var detailText: (title: String, detail: String?)? {
+    private var detailCell: CalendarCell? {
         guard let key = calendar.selected else { return nil }
-        switch calendar.mode {
-        case .month:
-            let cells = MonthGrid.cells(history: history, calendar: calendar)
-            guard let cell = cells.first(where: { $0.date == key }) else { return nil }
-            let point = history.points.last { $0.date == key }
-            return FundReturnPresentation.cellDetail(cell, point: point)
-        case .year:
-            let months = FundCalendar.yearMonths(year: calendar.year, points: history.points)
-            guard
-                let cell = months.first(where: {
-                    FundReturnMessages.monthTitle(year: calendar.year, month: $0.month) == key
-                })
-            else { return nil }
-            return (FundReturnPresentation.monthDetail(year: calendar.year, cell: cell), nil)
-        }
+        return MonthGrid.cells(history: history, calendar: calendar).first { $0.date == key }
     }
+
+    /// detailLines 把选中的格子拆成明细卡上要用的几行；没有选中时返回 nil，由外层写「没有记录」。
+    private var detailLines: CalendarDetailLines? {
+        guard let cell = detailCell else { return nil }
+        let point = history.points.last { $0.date == cell.date }
+        return FundReturnPresentation.calendarDetailLines(cell, point: point)
+    }
+
+    private func detailAccessibilityTitle(cell: CalendarCell, lines: CalendarDetailLines) -> String {
+        let point = history.points.last { $0.date == cell.date }
+        if let title = FundReturnPresentation.cellDetail(cell, point: point)?.title { return title }
+        return "\(lines.date) \(lines.weekday) · \(FundMessages.dailyLabel) \(lines.dailyText)"
+    }
+
 }
 
 /// MonthGrid 是月视图：周一到周五五列，首行用空位对齐。
@@ -228,8 +252,8 @@ private struct MonthCellView: View {
             Button(action: action) {
                 VStack(spacing: 2) {
                     Text(verbatim: "\(cell.day)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.inkSoft)
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(dayNumberColor)
                     content
                 }
                 .frame(maxWidth: .infinity, minHeight: height)
@@ -279,16 +303,32 @@ private struct MonthCellView: View {
         !cell.date.isEmpty && FundDates.isBefore(today, cell.date)
     }
 
-    private var cellBackground: Color {
-        if isSelected { return Token.link.opacity(0.12) }
-        if cell.isToday { return Token.accent.opacity(0.06) }
-        return Color.clear
+    private var dayNumberColor: Color {
+        if isFutureDay { return Token.inkMuted }
+        return Token.ink
     }
 
-    /// border 是格子的边：选中是强调色，今天是淡一些的强调色，其余是一层发丝线。
+    private var cellBackground: Color {
+        if isSelected { return Token.link.opacity(0.12) }
+        switch cell.kind {
+        case .pl:
+            guard let daily = cell.daily else { return Color.clear }
+            if daily > 0 { return Token.rise.opacity(0.1) }
+            if daily < 0 { return Token.fall.opacity(0.1) }
+            return Token.shade.opacity(0.06)
+        case .rest, .blank:
+            return isFutureDay ? Token.shade.opacity(0.04) : Color.clear
+        case .dash:
+            return Color.clear
+        case .pad:
+            return Color.clear
+        }
+    }
+
+    /// border 是格子的边：选中是强调色，其余是一层发丝线。
     private var border: Color {
         if isSelected { return Token.link }
-        return cell.isToday ? Token.accent.opacity(0.4) : Token.shade.opacity(0.06)
+        return Token.shade.opacity(0.06)
     }
 }
 
@@ -341,9 +381,10 @@ private struct YearCellView: View {
             }
             .frame(maxWidth: .infinity, minHeight: height)
             .padding(.horizontal, 2)
+            .background(yearCellFill, in: .rect(cornerRadius: Radius.control))
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                    .strokeBorder(isSelected ? Token.accent : Token.shade.opacity(0.06), lineWidth: isSelected ? 2 : 1)
+                    .strokeBorder(isSelected ? Token.link : Token.shade.opacity(0.06), lineWidth: isSelected ? 2 : 1)
             }
             .contentShape(Rectangle())
         }
@@ -352,5 +393,13 @@ private struct YearCellView: View {
         .accessibilityLabel(FundReturnPresentation.monthDetail(year: year, cell: cell))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("fund.calendar.month.\(cell.month)")
+    }
+
+    private var yearCellFill: Color {
+        if isSelected { return Token.link.opacity(0.12) }
+        guard let total = cell.total else { return Color.clear }
+        if total > 0 { return Token.rise.opacity(0.1) }
+        if total < 0 { return Token.fall.opacity(0.1) }
+        return Token.shade.opacity(0.06)
     }
 }

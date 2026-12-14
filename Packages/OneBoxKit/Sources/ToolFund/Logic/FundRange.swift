@@ -68,15 +68,35 @@ enum FundRangeMath {
 
     static func stats(_ points: [FundHistoryPoint], today: String, range: FundRange) -> RangeStats {
         let filtered = filter(points, today: today, range: range)
+        return windowStats(points, filtered: filtered, baseBefore: range.cutoff(today: today))
+    }
+
+    /// windowStats 按闭区间 [起, 止] 算盈亏：`filtered` 是窗口里的点（升序），`baseBefore` 取窗口开始前最近一天的累计收益。
+    static func windowStats(
+        _ points: [FundHistoryPoint], filtered: [FundHistoryPoint], baseBefore start: String?
+    ) -> RangeStats {
         guard let last = filtered.last else {
             return RangeStats(periodReturn: 0, winDays: 0, lossDays: 0, returnRate: nil, filtered: [])
         }
-        let base = range.cutoff(today: today).map { baseTotalReturn(points, before: $0) } ?? 0
+        let base = start.map { baseTotalReturn(points, before: $0) } ?? 0
         let periodReturn = last.totalReturn - base
         let winDays = filtered.filter { $0.daily > 0 }.count
         let lossDays = filtered.filter { $0.daily < 0 }.count
         return RangeStats(
             periodReturn: periodReturn, winDays: winDays, lossDays: lossDays,
             returnRate: last.cost > 0 ? periodReturn / last.cost : nil, filtered: filtered)
+    }
+
+    /// windowStats 取 `from`（含）到 `through`（含）之间的净值日；`from` 为 nil 时从最早的点开始。
+    static func windowStats(
+        _ points: [FundHistoryPoint], from start: String?, through end: String
+    ) -> RangeStats {
+        let filtered =
+            points.filter { point in
+                if let start, FundDates.isBefore(point.date, start) { return false }
+                if FundDates.isBefore(end, point.date) { return false }
+                return true
+            }
+        return windowStats(points, filtered: filtered, baseBefore: start)
     }
 }

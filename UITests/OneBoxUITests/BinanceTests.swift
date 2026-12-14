@@ -137,9 +137,7 @@ final class BinanceTests: XCTestCase {
         XCTAssertEqual(sideOrder(in: app), ["short", "long"], "空头有持仓而多头只有挂单：手上有仓位的先出现")
         XCTAssertEqual(item("binance.side.long.title", in: app).label, "多头挂单中")
         XCTAssertEqual(item("binance.side.long.entry.line", in: app).label, "做多 1 张，挂在 611.90，已成交 0.3 / 1，已挂 12 秒。")
-        XCTAssertEqual(
-            item("binance.side.long.entry.note", in: app).label,
-            "挂单只在盘口排队等成交，成交之后云服务会立刻挂上止盈单；撤销只影响这张没成交的单，另一个方向不受影响。")
+        XCTAssertFalse(item("binance.side.long.entry.note", in: app).exists, "挂单说明已去掉")
         XCTAssertFalse(item("binance.side.long.entry.verifying", in: app).exists, "多头的单在正常排队，不是核实中")
         attachScreenshot("binance-pending-light-standard")
 

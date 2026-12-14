@@ -8,14 +8,16 @@ import SwiftUI
 struct ReportDetailView: View {
     let detail: WeizhangDetail
     let context: ToolContext
+    let onEdit: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var video: ReportVideoModel
     @State private var enlarged: WeizhangReportShot?
 
-    init(detail: WeizhangDetail, context: ToolContext) {
+    init(detail: WeizhangDetail, context: ToolContext, onEdit: @escaping () -> Void = {}) {
         self.detail = detail
         self.context = context
+        self.onEdit = onEdit
         _video = State(
             initialValue: ReportVideoModel(reportID: detail.report.id, api: LiveWeizhangAPI(client: context.api)))
     }
@@ -38,6 +40,12 @@ struct ReportDetailView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(WeizhangMessages.close) { dismiss() }
                         .accessibilityIdentifier("weizhang.detail.close")
+                }
+                if WeizhangPresentation.canEdit(report) {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(WeizhangMessages.edit, action: onEdit)
+                            .accessibilityIdentifier("weizhang.detail.edit")
+                    }
                 }
             }
             .sheet(item: $enlarged) { RemoteShotViewer(reportID: report.id, shot: $0) }

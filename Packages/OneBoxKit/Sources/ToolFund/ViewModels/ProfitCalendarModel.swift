@@ -76,9 +76,23 @@ final class ProfitCalendarModel {
         shift(by: 1)
     }
 
-    /// select 点一格：点中已经选中的那格就放掉。
+    /// select 点一格选中那一天；已选中再点同一格仍保持选中（日历没有「无选中」状态）。
     func select(_ key: String) {
-        selected = selected == key ? nil : key
+        selected = key
+    }
+
+    /// applyDefaultSelection 在月视图下选中默认日期：有「今天」选今天，否则选这个月最后一个有记录的净值日。
+    func applyDefaultSelection(history: FundHistory) {
+        guard mode == .month else {
+            selected = nil
+            return
+        }
+        let cells = FundCalendar.monthCells(
+            year: year, month: month, today: history.today, firstDate: history.firstDate,
+            latestDate: history.latestDate, dailyByDate: FundCalendar.dailyByDate(history.points),
+            restDays: Set(history.restDays))
+        selected = FundCalendar.defaultSelectedDate(
+            year: year, month: month, today: history.today, points: history.points, cells: cells)
     }
 
     private func shift(by delta: Int) {

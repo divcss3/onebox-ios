@@ -95,72 +95,9 @@ public struct RunSummary: Decodable, Sendable, Equatable {
     }
 }
 
-/// TaskCategory 是任务的四种归类：没做完（含没能确认）、做完了、这个账号没有、脚本不会做。
-public enum TaskCategory: String, Sendable, Equatable {
-    case incomplete, completed, unavailable
-    case notApplicable = "not_applicable"
-}
-
-extension TaskCategory: Decodable {
-    /// 认不出的归类按「脚本不处理」收：它在页面上默认收起，不会假装成没做完或做完了。
-    public init(from decoder: any Decoder) throws {
-        let raw = try decoder.singleValueContainer().decode(String.self)
-        self = TaskCategory(rawValue: raw) ?? .notApplicable
-    }
-}
-
-/// TaskItem 是账号最近一次运行里的一项任务。`label`、`message` 是脚本给的英文，页面认不出 `activity` 或 `reason` 时才拿来顶上。
-public struct TaskItem: Decodable, Sendable, Equatable {
-    public let activity: String
-    public let label: String
-    /// platform 是 `desktop`、`mobile`，空串表示不分平台。
-    public let platform: String
-    public let category: TaskCategory
-    public let reason: String
-    public let message: String
-    /// title 是活动自带的标题（微软给的），没有是空串。
-    public let title: String
-    /// points 在脚本没能核实时是 nil，不是 0。
-    public let points: Int?
-}
-
-/// TaskCounts 是各类任务的总数，可以比 `items` 里的多：列表有上限。
-public struct TaskCounts: Decodable, Sendable, Equatable {
-    public let incomplete: Int
-    public let completed: Int
-    public let unavailable: Int
-    public let notApplicable: Int
-
-    enum CodingKeys: String, CodingKey {
-        case incomplete, completed, unavailable
-        case notApplicable = "not_applicable"
-    }
-}
-
+/// AccountTasks 只带未完成项数，供「部分完成」说明；脚本没给 completion 明细时是 nil。
 public struct AccountTasks: Decodable, Sendable, Equatable {
-    public let counts: TaskCounts
-    /// items 里没做完的排在最前。
-    public let items: [TaskItem]
-}
-
-/// PunchCard 是打卡卡片的进度。
-public struct PunchCard: Decodable, Sendable, Equatable {
-    public let title: String
-    public let doneSteps: Int?
-    public let totalSteps: Int?
-    public let lockedSteps: Int?
-    public let pointsGained: Int?
-    public let pointsAvailable: Int?
-    public let complete: Bool
-
-    enum CodingKeys: String, CodingKey {
-        case title, complete
-        case doneSteps = "done_steps"
-        case totalSteps = "total_steps"
-        case lockedSteps = "locked_steps"
-        case pointsGained = "points_gained"
-        case pointsAvailable = "points_available"
-    }
+    public let incomplete: Int
 }
 
 public struct AccountStats: Decodable, Sendable, Equatable {
@@ -174,9 +111,7 @@ public struct AccountStats: Decodable, Sendable, Equatable {
     public let lastError: String
     public let totalCollected: Int?
     public let runs: Int?
-    /// tasks 在脚本没给最近一次运行的任务明细时是 nil。
     public let tasks: AccountTasks?
-    public let punchCards: [PunchCard]
 
     enum CodingKeys: String, CodingKey {
         case balance, level, status, runs, tasks
@@ -185,7 +120,6 @@ public struct AccountStats: Decodable, Sendable, Equatable {
         case lastSuccess = "last_success"
         case lastError = "last_error"
         case totalCollected = "total_collected"
-        case punchCards = "punch_cards"
     }
 }
 
@@ -233,35 +167,6 @@ public struct Account: Decodable, Sendable, Equatable, Identifiable {
     }
 }
 
-public struct HistoryAccount: Decodable, Sendable, Equatable {
-    public let email: String
-    public let status: String
-    public let balance: Int?
-    public let collected: Int?
-    public let error: String
-    /// incomplete 是这一轮里没做完（含没能确认）的任务数；脚本没给时是 nil，页面不当成 0。
-    public let incomplete: Int?
-}
-
-public struct HistoryRun: Decodable, Sendable, Equatable, Identifiable {
-    public let runID: String
-    public let operation: String
-    public let status: String
-    public let startedAt: String
-    public let endedAt: String
-    public let collected: Int?
-    public let accounts: [HistoryAccount]
-
-    public var id: String { runID }
-
-    enum CodingKeys: String, CodingKey {
-        case operation, status, collected, accounts
-        case runID = "run_id"
-        case startedAt = "started_at"
-        case endedAt = "ended_at"
-    }
-}
-
 /// LogEntry 是脚本的一行日志。
 public struct LogEntry: Decodable, Sendable, Equatable {
     public let id: Int?
@@ -293,13 +198,12 @@ public struct Overview: Decodable, Sendable, Equatable {
     public var schedule: Schedule?
     public let run: RunSummary?
     public var accounts: [Account]
-    public let history: [HistoryRun]
     public let errors: [LogEntry]
     /// degraded 是这一次没能读到的几块数据的名字；非空时页面说一句「部分数据暂时取不到」。
     public let degraded: [String]
 
     enum CodingKeys: String, CodingKey {
-        case installed, service, release, schedule, run, accounts, history, errors, degraded
+        case installed, service, release, schedule, run, accounts, errors, degraded
         case pendingApply = "pending_apply"
     }
 }

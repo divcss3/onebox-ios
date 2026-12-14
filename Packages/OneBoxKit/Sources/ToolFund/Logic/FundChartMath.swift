@@ -50,16 +50,32 @@ enum FundChartMath {
         return []
     }
 
-    /// domain 是纵轴的范围：数据的最低与最高，上下各多留数据跨度的 8%，给刻度标签与高低点的标记留地方。
+    /// domain 是纵轴的范围：数据的最低与最高，上下各多留数据跨度的 8%，给刻度标签留地方。
     /// 所有数都相等时先往两边各展开 1，免得范围的宽度是零。
     static func domain(of values: [Double]) -> ClosedRange<Double> {
+        paddedDomain(of: values, extraFraction: 0.08)
+    }
+
+    /// paddedDomain 在数据范围上下各按比例扩一圈；`extraFraction` 是相对跨度的比例（如 0.08 即 8%）。
+    static func paddedDomain(of values: [Double], extraFraction: Double) -> ClosedRange<Double> {
         guard var low = values.min(), var high = values.max() else { return -1...1 }
         if low == high {
             low -= 1
             high += 1
         }
-        let grace = (high - low) * 0.08
+        let grace = (high - low) * extraFraction
         return (low - grace)...(high + grace)
+    }
+
+    /// chartDomain 在 `domain` 之外再按绘图区高度为高低点气泡留出纵向空间，避免气泡压住横轴。
+    static func chartDomain(
+        of values: [Double], plotHeight: Double, bubbleHeight: Double, baseFraction: Double = 0.08
+    ) -> ClosedRange<Double> {
+        let core = paddedDomain(of: values, extraFraction: baseFraction)
+        let span = core.upperBound - core.lowerBound
+        guard span > 0, plotHeight > 0, bubbleHeight > 0 else { return core }
+        let pad = span * bubbleHeight / plotHeight
+        return (core.lowerBound - pad)...(core.upperBound + pad)
     }
 
     /// extremaIndices 是最高点与最低点的位置（并列时取第一个）；两个是同一个点时只返回一个。

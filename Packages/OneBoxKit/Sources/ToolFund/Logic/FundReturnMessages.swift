@@ -14,9 +14,8 @@ public enum FundReturnMessages {
     public static let rangeYearToDate = "今年"
     public static let rangeAll = "全部"
 
-    public static let periodReturn = "区间收益"
+    public static let periodReturn = "区间收益（元）"
     public static let winLoss = "盈/亏天数"
-    public static let rate = "收益率"
 
     public static let viewLabel = "收益视图"
     public static let viewChart = "累计收益"
@@ -36,20 +35,12 @@ public enum FundReturnMessages {
 
     /// loadFailureTitle 是读不到收益曲线时提示的标题。iOS 独有：Web 只写失败原因本身。
     public static let loadFailureTitle = "无法读取收益"
-    /// tapHint 是曲线上方的操作提示。iOS 独有：触屏既能点也能按住拖动，措辞照用户给的截图，与 Web 鼠标移动的那一句不同。
-    public static let tapHint = "点击或拖动曲线查看明细"
-    /// iOS 独有：单日盈亏月视图统计行的「本月盈亏」标签，Web 日历尚无这一行。
-    public static let monthPeriodReturn = "本月盈亏"
-    /// iOS 独有：单日盈亏月视图统计行的「本月收益率」标签，Web 日历尚无这一行。
-    public static let monthRate = "本月收益率"
-    /// iOS 独有：单日盈亏年视图统计行的「本年盈亏」标签。
-    public static let yearPeriodReturn = "本年盈亏"
-    /// iOS 独有：单日盈亏年视图统计行的「本年收益率」标签。
-    public static let yearRate = "本年收益率"
+    /// scrubHint 是曲线提示条上的操作说明，与 Web 一致。
+    public static let scrubHint = "按住拖动曲线查看每日明细"
+    public static let monthPeriodReturn = "本月盈亏（元）"
+    public static let yearPeriodReturn = "本年盈亏（元）"
     /// monthStepperTitle 是月历翻页器中间的「2026年12月」。
     public static func monthStepperTitle(year: Int, month: Int) -> String { "\(year)年\(month)月" }
-    /// calendarHint 是日历下面明细一行的提示。iOS 独有：Web 的格子没有明细。
-    public static let calendarHint = "点一格，查看明细"
     /// restDay 是点一个休息日之后的说明。iOS 独有：Web 的格子没有明细，只有格子里的字。
     public static let restDay = "休息日"
     /// pendingNav 是点一个净值还没公布的日子之后的说明。iOS 独有：理由同 `restDay`。
@@ -61,8 +52,11 @@ public enum FundReturnMessages {
     /// iOS 独有：读屏软件读到今天那一格时补一句；Web 靠格子的底色。
     public static let todayMark = "今天"
 
-    /// winLossText 是「盈/亏天数」的值：「5/3」。
-    public static func winLossText(win: Int, loss: Int) -> String { "\(win)/\(loss)" }
+    /// winLossText 是「盈/亏天数」的数值部分：「9 / 11」。
+    public static func winLossText(win: Int, loss: Int) -> String { "\(win) / \(loss)" }
+
+    /// rateCapsuleAccessibility 是收益率胶囊的无障碍标签。
+    public static func rateCapsuleAccessibility(_ rate: String) -> String { "收益率 \(rate)" }
     /// monthTitle 是月视图的标题「2026-11」；月份补成两位。
     public static func monthTitle(year: Int, month: Int) -> String { "\(year)-\(month < 10 ? "0" : "")\(month)" }
     /// yearTitle 是年视图的标题「2026年」。

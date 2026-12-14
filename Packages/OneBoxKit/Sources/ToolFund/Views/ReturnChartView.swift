@@ -14,6 +14,7 @@ struct ReturnChartView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var plotHeight = 220.0
     @ScaledMetric(relativeTo: .caption2) private var axisBand = 20.0
+    @ScaledMetric(relativeTo: .caption2) private var bubbleBand = 28.0
 
     /// axisGap 是绘图区与横轴文字之间的空隙（点）；覆盖层里的字按同一个数摆，要与这里一致。
     private static let axisGap = 4.0
@@ -24,10 +25,17 @@ struct ReturnChartView: View {
     var body: some View {
         let values = points.map(\.totalReturn)
         let labels = FundReturnPresentation.labels(points)
-        let domain = FundChartMath.domain(of: values)
+        let domain = FundChartMath.chartDomain(
+            of: values, plotHeight: plotHeight, bubbleHeight: bubbleBand)
+        let yTicks = FundChartMath.niceTicks(min: domain.lowerBound, max: domain.upperBound)
         let ticks = ChartGeometry.tickIndices(count: labels.count, limit: tickLimit)
         let lastIndex = Double(max(labels.count - 1, 1))
         Chart {
+            ForEach(yTicks, id: \.self) { tick in
+                RuleMark(y: .value("刻度", tick))
+                    .foregroundStyle(Token.line.opacity(0.55))
+                    .lineStyle(StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
+            }
             if domain.contains(0) {
                 RuleMark(y: .value("零线", 0))
                     .foregroundStyle(Token.ink.opacity(0.18))
@@ -47,24 +55,12 @@ struct ReturnChartView: View {
                 }
             }
         }
-        .chartYAxis {
-            AxisMarks(
-                position: .leading, values: FundChartMath.niceTicks(min: domain.lowerBound, max: domain.upperBound)
-            ) { value in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Token.line.opacity(0.7))
-                if let number = value.as(Double.self) {
-                    AxisValueLabel {
-                        Text(FundFormat.axisTick(number))
-                            .font(.caption2)
-                            .foregroundStyle(.inkSoft)
-                    }
-                }
-            }
-        }
+        .chartYAxis(.hidden)
         .chartLegend(.hidden)
         .chartOverlay { proxy in
             ReturnChartOverlay(
-                proxy: proxy, labels: labels, ticks: ticks, band: axisBand, gap: Self.axisGap, selection: $selection)
+                proxy: proxy, labels: labels, ticks: ticks, yTicks: yTicks, band: axisBand, gap: Self.axisGap,
+                selection: $selection)
         }
         .frame(height: plotHeight)
         .accessibilityElement(children: .ignore)
@@ -132,7 +128,7 @@ struct ReturnChartView: View {
                         .foregroundStyle(color)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(Token.surface, in: .capsule)
+                        .background(color.opacity(0.12), in: .capsule)
                         .overlay(Capsule().strokeBorder(color.opacity(0.28), lineWidth: 0.5))
                 }
         }

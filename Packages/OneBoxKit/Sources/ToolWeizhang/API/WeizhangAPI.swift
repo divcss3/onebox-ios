@@ -28,6 +28,8 @@ public protocol WeizhangPresetsAPI: Sendable {
 /// WeizhangReportsAPI 是本地保存的举报：待提交的列表，以及对其中一条的「立即提交」与删除。
 public protocol WeizhangReportsAPI: Sendable {
     func reports() async throws -> [WeizhangReport]
+    /// updateReport 只改举报信息（车牌、地址、时间与坐标等），不改视频与截图；状态须是待提交或失败。
+    func updateReport(id: Int, _ body: WeizhangReportUpdate) async throws -> WeizhangReport
     /// submitReport 让一条举报马上提交，不等约定的时刻；回的是服务器接手之后的这一条（多半是「提交中」）。
     /// 这一步只是请服务器提交，结果要等列表里的状态变化；服务器会在资料不全、已过时限时直接拒绝，原话就是提示。
     func submitReport(id: Int) async throws -> WeizhangReport
@@ -89,6 +91,11 @@ public protocol WeizhangReportWriteAPI: Sendable {
 }
 
 /// LiveWeizhangAPI 走 `APIClient` 调后端。
+public enum WeizhangReportPath {
+    /// update 是 `PUT /api/weizhang/reports/:id` 在 client 上的前缀（`scripts/ios-contract.test.mjs` 对着 Web 与后端核对）。
+    public static let update = "/weizhang/reports/"
+}
+
 public struct LiveWeizhangAPI:
     WeizhangMetaAPI, WeizhangProfileAPI, WeizhangPresetsAPI, WeizhangReportsAPI, WeizhangReportMediaAPI,
     WeizhangRecordsAPI, WeizhangMarksAPI, WeizhangUploadAPI, WeizhangRecognizeAPI, WeizhangGeoAPI,
@@ -144,6 +151,10 @@ public struct LiveWeizhangAPI:
     public func reports() async throws -> [WeizhangReport] {
         let list: [WeizhangReport]? = try await client.get("/weizhang/reports")
         return list ?? []
+    }
+
+    public func updateReport(id: Int, _ body: WeizhangReportUpdate) async throws -> WeizhangReport {
+        try await client.put("\(WeizhangReportPath.update)\(id)", body: try .json(body))
     }
 
     public func submitReport(id: Int) async throws -> WeizhangReport {
