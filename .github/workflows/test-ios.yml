@@ -1,0 +1,155 @@
+name: Test iOS
+
+# 没有 Mac 的开发机上，这里是编译与测试 Swift 的唯一地方：流程与私有仓库的 scripts/ios.mjs 一致
+# （它与 version.mjs 的副本在 .github/ci/，由私有仓库的同步任务和 scripts/ios-gh.mjs 更新）。
+# 每一步各自跑完再汇总，一次运行就能看到全部问题，而不是停在第一个失败上。
+on:
+  push:
+    branches: ['ci/**']
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: 界面测试范围（none 不跑、fast 快层、full 全量）
+        type: choice
+        options: [none, fast, full]
+        default: fast
+
+permissions:
+  contents: read
+
+# 同一个分支只留最新一次：连着推几次时，前面的没必要再跑完。
+concurrency:
+  group: test-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # scripts/ios.mjs 认的是 <根>/frontend/iOS 与 <根>/scripts 的布局，这里在仓库之外照样摆一份。
+      # frontend/iOS 在里面自成一个临时 git 仓库，格式化之后用它生成补丁。
+      - name: Lay Out Like The Monorepo
+        env:
+          DISPATCH_TIER: ${{ inputs.tier }}
+        run: |
+          WORK="$RUNNER_TEMP/onebox"
+          mkdir -p "$WORK/frontend/iOS" "$WORK/scripts"
+          rsync -a --exclude='/.git' --exclude='/.github' ./ "$WORK/frontend/iOS/"
+          cp .github/ci/ios.mjs .github/ci/version.mjs "$WORK/scripts/"
+          TIER="${DISPATCH_TIER:-$(cat .github/ci/tier 2>/dev/null || echo fast)}"
+          echo "WORK=$WORK" >> "$GITHUB_ENV"
+          echo "TIER=$TIER" >> "$GITHUB_ENV"
+          echo "界面测试范围：$TIER"
+          cd "$WORK/frontend/iOS"
+          git init -q
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -qm base
+
+      - name: Install Tools
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          # 默认遇到第一个错误就停；打开它，一次编译能列出所有目标里的错误。
+          defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
+
+      - name: doctor
+        id: doctor
+        continue-on-error: true
+        run: cd "$WORK" && node scripts/ios.mjs doctor
+
+      - name: lint
+        id: lint
+        continue-on-error: true
+        run: cd "$WORK" && node scripts/ios.mjs lint
+
+      # lint 不过时，format 的改动就是修复；补丁在本机用 git apply --directory=frontend/iOS 应用。
+      # 之后的构建与测试跑在格式化过的代码上，看到的编译错误才不被格式问题盖住。
+      - name: format
+        id: format
+        if: steps.lint.outcome == 'failure'
+        continue-on-error: true
+        run: |
+          cd "$WORK" && node scripts/ios.mjs format
+          cd frontend/iOS
+          git diff > "$WORK/format.patch"
+          git diff --stat | tail -n 30
+
+      - name: generate
+        id: generate
+        continue-on-error: true
+        run: cd "$WORK" && node scripts/ios.mjs generate
+
+      - name: build
+        id: build
+        if: steps.generate.outcome == 'success'
+        continue-on-error: true
+        run: cd "$WORK" && node scripts/ios.mjs build
+
+      - name: test
+        id: test
+        if: steps.generate.outcome == 'success'
+        continue-on-error: true
+        run: cd "$WORK" && node scripts/ios.mjs test
+
+      - name: hosted-test
+        id: hosted
+        if: steps.generate.outcome == 'success'
+        continue-on-error: true
+        run: cd "$WORK" && node scripts/ios.mjs hosted-test
+
+      # screenshots 与 ui-test 跑的是同一批界面测试，另外把附件里的截图导出来，所以只跑它。
+      - name: ui-test
+        id: ui
+        if: steps.generate.outcome == 'success' && env.TIER != 'none'
+        continue-on-error: true
+        timeout-minutes: 120
+        run: cd "$WORK" && node scripts/ios.mjs screenshots "--$TIER"
+
+      # 压成固定的目录结构（logs/、screenshots/、format.patch），scripts/ios-gh.mjs 下载后按它找文件。
+      - name: Collect Results
+        if: always()
+        run: |
+          OUT="$RUNNER_TEMP/out"
+          mkdir -p "$OUT"
+          cp -R "$WORK/frontend/iOS/.artifacts/logs" "$OUT/logs" 2>/dev/null || true
+          cp -R "$WORK/frontend/iOS/.artifacts/screenshots" "$OUT/screenshots" 2>/dev/null || true
+          cp "$WORK/format.patch" "$OUT/" 2>/dev/null || true
+          ls -R "$OUT" | head -n 80
+
+      - name: Upload Logs And Screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-artifacts
+          path: ${{ runner.temp }}/out
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Verdict
+        if: always()
+        env:
+          OUTCOMES: >-
+            doctor=${{ steps.doctor.outcome }}
+            lint=${{ steps.lint.outcome }}
+            generate=${{ steps.generate.outcome }}
+            build=${{ steps.build.outcome }}
+            test=${{ steps.test.outcome }}
+            hosted-test=${{ steps.hosted.outcome }}
+            ui-test=${{ steps.ui.outcome }}
+        run: |
+          echo "$OUTCOMES" | tr ' ' '\n'
+          # lint 失败时 format 已经补了补丁，仍然算这次不通过：补丁要回到私有仓库里。
+          if echo "$OUTCOMES" | grep -q '=failure'; then
+            exit 1
+          fi
