@@ -48,9 +48,13 @@ jobs:
           rsync -a --exclude='/.git' --exclude='/.github' ./ "$WORK/frontend/iOS/"
           cp .github/ci/ios.mjs .github/ci/version.mjs "$WORK/scripts/"
           TIER="${DISPATCH_TIER:-$(cat .github/ci/tier 2>/dev/null || echo fast)}"
+          # focus 文件（逗号分隔的「测试类」或「测试类/test方法」，由 scripts/ios-gh.mjs --focus 写）非空时，
+          # 只跑列出的界面测试、跳过单元测试与宿主测试：反复调一个界面时几分钟一轮。
+          FOCUS="$(cat .github/ci/focus 2>/dev/null || true)"
           echo "WORK=$WORK" >> "$GITHUB_ENV"
           echo "TIER=$TIER" >> "$GITHUB_ENV"
-          echo "界面测试范围：$TIER"
+          echo "FOCUS=$FOCUS" >> "$GITHUB_ENV"
+          echo "界面测试范围：${FOCUS:-$TIER}"
           cd "$WORK/frontend/iOS"
           git init -q
           git add -A
@@ -98,23 +102,32 @@ jobs:
 
       - name: test
         id: test
-        if: steps.generate.outcome == 'success'
+        if: steps.generate.outcome == 'success' && env.FOCUS == ''
         continue-on-error: true
         run: cd "$WORK" && node scripts/ios.mjs test
 
       - name: hosted-test
         id: hosted
-        if: steps.generate.outcome == 'success'
+        if: steps.generate.outcome == 'success' && env.FOCUS == ''
         continue-on-error: true
         run: cd "$WORK" && node scripts/ios.mjs hosted-test
 
       # screenshots 与 ui-test 跑的是同一批界面测试，另外把附件里的截图导出来，所以只跑它。
+      # 有 focus 时按全量的选法、再用 -only-testing 收窄到列出的那几个。
       - name: ui-test
         id: ui
         if: steps.generate.outcome == 'success' && env.TIER != 'none'
         continue-on-error: true
         timeout-minutes: 120
-        run: cd "$WORK" && node scripts/ios.mjs screenshots "--$TIER"
+        run: |
+          cd "$WORK"
+          if [ -n "$FOCUS" ]; then
+            ONLY=()
+            for item in ${FOCUS//,/ }; do ONLY+=("-only-testing:OneBoxUITests/$item"); done
+            node scripts/ios.mjs screenshots --full -- "${ONLY[@]}"
+          else
+            node scripts/ios.mjs screenshots "--$TIER"
+          fi
 
       # 压成固定的目录结构（logs/、screenshots/、format.patch），scripts/ios-gh.mjs 下载后按它找文件。
       - name: Collect Results
