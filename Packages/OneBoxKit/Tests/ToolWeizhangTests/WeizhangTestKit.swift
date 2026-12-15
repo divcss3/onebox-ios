@@ -305,7 +305,8 @@ final class ScriptedWeizhangAPI: WeizhangMetaAPI, WeizhangProfileAPI, WeizhangPr
             illegalAddr: body.illegalAddr, locateAddr: body.locateAddr, description: body.description,
             illegalTime: body.illegalTime, lat: body.lat, lng: body.lng, clipStart: base.clipStart,
             clipEnd: base.clipEnd, videoName: base.videoName, videoSize: base.videoSize, submitAt: base.submitAt,
-            nextTryAt: base.nextTryAt, attempts: base.attempts, lastError: base.lastError, submittedAt: base.submittedAt,
+            nextTryAt: base.nextTryAt, attempts: base.attempts, lastError: base.lastError,
+            submittedAt: base.submittedAt,
             expiresAt: base.expiresAt, createdAt: base.createdAt, shots: base.shots)
     }
 

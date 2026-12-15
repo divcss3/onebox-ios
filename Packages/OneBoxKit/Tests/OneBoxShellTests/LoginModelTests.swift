@@ -303,6 +303,8 @@ struct LoginModelTests {
 
         let first = Task { await model.submit() }
         #expect(await eventually { model.isSigningIn })
+        // isSigningIn 在请求发出之前就为真；先等第一次的请求落进记录，后面的 `count == 1` 才是在证明「没有第二次」。
+        #expect(await eventually { h.sent("POST", "/api/auth/login").count == 1 })
         await model.submit()
         await model.sendCode()
 
@@ -321,6 +323,8 @@ struct LoginModelTests {
 
         let first = Task { await model.sendCode() }
         #expect(await eventually { model.isSending })
+        // isSending 在请求发出之前就为真；先等第一次的请求落进记录，后面的 `count == 1` 才是在证明「没有第二次」。
+        #expect(await eventually { h.sent("POST", "/api/auth/send-code").count == 1 })
         await model.sendCode()
         await model.submit()
 

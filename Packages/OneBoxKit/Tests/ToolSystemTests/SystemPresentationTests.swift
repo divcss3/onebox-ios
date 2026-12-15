@@ -32,6 +32,8 @@ struct SystemPresentationTests {
         let items = deepseekBalance.items
         #expect(BalancePresentation.primaryValue(in: items) == "¥12.34")
         #expect(BalancePresentation.secondaryText(groupID: "deepseek", items: items) == "充值 ¥10.00\u{3000}赠送 ¥2.34")
+        #expect(BalancePresentation.secondarySegments(groupID: "deepseek", items: items) == ["充值 ¥10.00", "赠送 ¥2.34"])
+        #expect(BalancePresentation.secondarySegments(groupID: "deepseek", items: []).isEmpty)
     }
 
     @Test("菜单：第一项永远是「（未设置）」")

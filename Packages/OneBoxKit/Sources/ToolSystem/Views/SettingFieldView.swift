@@ -8,6 +8,8 @@ struct SettingFieldView: View {
     var labelOverride: String?
     var mono: Bool?
     var keyboard: UIKeyboardType = .default
+    /// showsLabel 为假时输入框不画标签（价格表的每一格，标签就是表头）。
+    var showsLabel = true
 
     private var setting: SettingItem { field.setting }
 
@@ -23,6 +25,7 @@ struct SettingFieldView: View {
                 error: group.error(for: setting.key).isEmpty ? nil : group.error(for: setting.key),
                 keyboard: keyboard,
                 mono: mono ?? setting.isMono,
+                showsLabel: showsLabel,
                 identifier: "system.field.\(setting.key)",
                 suffix: {
                     if setting.isListed {

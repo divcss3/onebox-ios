@@ -18,25 +18,39 @@ struct GroupFormFooterView: View {
             HStack {
                 Spacer(minLength: Spacing.sm)
                 GlassGroup(spacing: Spacing.sm) {
-                    if showRestore {
-                        OneBoxButton(
-                            SystemMessages.restoreDefault, variant: .secondary, size: .small
-                        ) {
-                            onRestore()
+                    // 玻璃容器自己不排版，两个按钮要放进栈里才会并排；辅助功能字号下并排放不下，就上下排。
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Spacing.sm) {
+                            restoreButton
+                            saveButton
                         }
-                        .disabled(disabled || !canRestore || saving)
-                        .accessibilityIdentifier("system.group.\(groupID).restore")
+                        VStack(alignment: .trailing, spacing: Spacing.sm) {
+                            restoreButton
+                            saveButton
+                        }
                     }
-                    OneBoxButton(
-                        SystemMessages.save, variant: .primary, size: .small, isLoading: saving
-                    ) {
-                        onSave()
-                    }
-                    .disabled(disabled || !canSave || saving)
-                    .accessibilityIdentifier("system.group.\(groupID).save")
                 }
             }
             .padding(.top, Spacing.lg)
         }
+    }
+
+    @ViewBuilder
+    private var restoreButton: some View {
+        if showRestore {
+            OneBoxButton(SystemMessages.restoreDefault, variant: .secondary, size: .small) {
+                onRestore()
+            }
+            .disabled(disabled || !canRestore || saving)
+            .accessibilityIdentifier("system.group.\(groupID).restore")
+        }
+    }
+
+    private var saveButton: some View {
+        OneBoxButton(SystemMessages.save, variant: .primary, size: .small, isLoading: saving) {
+            onSave()
+        }
+        .disabled(disabled || !canSave || saving)
+        .accessibilityIdentifier("system.group.\(groupID).save")
     }
 }

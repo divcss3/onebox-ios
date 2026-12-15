@@ -17,6 +17,7 @@ extension XCTestCase {
         _ id: String, _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil,
         arguments: [String] = []
     ) -> XCUIApplication {
+        FailureEvidence.install()
         let app = XCUIApplication()
         app.launchArguments += [
             "-OneBoxFixtureMode", "YES", "-OneBoxSignedIn", "YES", "-OneBoxOpenTool", id,

@@ -183,6 +183,7 @@ final class SessionHarness {
     }
 
     /// dropStream 让最后一条连接断掉（断线），并等到重连的计时挂上。
+    /// 只数「有人在睡」，分不清是谁：断线前还有没走完的「稍后一起画」时，要先 `flush()`。
     func dropStream(_ error: ApiError = ApiError(status: 0, message: "断了")) async {
         events.finish(throwing: error)
         #expect(await clock.waitForSleepers())

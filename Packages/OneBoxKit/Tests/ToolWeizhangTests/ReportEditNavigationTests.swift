@@ -11,16 +11,8 @@ struct ReportEditNavigationTests {
         #expect(!ReportEditNavigation.canEdit(sampleReport(status: .submitted)))
     }
 
-    @Test("consumePendingEdit 交出编号并清空待办")
-    func consumesPendingEdit() {
-        var pending: Int? = 3
-        #expect(ReportEditNavigation.consumePendingEdit(pendingID: &pending) == 3)
-        #expect(pending == nil)
-        pending = nil
-        #expect(ReportEditNavigation.consumePendingEdit(pendingID: &pending) == nil)
-    }
-
     @Test("formState 从举报带出七个字段")
+    @MainActor
     func formStateFromReport() {
         let report = detailReport(description: "补充", locateAddr: "广东省深圳市南山区")
         let form = ReportEditModel.formState(from: report)

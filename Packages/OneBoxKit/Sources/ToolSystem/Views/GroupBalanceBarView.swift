@@ -32,33 +32,19 @@ struct GroupBalanceBarView: View {
     @ViewBuilder
     private func balanceContent(_ view: BalancePayload) -> some View {
         if view.state != .failed, !view.items.isEmpty || !view.message.isEmpty {
-            HStack(alignment: .center, spacing: Spacing.md) {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    primaryRow(view)
-                    if !view.message.isEmpty, view.state != .failed {
-                        Text(view.message)
-                            .font(Typography.rowDetail)
-                            .foregroundStyle(.inkSoft)
-                            .accessibilityIdentifier("system.balance.\(groupID).message")
-                    }
+            // 金额、明细与时间并排放不下（手机竖屏、辅助功能字号）就把时间与刷新挪到下一行，免得被挤得一字一行。
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: Spacing.md) {
+                    amountBlock(view)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    checkedRow(view)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: Spacing.sm) {
-                    if !view.checkedAt.isEmpty {
-                        Text(Format.dateTime(view.checkedAt))
-                            .font(Typography.caption)
-                            .foregroundStyle(.inkSoft)
-                            .accessibilityIdentifier("system.balance.\(groupID).time")
-                    }
-                    OneBoxButton(
-                        "", systemImage: "arrow.clockwise", variant: .plain, size: .small, isLoading: model.isLoading
-                    ) {
-                        Task { await model.refresh() }
-                    }
-                    .accessibilityLabel(SystemMessages.refreshBalanceLabel(model.title))
-                    .accessibilityIdentifier("system.balance.\(groupID).refresh")
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    amountBlock(view)
+                    checkedRow(view)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.lg)
             .background(.canvas, in: .rect(cornerRadius: Radius.card))
         } else if view.state == .failed || (!view.items.isEmpty || !view.message.isEmpty) {
@@ -67,51 +53,83 @@ struct GroupBalanceBarView: View {
                 .foregroundStyle(view.state == .failed ? Color.danger : Color.inkSoft)
                 .accessibilityIdentifier("system.balance.\(groupID).message")
             if !view.checkedAt.isEmpty {
-                HStack(spacing: Spacing.sm) {
-                    Text(Format.dateTime(view.checkedAt))
-                        .font(Typography.caption)
-                        .foregroundStyle(.inkSoft)
-                    OneBoxButton(
-                        "", systemImage: "arrow.clockwise", variant: .plain, size: .small, isLoading: model.isLoading
-                    ) {
-                        Task { await model.refresh() }
-                    }
-                    .accessibilityLabel(SystemMessages.refreshBalanceLabel(model.title))
-                }
+                checkedRow(view)
             }
+        }
+    }
+
+    private func amountBlock(_ view: BalancePayload) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            primaryRow(view)
+            if !view.message.isEmpty, view.state != .failed {
+                Text(view.message)
+                    .font(Typography.rowDetail)
+                    .foregroundStyle(.inkSoft)
+                    .accessibilityIdentifier("system.balance.\(groupID).message")
+            }
+        }
+    }
+
+    private func checkedRow(_ view: BalancePayload) -> some View {
+        HStack(spacing: Spacing.sm) {
+            if !view.checkedAt.isEmpty {
+                Text(Format.dateTime(view.checkedAt))
+                    .font(Typography.caption)
+                    .foregroundStyle(.inkSoft)
+                    .accessibilityIdentifier("system.balance.\(groupID).time")
+            }
+            OneBoxButton(
+                "", systemImage: "arrow.clockwise", variant: .plain, size: .small, isLoading: model.isLoading
+            ) {
+                Task { await model.refresh() }
+            }
+            .accessibilityLabel(SystemMessages.refreshBalanceLabel(model.title))
+            .accessibilityIdentifier("system.balance.\(groupID).refresh")
         }
     }
 
     @ViewBuilder
     private func primaryRow(_ view: BalancePayload) -> some View {
         let primary = BalancePresentation.primaryValue(in: view.items)
-        let secondary = BalancePresentation.secondaryText(groupID: groupID, items: view.items)
+        let segments = BalancePresentation.secondarySegments(groupID: groupID, items: view.items)
+        // 标识符两种排法都要有：手机上并排放不下，ViewThatFits 选的就是下面那种。
+        let primaryID = "system.balance.\(groupID).item.\(primaryLabel(in: view.items))"
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-                if !primary.isEmpty {
-                    Text(primary)
-                        .font(Typography.display)
-                        .foregroundStyle(.ink)
-                        .accessibilityIdentifier("system.balance.\(groupID).item.\(primaryLabel(in: view.items))")
-                }
-                if !secondary.isEmpty {
-                    Text(secondary)
-                        .font(Typography.rowDetail)
-                        .foregroundStyle(.inkSoft)
-                }
+                primaryText(primary, id: primaryID)
+                secondaryLines(segments)
             }
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                if !primary.isEmpty {
-                    Text(primary)
-                        .font(Typography.display)
-                        .foregroundStyle(.ink)
-                }
-                if !secondary.isEmpty {
-                    Text(secondary)
-                        .font(Typography.rowDetail)
-                        .foregroundStyle(.inkSoft)
+                primaryText(primary, id: primaryID)
+                secondaryLines(segments)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func primaryText(_ primary: String, id: String) -> some View {
+        if !primary.isEmpty {
+            Text(primary)
+                .font(Typography.display)
+                .foregroundStyle(.ink)
+                .accessibilityIdentifier(id)
+        }
+    }
+
+    /// secondaryLines 把明细排成一行；一行放不下就一段一行，免得把「赠送」这样的词拆在两行。
+    @ViewBuilder
+    private func secondaryLines(_ segments: [String]) -> some View {
+        if !segments.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                Text(segments.joined(separator: "\u{3000}"))
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+                        Text(segment)
+                    }
                 }
             }
+            .font(Typography.rowDetail)
+            .foregroundStyle(.inkSoft)
         }
     }
 

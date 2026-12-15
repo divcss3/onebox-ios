@@ -89,30 +89,15 @@ private struct WeizhangPage: View {
                 .sheetDetents()
         }
         .sheet(isPresented: $marksOpen) { MarksSheet(api: marksAPI).sheetDetents() }
+        // 详情与编辑表单共用这一个弹层：点「编辑」时内容原地换成表单。先收起详情、再从它的 `onDismiss` 里弹第二个弹层，
+        // 在 iOS 26 上弹不出来（界面测试里详情收起了，表单始终没出现）。
         // 详情跟着列表走：打开着的那条换了状态，详情也跟着变；它不在列表里了（提交成功被清掉、换了标签），详情随之收起。
         .sheet(
             isPresented: Binding(
-                get: { model.detail != nil },
-                set: { if !$0 { model.closeDetail() } }),
-            onDismiss: { presentScheduledEdit() }
+                get: { model.detail != nil || editModel != nil },
+                set: { if !$0 { closeSheet() } })
         ) {
-            if let detail = model.detail {
-                ReportDetailView(detail: detail, context: context) {
-                    model.reports.scheduleEdit(detail.report)
-                    model.closeDetail()
-                }
-                .sheetDetents()
-            }
-        }
-        .sheet(item: $editModel) { editor in
-            if let meta = model.meta, let editMap {
-                ReportEditView(
-                    model: editor, meta: meta, map: editMap,
-                    onManageAddresses: { presetsOpen = true },
-                    onPickRemark: { remarksOpen = true }
-                )
-                .sheetDetents()
-            }
+            sheetContent
         }
         // 启动信息与列表的第一次读取由 `.task` 做（读完才开始轮询）；被别的标签盖住或 App 进了后台就歇着，回来补读一次。
         // 整个页面被换掉时视图模型随之释放，轮询跟着停。
@@ -137,11 +122,19 @@ private struct WeizhangPage: View {
         .onChange(of: editor.locating) { _, busy in map.busyChanged(to: busy) }
     }
 
-    /// presentScheduledEdit 在详情弹层消失后打开编辑表单，避免两个 sheet 同时在场。
-    private func presentScheduledEdit() {
-        guard let id = model.reports.takePendingEdit(), let meta = model.meta,
-            let report = model.reports.reports.first(where: { $0.id == id })
-        else { return }
+    @ViewBuilder
+    private var sheetContent: some View {
+        if let editModel, let editMap, let meta = model.meta {
+            EditReportSheet(editor: editModel, meta: meta, map: editMap, presets: model.presets)
+        } else if let detail = model.detail {
+            ReportDetailView(detail: detail, context: context) { startEditing(detail.report) }
+                .sheetDetents()
+        }
+    }
+
+    /// startEditing 把弹层里的详情换成这条举报的编辑表单。
+    private func startEditing(_ report: WeizhangReport) {
+        guard ReportEditNavigation.canEdit(report) else { return }
         let api = LiveWeizhangAPI(client: context.api)
         let editor = ReportEditModel(
             report: report, geoAPI: api, reportsAPI: api, toasts: context.toasts)
@@ -156,6 +149,14 @@ private struct WeizhangPage: View {
         }
         editMap = mapModel
         editModel = editor
+        model.closeDetail()
+    }
+
+    /// closeSheet 在弹层收起时（下拉、点关闭、保存或取消编辑）把详情与编辑的状态一并清掉。
+    private func closeSheet() {
+        model.closeDetail()
+        editModel = nil
+        editMap = nil
     }
 
     /// showsPickButton 与 Web 一致：选了视频之后入口就消失，换视频要先放弃当前这一个。
@@ -307,5 +308,34 @@ private struct WeizhangPage: View {
                 .accessibilityIdentifier("weizhang.reports.list")
             }
         }
+    }
+}
+
+/// EditReportSheet 是编辑弹层的内容。「常用地址」与「常用备注」两个选择弹层挂在它自己身上，
+/// 选中的内容写进正在编辑的表单；页面上同名的两个弹层写的是新建举报的表单。
+private struct EditReportSheet: View {
+    let editor: ReportEditModel
+    let meta: WeizhangMeta
+    let map: MapPickerModel
+    let presets: PresetsModel
+
+    @State private var presetsOpen = false
+    @State private var remarksOpen = false
+
+    var body: some View {
+        ReportEditView(
+            model: editor, meta: meta, map: map,
+            onManageAddresses: { presetsOpen = true },
+            onPickRemark: { remarksOpen = true }
+        )
+        .sheet(isPresented: $presetsOpen) {
+            PresetsSheet(model: presets) { editor.form.illegalAddr = $0 }
+                .sheetDetents()
+        }
+        .sheet(isPresented: $remarksOpen) {
+            RemarkSheet { editor.form.description = $0 }
+                .sheetDetents()
+        }
+        .sheetDetents()
     }
 }

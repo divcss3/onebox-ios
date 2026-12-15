@@ -85,7 +85,35 @@ final class SystemTests: XCTestCase {
         XCTAssertEqual(app.secureTextFields.count, 0, "没有任何遮成圆点的输入框")
         XCTAssertEqual(app.textFields["system.field.deepseek.model"].value as? String, "deepseek-chat")
         XCTAssertFalse(app.buttons["system.group.deepseek.save"].isEnabled, "没改过就不能保存")
+        XCTAssertLessThanOrEqual(
+            item("system.group.deepseek", in: app).frame.width, app.frame.width, "整张表单不能比屏幕宽：宽出去的内容两头都会被裁掉")
         attachScreenshot("system-deepseek-light-standard")
+
+        // 价格表：三行、两列，列标题就是「空闲价」「高峰价」，每个格子里不再重复写一遍。
+        let lastPrice = app.textFields["system.field.deepseek.price_out_peak"]
+        XCTAssertTrue(lastPrice.waitForExistence(timeout: 5))
+        XCTAssertEqual(lastPrice.value as? String, "8.00")
+        XCTAssertEqual(app.textFields["system.field.deepseek.price_hit_idle"].value as? String, "0.02")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "空闲价").count, 1, "只有表头写着「空闲价」")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "高峰价").count, 1, "只有表头写着「高峰价」")
+
+        // 滑到底：高峰日七个按钮等分一行、一个也不能被挤出屏幕，底部的两个按钮并排在右边。
+        // 不用「可点」当判据滑到哪停：浮动的标签栏盖在内容上，被盖住一半的按钮中心点仍算可点，页面就不会动。
+        app.swipeUp()
+        let monday = app.buttons["system.deepseek.peakDay.1"]
+        let sunday = app.buttons["system.deepseek.peakDay.7"]
+        XCTAssertTrue(sunday.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(monday.frame.minX, 0, "周一不能被挤出屏幕左边")
+        XCTAssertLessThanOrEqual(sunday.frame.maxX, app.frame.width, "周日不能被挤出屏幕右边")
+        XCTAssertEqual(monday.frame.midY, sunday.frame.midY, accuracy: 1, "七个高峰日排在同一行")
+        XCTAssertTrue(monday.isSelected, "夹具里的高峰日是周一到周五")
+        XCTAssertFalse(sunday.isSelected)
+        let restore = app.buttons["system.group.deepseek.restore"]
+        let save = app.buttons["system.group.deepseek.save"]
+        XCTAssertTrue(save.isHittable)
+        XCTAssertEqual(restore.frame.midY, save.frame.midY, accuracy: 1, "「恢复默认」与「保存」排在同一行")
+        XCTAssertLessThan(restore.frame.maxX, save.frame.minX, "「恢复默认」在「保存」左边")
+        attachScreenshot("system-deepseek-light-scrolled")
 
         // 退回根页面，各组都还在。
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -146,6 +174,8 @@ final class SystemTests: XCTestCase {
         XCTAssertEqual(field.value as? String, "sk bad value", "敲的字留着")
         XCTAssertFalse(item("toast.success", in: app).exists, "被拒绝了不能说成功")
         XCTAssertFalse(item("toast.error", in: app).exists, "失败写在输入框下面，不弹提示")
+        // 点保存时页面滑到了底，回到上面才看得见输入框和它下面的错误。
+        app.swipeDown()
         attachScreenshot("system-save-refused-light-standard")
     }
 
@@ -247,12 +277,16 @@ final class SystemTests: XCTestCase {
 
     /// replaceText 点进输入框，删光原来的字，再敲新的。
     /// 第一下点在哪光标就落在哪（点在文字中间，删除键只删得掉光标前面的），所以聚焦后再点一次输入框的最右边，把光标送到文字末尾。
+    /// 文字比输入框还长时，最右边点到的是看得见的最后一个字，后面还剩几个字没删掉，所以删完再看一眼，没删光就再点再删。
     @MainActor
     private func replaceText(of field: XCUIElement, with text: String) {
         tapWhenSettled(field)
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
-        let current = (field.value as? String) ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 5))
+        for _ in 0..<3 {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+            let current = (field.value as? String) ?? ""
+            if current.isEmpty || current == field.placeholderValue { break }
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 5))
+        }
         field.typeText(text)
     }
 }

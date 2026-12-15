@@ -50,7 +50,7 @@ struct BinanceOrderFormTests {
         ] as [(Double, String)] {
             let text = BinanceOrderForm.openTpUSD(qty: qty)
             #expect(text == want, "\(qty)")
-            #expect(pattern.wholeMatch(in: text) != nil, text)
+            #expect(try pattern.wholeMatch(in: text) != nil, "\(text)")
         }
     }
 
@@ -121,8 +121,9 @@ struct BinanceOrderFormTests {
     func sendsLimitPriceWhenSet() {
         let priced = form(draft: draft(limitPrice: "604.40"))
         #expect(priced.request() == .open(BinanceOpenRequest(side: .long, qty: 1, tpUSD: "8.0", price: "604.40")))
-        #expect(form(draft: draft(limitPrice: "  ")).request()
-            == .open(BinanceOpenRequest(side: .long, qty: 1, tpUSD: "8.0")))
+        #expect(
+            form(draft: draft(limitPrice: "  ")).request()
+                == .open(BinanceOpenRequest(side: .long, qty: 1, tpUSD: "8.0")))
     }
 
     // MARK: 能不能下单

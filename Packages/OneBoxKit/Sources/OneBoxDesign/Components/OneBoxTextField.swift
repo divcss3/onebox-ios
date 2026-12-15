@@ -4,6 +4,8 @@ import SwiftUI
 /// 以及下方的提示或错误（错误覆盖提示）。控件本身与框内右侧的后缀（比如发送按钮）由调用方放进来。
 struct FieldChrome<Content: View, Suffix: View>: View {
     let label: String
+    /// labelVisible 为假时不画标签（上方另有表头或行标题的网格里，每格再写一遍只是重复）；读屏仍读 `label`。
+    let labelVisible: Bool
     let hint: String?
     let error: String?
     let identifier: String?
@@ -17,10 +19,11 @@ struct FieldChrome<Content: View, Suffix: View>: View {
     @Environment(\.colorScheme) private var colorScheme
 
     init(
-        label: String, hint: String?, error: String?, identifier: String?, isFocused: Bool,
+        label: String, labelVisible: Bool = true, hint: String?, error: String?, identifier: String?, isFocused: Bool,
         @ViewBuilder content: () -> Content, @ViewBuilder suffix: () -> Suffix
     ) {
         self.label = label
+        self.labelVisible = labelVisible
         self.hint = hint
         self.error = error
         self.identifier = identifier
@@ -41,9 +44,11 @@ struct FieldChrome<Content: View, Suffix: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(label)
-                .font(Typography.rowDetail.weight(.medium))
-                .foregroundStyle(.ink)
+            if labelVisible {
+                Text(label)
+                    .font(Typography.rowDetail.weight(.medium))
+                    .foregroundStyle(.ink)
+            }
             HStack(spacing: 0) {
                 content
                 suffix.padding(.trailing, Spacing.xs)
@@ -121,6 +126,7 @@ public struct OneBoxTextField<Suffix: View>: View {
     private let submitLabel: SubmitLabel
     private let maxLength: Int?
     private let mono: Bool
+    private let showsLabel: Bool
     private let identifier: String?
     private let externalFocus: Binding<Bool>?
     private let onSubmit: (() -> Void)?
@@ -135,13 +141,13 @@ public struct OneBoxTextField<Suffix: View>: View {
 
     /// init 的 `identifier` 是界面测试用的无障碍标识：输入框本身用它，错误与提示是它加 `.error`、`.hint`。
     /// `focus` 让调用方也能决定焦点（出错了把光标送回这个框、发出验证码后送去验证码框），对应 Web `AppleInput` 暴露的 `focus()`；
-    /// 用户点进、点出这个框时它也跟着变。
+    /// 用户点进、点出这个框时它也跟着变。`showsLabel` 传 false 只是不画标签（读屏仍读它），对应 Web 的 `sr-only` 标签。
     public init(
         _ label: String, text: Binding<String>, placeholder: String = "", hint: String? = nil, error: String? = nil,
         keyboard: UIKeyboardType = .default, contentType: UITextContentType? = nil,
         autocapitalization: TextInputAutocapitalization = .never, submitLabel: SubmitLabel = .done,
-        maxLength: Int? = nil, mono: Bool = false, identifier: String? = nil, focus: Binding<Bool>? = nil,
-        onSubmit: (() -> Void)? = nil, @ViewBuilder suffix: () -> Suffix
+        maxLength: Int? = nil, mono: Bool = false, showsLabel: Bool = true, identifier: String? = nil,
+        focus: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil, @ViewBuilder suffix: () -> Suffix
     ) {
         self.label = label
         _text = text
@@ -155,6 +161,7 @@ public struct OneBoxTextField<Suffix: View>: View {
         self.submitLabel = submitLabel
         self.maxLength = maxLength
         self.mono = mono
+        self.showsLabel = showsLabel
         self.identifier = identifier
         externalFocus = focus
         self.onSubmit = onSubmit
@@ -162,7 +169,10 @@ public struct OneBoxTextField<Suffix: View>: View {
     }
 
     public var body: some View {
-        FieldChrome(label: label, hint: hint, error: error, identifier: identifier, isFocused: isFocused) {
+        FieldChrome(
+            label: label, labelVisible: showsLabel, hint: hint, error: error, identifier: identifier,
+            isFocused: isFocused
+        ) {
             TextField(placeholder, text: $draft)
                 .font(mono ? .body.monospaced() : .body)
                 .foregroundStyle(.ink)
@@ -231,13 +241,14 @@ extension OneBoxTextField where Suffix == EmptyView {
         _ label: String, text: Binding<String>, placeholder: String = "", hint: String? = nil, error: String? = nil,
         keyboard: UIKeyboardType = .default, contentType: UITextContentType? = nil,
         autocapitalization: TextInputAutocapitalization = .never, submitLabel: SubmitLabel = .done,
-        maxLength: Int? = nil, mono: Bool = false, identifier: String? = nil, focus: Binding<Bool>? = nil,
-        onSubmit: (() -> Void)? = nil
+        maxLength: Int? = nil, mono: Bool = false, showsLabel: Bool = true, identifier: String? = nil,
+        focus: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil
     ) {
         self.init(
             label, text: text, placeholder: placeholder, hint: hint, error: error, keyboard: keyboard,
             contentType: contentType, autocapitalization: autocapitalization, submitLabel: submitLabel,
-            maxLength: maxLength, mono: mono, identifier: identifier, focus: focus, onSubmit: onSubmit
+            maxLength: maxLength, mono: mono, showsLabel: showsLabel, identifier: identifier, focus: focus,
+            onSubmit: onSubmit
         ) { EmptyView() }
     }
 }

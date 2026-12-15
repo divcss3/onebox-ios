@@ -33,8 +33,6 @@ public final class ReportListModel {
     public private(set) var busy: [Int: RowAction] = [:]
     /// viewingID 是正在看详情的那条举报。它从列表里消失（提交成功被清掉、在别处删了）时详情随之收起：见 `viewing`。
     public private(set) var viewingID: Int?
-    /// pendingEditID 是用户点了「编辑」、详情还没完全消失时记着的编号；详情 `onDismiss` 里再弹出编辑表单。
-    public private(set) var pendingEditID: Int?
     /// onSubmitted 在有举报提交出去之后被调用：它们已不在这里，页面该去看看上游的记录。
     @ObservationIgnored public var onSubmitted: (@MainActor (Int) -> Void)?
 
@@ -264,17 +262,6 @@ public final class ReportListModel {
     /// closeDetail 收起详情。
     public func closeDetail() {
         viewingID = nil
-    }
-
-    /// scheduleEdit 记下要在详情关掉之后编辑哪一条（须是待提交或失败）。
-    public func scheduleEdit(_ report: WeizhangReport) {
-        guard WeizhangPresentation.canEdit(report) else { return }
-        pendingEditID = report.id
-    }
-
-    /// takePendingEdit 在详情弹层消失后取出待编辑的编号并清空。
-    public func takePendingEdit() -> Int? {
-        ReportEditNavigation.consumePendingEdit(pendingID: &pendingEditID)
     }
 
     /// applyUpdate 用服务器回的最新状态换掉列表里的一条（编辑保存之后）。

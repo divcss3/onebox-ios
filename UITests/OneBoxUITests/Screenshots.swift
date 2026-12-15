@@ -5,6 +5,7 @@ extension XCTestCase {
     /// `node scripts/ios.mjs screenshots` 把这些附件导出成 PNG，由人（和 agent）逐张看。附件要设 `.keepAlways`，不然测试通过后会被丢掉。
     @MainActor
     func attachScreenshot(_ name: String) {
+        FailureEvidence.install()
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways

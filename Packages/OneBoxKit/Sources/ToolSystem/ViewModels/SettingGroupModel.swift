@@ -97,7 +97,7 @@ public final class SettingGroupModel: Identifiable {
         } catch is CancellationError {
             isSaving = false
             return
-        } catch where isGateRefusal(error) {
+        } catch  where isGateRefusal(error) {
             isSaving = false
             return
         } catch {
@@ -165,7 +165,7 @@ public final class SettingGroupModel: Identifiable {
     }
 
     private func keysTouched(in change: SettingsChange) -> [String] {
-        (change.values?.keys ?? []).sorted() + (change.resets ?? [])
+        (change.values.map { Array($0.keys) } ?? []).sorted() + (change.resets ?? [])
     }
 
     private func syncDrafts(from payload: SettingsPayload, keys: [String]) {

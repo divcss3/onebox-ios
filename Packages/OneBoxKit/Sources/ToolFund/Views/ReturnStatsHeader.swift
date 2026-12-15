@@ -72,7 +72,8 @@ struct ReturnStatsHeader: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(FundReturnMessages.winLoss) \(FundReturnMessages.winLossText(win: winDays, loss: lossDays))")
+            "\(FundReturnMessages.winLoss) \(FundReturnMessages.winLossText(win: winDays, loss: lossDays))"
+        )
         .accessibilityIdentifier("fund.returns.winLoss")
     }
 }

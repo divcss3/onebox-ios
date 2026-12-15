@@ -253,9 +253,28 @@ final class WeizhangDetailTests: XCTestCase {
         plate.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12))
         plate.typeText("粤B55555")
         tapWhenSettled(app.buttons["weizhang.edit.save"])
-        XCTAssertTrue(waitForToast(.success, "已保存修改", in: app))
+        XCTAssertTrue(waitForToast("success", containing: "已保存修改", in: app))
         XCTAssertTrue(waitForDisappearance(of: item("weizhang.edit", in: app)))
         attachScreenshot("weizhang-edit-saved-light")
+    }
+
+    @MainActor
+    func testUsualAddressFillsTheEditForm() {
+        let app = launch(.light, .standard, scenario: "report-edit-success")
+        openDetail(ofReport: 3, in: app)
+        tapWhenSettled(app.buttons["weizhang.detail.edit"])
+        XCTAssertTrue(item("weizhang.edit", in: app).waitForExistence(timeout: 10), "编辑表单出现")
+        attachScreenshot("weizhang-edit-light-standard")
+
+        let usual = app.buttons["weizhang.form.illegalAddr.usual"]
+        XCTAssertTrue(scrollUntilHittable(usual, in: app))
+        tapWhenSettled(usual)
+        XCTAssertTrue(item("weizhang.presets", in: app).waitForExistence(timeout: 10), "常用地址从编辑弹层里升起")
+        tapWhenSettled(app.buttons["weizhang.preset.1.use"])
+        XCTAssertTrue(waitForDisappearance(of: item("weizhang.presets", in: app)))
+        let address = item("weizhang.form.illegalAddr", in: app)
+        waitUntil(address, "value == '示例大道 100 号附近'", "选中的地址写进了正在编辑的表单", timeout: 5)
+        XCTAssertTrue(item("weizhang.edit", in: app).exists, "选完常用地址，编辑弹层仍在")
     }
 
     @MainActor

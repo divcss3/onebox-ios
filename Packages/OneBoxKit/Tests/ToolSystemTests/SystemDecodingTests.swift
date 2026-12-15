@@ -76,7 +76,6 @@ struct SystemDecodingTests {
         #expect(interval.value == "6")
         #expect(interval.defaultValue == "12")
         #expect(interval.configured)
-        #expect(interval.canRestoreDefault)
     }
 
     @Test("保存与恢复默认之后的回包：同样的形状，对应那一项变了")

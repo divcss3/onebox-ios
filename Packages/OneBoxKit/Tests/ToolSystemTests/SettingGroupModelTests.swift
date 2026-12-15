@@ -61,7 +61,9 @@ struct SettingGroupModelTests {
 
     @Test("校验失败：错误落在对应字段，其它草稿不丢")
     func fieldLevelValidationError() async {
-        let api = ScriptedSystemAPI(update: [.failure(ApiError(status: 400, message: "API Key 只能包含英文字母、数字和符号，不能有空格、换行或中文"))])
+        let api = ScriptedSystemAPI(update: [
+            .failure(ApiError(status: 400, message: "API Key 只能包含英文字母、数字和符号，不能有空格、换行或中文"))
+        ])
         let group = makeGroup([apiKey, model], api: api)
         group.field(for: "deepseek.api_key")?.draft = "sk bad"
         group.field(for: "deepseek.model")?.draft = "deepseek-reasoner"
