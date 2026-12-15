@@ -87,6 +87,15 @@ final class SystemTests: XCTestCase {
         XCTAssertFalse(app.buttons["system.group.deepseek.save"].isEnabled, "没改过就不能保存")
         XCTAssertLessThanOrEqual(
             item("system.group.deepseek", in: app).frame.width, app.frame.width, "整张表单不能比屏幕宽：宽出去的内容两头都会被裁掉")
+
+        // 排版：只有页面（16）与卡片（12）两层边距，输入框没有被套进第三层底里；模型名短，标签在左、框在右同一行。
+        // 无障碍元素是框里的文字区，比框再缩进一个框内边距（12），所以边界取 16 + 12 + 12 并留 4 的余量。
+        XCTAssertLessThanOrEqual(key.frame.minX, 44, "密钥框的左缘离屏幕边只隔页面与卡片两层边距")
+        XCTAssertGreaterThanOrEqual(key.frame.maxX, app.frame.width - 44, "密钥框占满卡片的宽")
+        let modelLabel = app.staticTexts["模型"]
+        let modelField = app.textFields["system.field.deepseek.model"]
+        XCTAssertEqual(modelLabel.frame.midY, modelField.frame.midY, accuracy: 2, "「模型」与它的框在同一行")
+        XCTAssertLessThan(modelLabel.frame.maxX, modelField.frame.minX, "标签在框的左边")
         attachScreenshot("system-deepseek-light-standard")
 
         // 价格表：三行、两列，列标题就是「空闲价」「高峰价」，每个格子里不再重复写一遍。
@@ -135,6 +144,11 @@ final class SystemTests: XCTestCase {
         let app = launch(.light, .xl)
         tapWhenSettled(item("system.row.deepseek", in: app))
         XCTAssertTrue(item("system.balance.deepseek.item.总余额", in: app).waitForExistence(timeout: 10))
+        // 字号放大后「模型」与它的框并排放不下，改成标签在上、框在下，不把标签挤成几行。
+        let modelLabel = app.staticTexts["模型"]
+        let modelField = app.textFields["system.field.deepseek.model"]
+        XCTAssertTrue(modelField.exists)
+        XCTAssertLessThanOrEqual(modelLabel.frame.maxY, modelField.frame.minY + 1, "辅助功能字号下标签在框的上面")
         attachScreenshot("system-deepseek-light-xl")
         app.swipeUp()
         attachScreenshot("system-deepseek-light-xl-scrolled")
@@ -187,6 +201,13 @@ final class SystemTests: XCTestCase {
         let save = app.buttons["system.group.backup.save"]
         XCTAssertTrue(restore.waitForExistence(timeout: 10), "有默认值的组才显示「恢复默认」")
         XCTAssertEqual(app.textFields["system.field.backup.interval_hours"].value as? String, "6")
+
+        // 间隔小时数是几个数字的短值：标签在左，框只有一格数字那么宽、靠右，不占满一行。
+        let intervalLabel = app.staticTexts["备份间隔（小时）"]
+        let interval = app.textFields["system.field.backup.interval_hours"]
+        XCTAssertEqual(intervalLabel.frame.midY, interval.frame.midY, accuracy: 2, "标签与框在同一行")
+        XCTAssertLessThan(intervalLabel.frame.maxX, interval.frame.minX, "标签在框的左边")
+        XCTAssertLessThan(interval.frame.width, 120, "窄档的框只有一格数字那么宽")
         attachScreenshot("system-backup-light-standard")
 
         tapWhenSettled(restore)
@@ -219,7 +240,10 @@ final class SystemTests: XCTestCase {
         let message = item("system.balance.openrouter.message", in: app)
         XCTAssertTrue(message.waitForExistence(timeout: 10))
         XCTAssertEqual(message.label, "「系统管理」里还没有设置 OpenRouter 的 API Key")
-        XCTAssertTrue(app.buttons["system.balance.openrouter.refresh"].exists)
+        XCTAssertLessThan(message.frame.height, 28, "这句提示在一行里，刷新不挤占它的宽度")
+        let refresh = app.buttons["system.balance.openrouter.refresh"]
+        XCTAssertTrue(refresh.exists)
+        XCTAssertGreaterThan(refresh.frame.minY, message.frame.maxY - 1, "刷新在提示下面一行，不在它右边")
     }
 
     // MARK: 候选项
@@ -230,6 +254,10 @@ final class SystemTests: XCTestCase {
         tapWhenSettled(item("system.row.openrouter", in: app))
         let field = app.textFields["system.field.openrouter.model"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
+        // 带候选项的字段是标签在上、框占满一行，没有值时提示可以选也可以写，不是一个只有箭头的空框。
+        XCTAssertEqual(field.placeholderValue, "选择或直接输入")
+        XCTAssertGreaterThan(field.frame.width, 200, "框占满一行，不是 220 pt 的窄框")
+        XCTAssertLessThanOrEqual(app.staticTexts["模型"].frame.maxY, field.frame.minY + 1, "标签在框的上面")
         attachScreenshot("system-openrouter-light-standard")
 
         tapWhenSettled(app.buttons["system.field.openrouter.model.menu"])

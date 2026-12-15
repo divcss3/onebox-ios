@@ -199,4 +199,39 @@ struct FundChartMathTests {
             #expect(xs == xs.sorted() && Set(xs).count == xs.count, "段 \(run.id)")
         }
     }
+
+    // MARK: 刻度数字让开圆点
+
+    /// 一条在 y = 100 的虚线，数字 12 高、离线 2、从 x = 0 起 40 宽：上方占 86 ... 98，下方占 102 ... 114。
+    private func side(dots: [(x: Double, y: Double)]) -> FundChartMath.TickLabelSide {
+        FundChartMath.tickLabelSide(
+            gridY: 100, leftX: 0, labelWidth: 40, labelHeight: 12, lift: 2, dots: dots, dotRadius: 4)
+    }
+
+    @Test("没有圆点挡着：数字写在虚线上方")
+    func tickLabelDefaultsToAbove() {
+        #expect(side(dots: []) == .above)
+    }
+
+    @Test("圆点落在数字上方的那一块里：挪到虚线下面")
+    func tickLabelMovesBelowWhenADotCoversIt() {
+        #expect(side(dots: [(x: 0, y: 90)]) == .below)
+    }
+
+    @Test("圆点骑在虚线上，上下都压到：不写")
+    func tickLabelHidesWhenBothSidesAreCovered() {
+        #expect(side(dots: [(x: 0, y: 100)]) == .hidden)
+    }
+
+    @Test("圆点在数字的右边或离得远：不用让")
+    func tickLabelIgnoresDotsOutsideItsBox() {
+        #expect(side(dots: [(x: 60, y: 92)]) == .above)
+        #expect(side(dots: [(x: 0, y: 60)]) == .above)
+        #expect(side(dots: [(x: 0, y: 140)]) == .above)
+    }
+
+    @Test("圆点只压着下方那一块：数字仍在上方")
+    func tickLabelStaysAboveWhenOnlyTheBelowSideIsCovered() {
+        #expect(side(dots: [(x: 0, y: 112)]) == .above)
+    }
 }

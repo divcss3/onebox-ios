@@ -68,43 +68,29 @@ public enum SettingLayout {
         widths[key] ?? .full
     }
 
-    /// narrowWidth 与 mediumMinWidth 对应 Web 的 7rem 与 14rem 起点（约 90 pt / 224 pt）。
-    public static let narrowWidth: CGFloat = 90
-    public static let mediumMinWidth: CGFloat = 224
+    /// narrowBoxWidth 与 mediumBoxWidth 是窄、中两档的输入框在「标签在左、框在右」一行里的宽（pt）：
+    /// 窄档放得下 `24`、`168` 这样的数字，中档放得下一个模型名或 `0.0.0.0:1883`；比 Web 的 7rem、14rem 略窄，给左边的标签多留一点。
+    public static let narrowBoxWidth: CGFloat = 96
+    public static let mediumBoxWidth: CGFloat = 220
 
-    /// fieldRows 把一组字段切成横排或单行的行，供表单布局用。
-    public static func fieldRows(for fields: [SettingFieldModel]) -> [SettingFieldRow] {
-        var rows: [SettingFieldRow] = []
-        var index = 0
-        while index < fields.count {
-            let field = fields[index]
-            let width = SettingLayout.width(for: field.id)
-            if width == .full {
-                rows.append(.single(field))
-                index += 1
-                continue
-            }
-            if index + 1 < fields.count, SettingLayout.width(for: fields[index + 1].id) != .full {
-                rows.append(.pair(field, fields[index + 1]))
-                index += 2
-                continue
-            }
-            rows.append(.single(field))
-            index += 1
+    /// placement 决定一个设置项在表单里怎么排：窄、中两档的短值是标签在左、框在右的一行，
+    /// 其余都是标签在上、框占满一行。带候选项菜单的字段（框里要给箭头留位置，值常是一长串名字）与密钥
+    /// （等宽字一格十来 pt，22 位的设备密钥在中档的框里就被截成省略号，而输入框要把值直接给人看全）也是满行；
+    /// 一行放得下才并排的两格表单在手机的宽度上只会把标签挤成几行，所以不并排。
+    public static func placement(for key: String, isListed: Bool, isSecret: Bool = false) -> SettingFieldPlacement {
+        if isListed || isSecret { return .stacked }
+        switch width(for: key) {
+        case .narrow: return .inline(boxWidth: narrowBoxWidth)
+        case .medium: return .inline(boxWidth: mediumBoxWidth)
+        case .full: return .stacked
         }
-        return rows
     }
 }
 
-/// SettingFieldRow 是表单里的一行：一个满宽或中窄字段，或并排两个。
-public enum SettingFieldRow: Identifiable {
-    case single(SettingFieldModel)
-    case pair(SettingFieldModel, SettingFieldModel)
-
-    public var id: String {
-        switch self {
-        case .single(let field): field.id
-        case .pair(let left, let right): "\(left.id)+\(right.id)"
-        }
-    }
+/// SettingFieldPlacement 是一个设置项的输入框与标签的排法，界面层再把它换成 `FieldLayout`。
+public enum SettingFieldPlacement: Sendable, Equatable {
+    /// inline 是标签在左、框在右取固定的宽。
+    case inline(boxWidth: CGFloat)
+    /// stacked 是标签在上、框占满一行。
+    case stacked
 }

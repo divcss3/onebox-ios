@@ -60,6 +60,7 @@ struct OrderFormView: View {
                 .font(Typography.cardTitle)
                 .foregroundStyle(.ink)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("\(identifier).title")
             Spacer(minLength: Spacing.sm)
             if let label = form.limitPriceLabel {
                 Text(label)
@@ -95,6 +96,10 @@ struct OrderFormView: View {
 }
 
 /// LimitPriceSheet 配置挂单价格：留空则按盘口默认价挂单。
+/// 版式同基金的表单弹层：画布底上一张放输入框的卡片，内容靠上排，「完成」在导航栏右上角。
+/// 弹层只有半屏，数字键盘一起来就盖掉下半截：内容居中会落在键盘下面，输入框下面再排一行按钮也会被盖住，
+/// 所以只留一个输入框，清除键放在框里，确认放在键盘够不着的导航栏。
+/// 标题已经写了「挂单价格」，输入框不再重复标签，留空的含义写在占位里。
 private struct LimitPriceSheet: View {
     @Binding var text: String
     let identifier: String
@@ -108,20 +113,25 @@ private struct LimitPriceSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: Spacing.lg) {
-                OneBoxTextField(
-                    BinanceMessages.limitPriceTitle, text: $draft,
-                    placeholder: BinanceMessages.limitPricePlaceholder, error: error,
-                    keyboard: .decimalPad, identifier: "\(identifier).field"
-                )
-                .disabled(!isIdle)
-                HStack(spacing: Spacing.sm) {
-                    OneBoxButton(BinanceMessages.limitPriceClear, variant: .plain, fullWidth: true) {
-                        draft = ""
-                    }
-                    .disabled(!canClear || !isIdle)
-                    .accessibilityIdentifier("\(identifier).clear")
-                    OneBoxButton(BinanceMessages.limitPriceDone, variant: .primary, fullWidth: true) {
+            ScrollView {
+                OneBoxCard {
+                    OneBoxTextField(
+                        BinanceMessages.limitPriceTitle, text: $draft,
+                        placeholder: BinanceMessages.limitPricePlaceholder, error: error,
+                        keyboard: .decimalPad, showsLabel: false, identifier: "\(identifier).field",
+                        suffix: { clearButton }
+                    )
+                    .disabled(!isIdle)
+                }
+                .padding(Spacing.lg)
+            }
+            .background(Token.canvas)
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(BinanceMessages.limitPriceTitle)
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(BinanceMessages.limitPriceDone) {
                         text = draft
                         dismiss()
                     }
@@ -129,13 +139,28 @@ private struct LimitPriceSheet: View {
                     .accessibilityIdentifier("\(identifier).done")
                 }
             }
-            .padding(Spacing.lg)
-            .background(Token.canvas)
-            .navigationTitle(BinanceMessages.limitPriceTitle)
-            .toolbarTitleDisplayMode(.inline)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("\(identifier).sheet")
         .onAppear { draft = text }
+    }
+
+    /// clearButton 是框内右侧的清除键，框里有字才出现：和系统输入框里的 ⓧ 一样，一点就清空。
+    @ViewBuilder
+    private var clearButton: some View {
+        if canClear {
+            Button {
+                draft = ""
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(Token.inkMuted)
+                    .frame(width: Metrics.minTapTarget, height: Metrics.minTapTarget)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(!isIdle)
+            .accessibilityLabel(BinanceMessages.limitPriceClear)
+            .accessibilityIdentifier("\(identifier).clear")
+        }
     }
 }

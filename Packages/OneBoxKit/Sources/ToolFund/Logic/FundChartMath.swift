@@ -125,4 +125,30 @@ enum FundChartMath {
         flush()
         return result
     }
+
+    /// TickLabelSide 是纵轴刻度的数字相对它那条虚线的位置。
+    enum TickLabelSide: Equatable {
+        case above, below, hidden
+    }
+
+    /// tickLabelSide 决定刻度数字写在虚线上方还是下方：默认上方；被高低点的圆点压住就挪到下方，
+    /// 上下都压住（圆点正骑在虚线上）就不写，虚线还在，圆点旁边的标签自己写着数值。
+    /// 数字与圆点都靠着绘图区的左缘，不让开的话圆点会盖住数字的头一位。
+    /// 量都是图里的点：`gridY` 向下增大；数字从 `leftX` 起向右占 `labelWidth`，底边抬离虚线 `lift`；
+    /// `dots` 是圆点的中心，按半径为 `dotRadius` 的外接正方形算。
+    static func tickLabelSide(
+        gridY: Double, leftX: Double, labelWidth: Double, labelHeight: Double, lift: Double,
+        dots: [(x: Double, y: Double)], dotRadius: Double
+    ) -> TickLabelSide {
+        func isClear(top: Double) -> Bool {
+            dots.allSatisfy { dot in
+                let overlapsX = dot.x + dotRadius > leftX && dot.x - dotRadius < leftX + labelWidth
+                let overlapsY = dot.y + dotRadius > top && dot.y - dotRadius < top + labelHeight
+                return !(overlapsX && overlapsY)
+            }
+        }
+        if isClear(top: gridY - lift - labelHeight) { return .above }
+        if isClear(top: gridY + lift) { return .below }
+        return .hidden
+    }
 }

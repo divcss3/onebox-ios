@@ -153,6 +153,7 @@
     { "method": "GET", "path": "/api/fund/history", "scenario": "empty", "file": "fund/history-empty.json" },
     { "method": "GET", "path": "/api/fund/history", "scenario": "history-empty", "file": "fund/history-empty.json" },
     { "method": "GET", "path": "/api/fund/history", "scenario": "history-error", "status": 500, "file": "fund/history-error.json" },
+    { "method": "GET", "path": "/api/fund/history", "scenario": "large-amounts", "file": "fund/history-large.json" },
     { "method": "GET", "path": "/api/fund/history", "file": "fund/history.json" },
     { "method": "GET", "path": "/api/fund/funds/:id/transactions", "scenario": "tx-empty", "file": "fund/transactions-empty.json" },
     { "method": "GET", "path": "/api/fund/funds/:id/transactions", "scenario": "tx-error", "status": 500, "file": "fund/transactions-error.json" },

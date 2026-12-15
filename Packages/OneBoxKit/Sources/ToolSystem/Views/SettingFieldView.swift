@@ -10,8 +10,19 @@ struct SettingFieldView: View {
     var keyboard: UIKeyboardType = .default
     /// showsLabel 为假时输入框不画标签（价格表的每一格，标签就是表头）。
     var showsLabel = true
+    /// layout 为空时按设置项自己的档位排（`SettingLayout.placement`）；价格表这类自己排版的地方传 `.stacked`。
+    var layout: FieldLayout?
 
     private var setting: SettingItem { field.setting }
+
+    private var fieldLayout: FieldLayout {
+        if let layout { return layout }
+        switch SettingLayout.placement(for: setting.key, isListed: setting.isListed, isSecret: setting.kind == .secret)
+        {
+        case .inline(let boxWidth): return .inline(boxWidth: boxWidth)
+        case .stacked: return .stacked
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -26,6 +37,7 @@ struct SettingFieldView: View {
                 keyboard: keyboard,
                 mono: mono ?? setting.isMono,
                 showsLabel: showsLabel,
+                layout: fieldLayout,
                 identifier: "system.field.\(setting.key)",
                 suffix: {
                     if setting.isListed {

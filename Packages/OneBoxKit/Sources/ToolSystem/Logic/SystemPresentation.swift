@@ -36,8 +36,12 @@ extension SettingItem {
     /// isListed 为真时输入框旁多一个候选项菜单。
     public var isListed: Bool { !optionsFrom.isEmpty }
 
-    /// placeholder 只有密钥才有：它是要从别处复制来的东西，没有值时提示一声。
-    public var placeholder: String { kind == .secret ? SystemMessages.paste(label) : "" }
+    /// placeholder 在值要从别处来时才有：密钥是要从别处复制来的东西；带候选项的字段（模型名）没有值时，
+    /// 一个只有箭头的空框看不出能做什么，提示一声可以选、也可以直接写。
+    public var placeholder: String {
+        if kind == .secret { return SystemMessages.paste(label) }
+        return isListed ? SystemMessages.pickOrType : ""
+    }
 
     /// isMono 为真时输入框用等宽字体显示密钥与网址。
     public var isMono: Bool { kind == .secret }
@@ -66,7 +70,7 @@ enum ChoiceList {
 
 }
 
-/// BalancePresentation 把余额接口的一项项数字排成余额条上的主副文案，对齐 Web `GroupBalance.vue`。
+/// BalancePresentation 把余额接口的一项项数字排成余额卡上的主副文案，对齐 Web `GroupBalance.vue`。
 enum BalancePresentation {
     static func primaryValue(in items: [BalanceEntry]) -> String {
         guard !items.isEmpty else { return "" }

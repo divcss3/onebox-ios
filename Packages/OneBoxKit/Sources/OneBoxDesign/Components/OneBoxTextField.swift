@@ -1,11 +1,22 @@
 import SwiftUI
 
+/// FieldLayout 是标签与输入框的排法。
+public enum FieldLayout: Sendable, Equatable {
+    /// stacked 是标签在上、输入框占满一行（默认）。
+    case stacked
+    /// inline 是标签在左、输入框在右取固定的宽 `boxWidth`：一两个字的短值（间隔小时数、份数）不必占满一行，
+    /// 标签也不用挤在窄框上方折行。一行放不下（字号放大、标签很长）就退回 `stacked`；
+    /// 提示与错误仍写在整行下面，不挤在窄框里折行。
+    case inline(boxWidth: CGFloat)
+}
+
 /// FieldChrome 是所有文字控件共用的外壳，对应 Web 的 `AppleField` 的用途：标签、圆角的淡底框（聚焦与出错时才有边），
 /// 以及下方的提示或错误（错误覆盖提示）。控件本身与框内右侧的后缀（比如发送按钮）由调用方放进来。
 struct FieldChrome<Content: View, Suffix: View>: View {
     let label: String
     /// labelVisible 为假时不画标签（上方另有表头或行标题的网格里，每格再写一遍只是重复）；读屏仍读 `label`。
     let labelVisible: Bool
+    let layout: FieldLayout
     let hint: String?
     let error: String?
     let identifier: String?
@@ -17,13 +28,15 @@ struct FieldChrome<Content: View, Suffix: View>: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(
-        label: String, labelVisible: Bool = true, hint: String?, error: String?, identifier: String?, isFocused: Bool,
-        @ViewBuilder content: () -> Content, @ViewBuilder suffix: () -> Suffix
+        label: String, labelVisible: Bool = true, layout: FieldLayout = .stacked, hint: String?, error: String?,
+        identifier: String?, isFocused: Bool, @ViewBuilder content: () -> Content, @ViewBuilder suffix: () -> Suffix
     ) {
         self.label = label
         self.labelVisible = labelVisible
+        self.layout = layout
         self.hint = hint
         self.error = error
         self.identifier = identifier
@@ -43,40 +56,77 @@ struct FieldChrome<Content: View, Suffix: View>: View {
     }
 
     var body: some View {
+        // 辅助功能字号下一律上下排：标签放大后与固定宽的框并排，只会把标签挤成几行。
+        if case .inline(let boxWidth) = layout, labelVisible, !typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                inlineRow(boxWidth: boxWidth)
+                stackedRow
+            }
+        } else {
+            stackedRow
+        }
+    }
+
+    private var stackedRow: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             if labelVisible {
-                Text(label)
-                    .font(Typography.rowDetail.weight(.medium))
-                    .foregroundStyle(.ink)
+                labelText
             }
-            HStack(spacing: 0) {
-                content
-                suffix.padding(.trailing, Spacing.xs)
+            box
+            message
+        }
+    }
+
+    private func inlineRow(boxWidth: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(alignment: .center, spacing: Spacing.sm) {
+                labelText
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                box
+                    .frame(width: boxWidth)
             }
-            .frame(minHeight: Metrics.minTapTarget)
-            .background(
-                Token.shade.opacity(ShadeLevel.faint.opacity(in: colorScheme) * (isEnabled ? 1 : 0.6)),
-                in: .rect(cornerRadius: Radius.control)
-            )
-            .overlay {
-                if let borderColor {
-                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                        .strokeBorder(
-                            borderColor, lineWidth: isInvalid || isFocused ? 1.5 : max(1 / displayScale, 1))
-                }
+            message
+        }
+    }
+
+    private var labelText: some View {
+        Text(label)
+            .font(Typography.rowDetail.weight(.medium))
+            .foregroundStyle(.ink)
+    }
+
+    private var box: some View {
+        HStack(spacing: 0) {
+            content
+            suffix.padding(.trailing, Spacing.xs)
+        }
+        .frame(minHeight: Metrics.minTapTarget)
+        .background(
+            Token.shade.opacity(ShadeLevel.faint.opacity(in: colorScheme) * (isEnabled ? 1 : 0.6)),
+            in: .rect(cornerRadius: Radius.control)
+        )
+        .overlay {
+            if let borderColor {
+                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                    .strokeBorder(
+                        borderColor, lineWidth: isInvalid || isFocused ? 1.5 : max(1 / displayScale, 1))
             }
-            .opacity(isEnabled ? 1 : 0.6)
-            if let error {
-                Text(error)
-                    .font(Typography.rowDetail)
-                    .foregroundStyle(.danger)
-                    .accessibilityIdentifier(identifier.map { "\($0).error" } ?? "")
-            } else if let hint {
-                Text(hint)
-                    .font(Typography.rowDetail)
-                    .foregroundStyle(.inkSoft)
-                    .accessibilityIdentifier(identifier.map { "\($0).hint" } ?? "")
-            }
+        }
+        .opacity(isEnabled ? 1 : 0.6)
+    }
+
+    @ViewBuilder private var message: some View {
+        if let error {
+            Text(error)
+                .font(Typography.rowDetail)
+                .foregroundStyle(.danger)
+                .accessibilityIdentifier(identifier.map { "\($0).error" } ?? "")
+        } else if let hint {
+            Text(hint)
+                .font(Typography.rowDetail)
+                .foregroundStyle(.inkSoft)
+                .accessibilityIdentifier(identifier.map { "\($0).hint" } ?? "")
         }
     }
 }
@@ -127,6 +177,7 @@ public struct OneBoxTextField<Suffix: View>: View {
     private let maxLength: Int?
     private let mono: Bool
     private let showsLabel: Bool
+    private let layout: FieldLayout
     private let identifier: String?
     private let externalFocus: Binding<Bool>?
     private let onSubmit: (() -> Void)?
@@ -142,12 +193,14 @@ public struct OneBoxTextField<Suffix: View>: View {
     /// init 的 `identifier` 是界面测试用的无障碍标识：输入框本身用它，错误与提示是它加 `.error`、`.hint`。
     /// `focus` 让调用方也能决定焦点（出错了把光标送回这个框、发出验证码后送去验证码框），对应 Web `AppleInput` 暴露的 `focus()`；
     /// 用户点进、点出这个框时它也跟着变。`showsLabel` 传 false 只是不画标签（读屏仍读它），对应 Web 的 `sr-only` 标签。
+    /// `layout` 默认标签在上；传 `.inline(boxWidth:)` 让短值的框靠右、标签在它左边同一行。
     public init(
         _ label: String, text: Binding<String>, placeholder: String = "", hint: String? = nil, error: String? = nil,
         keyboard: UIKeyboardType = .default, contentType: UITextContentType? = nil,
         autocapitalization: TextInputAutocapitalization = .never, submitLabel: SubmitLabel = .done,
-        maxLength: Int? = nil, mono: Bool = false, showsLabel: Bool = true, identifier: String? = nil,
-        focus: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil, @ViewBuilder suffix: () -> Suffix
+        maxLength: Int? = nil, mono: Bool = false, showsLabel: Bool = true, layout: FieldLayout = .stacked,
+        identifier: String? = nil, focus: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil,
+        @ViewBuilder suffix: () -> Suffix
     ) {
         self.label = label
         _text = text
@@ -162,6 +215,7 @@ public struct OneBoxTextField<Suffix: View>: View {
         self.maxLength = maxLength
         self.mono = mono
         self.showsLabel = showsLabel
+        self.layout = layout
         self.identifier = identifier
         externalFocus = focus
         self.onSubmit = onSubmit
@@ -170,7 +224,7 @@ public struct OneBoxTextField<Suffix: View>: View {
 
     public var body: some View {
         FieldChrome(
-            label: label, labelVisible: showsLabel, hint: hint, error: error, identifier: identifier,
+            label: label, labelVisible: showsLabel, layout: layout, hint: hint, error: error, identifier: identifier,
             isFocused: isFocused
         ) {
             TextField(placeholder, text: $draft)
@@ -241,14 +295,14 @@ extension OneBoxTextField where Suffix == EmptyView {
         _ label: String, text: Binding<String>, placeholder: String = "", hint: String? = nil, error: String? = nil,
         keyboard: UIKeyboardType = .default, contentType: UITextContentType? = nil,
         autocapitalization: TextInputAutocapitalization = .never, submitLabel: SubmitLabel = .done,
-        maxLength: Int? = nil, mono: Bool = false, showsLabel: Bool = true, identifier: String? = nil,
-        focus: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil
+        maxLength: Int? = nil, mono: Bool = false, showsLabel: Bool = true, layout: FieldLayout = .stacked,
+        identifier: String? = nil, focus: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil
     ) {
         self.init(
             label, text: text, placeholder: placeholder, hint: hint, error: error, keyboard: keyboard,
             contentType: contentType, autocapitalization: autocapitalization, submitLabel: submitLabel,
-            maxLength: maxLength, mono: mono, showsLabel: showsLabel, identifier: identifier, focus: focus,
-            onSubmit: onSubmit
+            maxLength: maxLength, mono: mono, showsLabel: showsLabel, layout: layout, identifier: identifier,
+            focus: focus, onSubmit: onSubmit
         ) { EmptyView() }
     }
 }

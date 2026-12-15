@@ -161,6 +161,71 @@ final class FundReturnsTests: XCTestCase {
         attachScreenshot("fund-returns-light-xl-chart")
     }
 
+    // MARK: 大金额
+
+    /// 夹具 `history-large.json` 是把曲线的金额都乘上一个不整的系数：近 30 天的区间收益到了六位数，带千分位与两位小数。
+    private static let sixFigures = "^[+-][0-9]{3},[0-9]{3}\\.[0-9]{2}$"
+
+    @MainActor
+    func testLargeAmountsStayOnOneLineInTheStatsHeader() {
+        let app = launch(.light, .standard, scenario: "large-amounts")
+        let amount = item("fund.returns.amount", in: app)
+        XCTAssertTrue(amount.waitForExistence(timeout: 12))
+        XCTAssertNotNil(
+            amount.label.range(of: Self.sixFigures, options: .regularExpression), "夹具的区间收益是六位数：\(amount.label)")
+        XCTAssertLessThan(amount.frame.height, 40, "金额只占一行，没有被折断")
+        XCTAssertTrue(item("fund.returns.rateCapsule", in: app).exists)
+        XCTAssertTrue(item("fund.returns.winLoss", in: app).exists)
+        XCTAssertLessThanOrEqual(
+            item("fund.returns.winLoss", in: app).frame.maxX, app.frame.width, "右栏不能被金额挤出屏幕")
+        attachScreenshot("fund-returns-large-light-standard-top")
+
+        let chart = item("fund.returns.chart", in: app)
+        reveal(chart, in: app)
+        attachScreenshot("fund-returns-large-light-standard-chart")
+    }
+
+    @MainActor
+    func testLargeAmountsInDarkAndLarge() {
+        let dark = launch(.dark, .standard, scenario: "large-amounts")
+        XCTAssertTrue(item("fund.returns.amount", in: dark).waitForExistence(timeout: 12))
+        attachScreenshot("fund-returns-large-dark-standard-top")
+        dark.terminate()
+
+        let large = launch(.light, .xl, scenario: "large-amounts")
+        let amount = item("fund.returns.amount", in: large)
+        XCTAssertTrue(amount.waitForExistence(timeout: 12))
+        XCTAssertLessThan(amount.frame.height, 90, "大字号下金额仍是一行（至多缩小），不折成两行")
+        XCTAssertLessThanOrEqual(amount.frame.maxX, large.frame.width)
+        attachScreenshot("fund-returns-large-light-xl-top")
+    }
+
+    @MainActor
+    func testLargeAmountsInTheCalendar() {
+        let app = launch(.light, .standard, scenario: "large-amounts")
+        openCalendar(in: app)
+        let amount = item("fund.returns.amount", in: app)
+        XCTAssertTrue(amount.waitForExistence(timeout: 8))
+        XCTAssertLessThan(amount.frame.height, 40, "月盈亏的金额只占一行")
+
+        // 翻页的箭头与年月之间要有空隙：灰圆不能压住年份的数字。
+        let previous = app.buttons["fund.calendar.previous"]
+        let title = item("fund.calendar.title", in: app)
+        // 灰圆直径 32，圆心就是按钮的中心（点击范围 44 比圆大一圈，量框的边会把这一圈也算进空隙）。
+        let circleEdge = previous.frame.midX + 16
+        XCTAssertGreaterThanOrEqual(title.frame.minX - circleEdge, 4, "灰圆不能贴着年份的数字")
+        XCTAssertGreaterThanOrEqual(previous.frame.width, 44, "点击范围不小于 44 pt")
+
+        tapWhenSettled(cell("2026-12-07", in: app))
+        let detail = item("fund.calendar.detail.title", in: app)
+        XCTAssertTrue(detail.label.contains("当日收益 +"), detail.label)
+        attachScreenshot("fund-calendar-large-light-standard-month")
+
+        tapWhenSettled(item("fund.calendar.mode", in: app).buttons["年"])
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026年'", "年视图的标题")
+        attachScreenshot("fund-calendar-large-light-standard-year")
+    }
+
     // MARK: 日历
 
     @MainActor
@@ -274,19 +339,19 @@ final class FundReturnsTests: XCTestCase {
     }
 
     @MainActor
-    func testCalendarRestartsFromTodayEachTimeItIsOpened() {
+    func testCalendarKeepsItsMonthWhenSwitchingToTheChartAndBack() {
         let app = launch(.light, .standard)
         openCalendar(in: app)
         tapWhenSettled(app.buttons["fund.calendar.previous"])
         waitUntil(item("fund.calendar.title", in: app), "label == '2026年11月'", "先翻到上个月")
 
-        // 切到曲线再切回来：日历重新造一份，回到今天所在的月（与 Web 一致）。
+        // 翻到的月份存在「收益」一块里（上面的统计行跟着它变），切到曲线再切回来不丢，与 Web 一致。
         let mode = item("fund.returns.mode", in: app)
         reveal(mode, in: app)
         tapWhenSettled(mode.buttons["累计收益"])
         XCTAssertTrue(item("fund.returns.chart", in: app).waitForExistence(timeout: 6))
         tapWhenSettled(mode.buttons["单日盈亏"])
-        waitUntil(item("fund.calendar.title", in: app), "label == '2026年12月'", "回到今天所在的月")
+        waitUntil(item("fund.calendar.title", in: app), "label == '2026年11月'", "切回来仍停在上个月")
     }
 
     @MainActor
@@ -303,6 +368,13 @@ final class FundReturnsTests: XCTestCase {
         openCalendar(in: app)
         XCTAssertTrue(item("fund.calendar.title", in: app).exists)
         XCTAssertTrue(cell("2026-12-07", in: app).exists, "大字号下格子还在，读屏软件读的是完整的一句话")
+        // 翻页器的标题大得几乎占满一行：灰圆不能压到年月上，两个箭头也不能被挤出卡片。
+        let previous = app.buttons["fund.calendar.previous"]
+        let next = app.buttons["fund.calendar.next"]
+        let title = item("fund.calendar.title", in: app)
+        XCTAssertLessThanOrEqual(previous.frame.maxX, title.frame.minX + 0.5, "左箭头的灰圆不压年月")
+        XCTAssertLessThanOrEqual(title.frame.maxX, next.frame.minX + 0.5, "右箭头不压年月")
+        XCTAssertLessThanOrEqual(next.frame.maxX, app.frame.width, "右箭头没被挤出屏幕")
         attachScreenshot("fund-calendar-light-xl")
         tapWhenSettled(cell("2026-12-03", in: app))
         XCTAssertEqual(item("fund.calendar.detail.title", in: app).label, "2026-12-03 周四 · 当日收益 -35.40")

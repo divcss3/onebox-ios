@@ -10,6 +10,12 @@ struct ProfitCalendarView: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .subheadline) private var detailHeight = 44.0
+    /// stepCircleBase 是翻页箭头的灰圆直径：比 44 pt 的点击范围小一圈，圆才不会贴到旁边的年份上；跟着字号放大。
+    @ScaledMetric(relativeTo: .subheadline) private var stepCircleBase = 32.0
+
+    /// stepCircle 放大到点击范围留 4 pt 为止：再大，大字号下翻页器（两个箭头加标题）比卡片还宽，
+    /// 布局只肯把按钮压回点击范围，灰圆就会盖到年份上。
+    private var stepCircle: CGFloat { min(stepCircleBase, Metrics.minTapTarget - 4) }
 
     private var mode: Binding<CalendarMode> {
         Binding(get: { calendar.mode }, set: { calendar.setMode($0) })
@@ -69,7 +75,7 @@ struct ProfitCalendarView: View {
     }
 
     private var stepper: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: Spacing.xs) {
             stepButton(
                 symbol: "chevron.left", label: FundReturnMessages.previousPeriod,
                 enabled: calendar.canGoPrevious(firstDate: history.firstDate), identifier: "fund.calendar.previous"
@@ -86,6 +92,8 @@ struct ProfitCalendarView: View {
                 enabled: calendar.canGoNext(today: history.today), identifier: "fund.calendar.next"
             ) { calendar.next(today: history.today) }
         }
+        // 灰圆比点击范围小一圈：整体往左挪出这一圈，圆的左缘才与卡片里别的内容对齐。
+        .padding(.leading, -max(0, (Metrics.minTapTarget - stepCircle) / 2))
     }
 
     private var stepperTitle: String {
@@ -99,12 +107,14 @@ struct ProfitCalendarView: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.semibold))
-                .frame(width: Metrics.minTapTarget, height: Metrics.minTapTarget)
+                .frame(width: stepCircle, height: stepCircle)
+                .background(enabled ? Token.shade.opacity(0.06) : Color.clear, in: .circle)
+                // 灰圆只画 stepCircle 那么大，点击范围仍不小于 44 pt：圆与标题之间留得出空隙，不会压住年份的数字。
+                .frame(minWidth: Metrics.minTapTarget, minHeight: Metrics.minTapTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(enabled ? Token.ink : Token.inkMuted)
-        .background(enabled ? Token.shade.opacity(0.06) : Color.clear, in: .circle)
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.45)
         .accessibilityLabel(label)
@@ -118,26 +128,16 @@ struct ProfitCalendarView: View {
         if calendar.mode == .month {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 if let lines = detailLines, let cell = detailCell {
-                    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                        Text(verbatim: lines.date)
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(.ink)
-                        if !lines.weekday.isEmpty {
-                            Text(verbatim: lines.weekday)
-                                .font(.caption2.weight(.medium))
-                                .foregroundStyle(.inkSoft)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Token.shade.opacity(0.08), in: .capsule)
+                    // 日期与当日收益并排放不下（金额到了六位数、字号放大）就上下排，免得金额被拦腰折成两行。
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                            detailDate(lines)
+                            Spacer(minLength: 0)
+                            detailDaily(lines)
                         }
-                        Spacer(minLength: 0)
-                        HStack(spacing: Spacing.xs) {
-                            Text(FundMessages.dailyLabel)
-                                .font(.caption)
-                                .foregroundStyle(.inkSoft)
-                            Text(verbatim: lines.dailyText)
-                                .font(.caption.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(lines.dailyTone?.style ?? Token.ink)
+                        VStack(alignment: .leading, spacing: Spacing.xs) {
+                            detailDate(lines)
+                            detailDaily(lines)
                         }
                     }
                     .accessibilityElement(children: .ignore)
@@ -160,6 +160,36 @@ struct ProfitCalendarView: View {
             .frame(maxWidth: .infinity, minHeight: detailHeight, alignment: .topLeading)
             .background(Token.shade.opacity(0.06), in: .rect(cornerRadius: Radius.control))
         }
+    }
+
+    private func detailDate(_ lines: CalendarDetailLines) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            Text(verbatim: lines.date)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.ink)
+                .lineLimit(1)
+            if !lines.weekday.isEmpty {
+                Text(verbatim: lines.weekday)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.inkSoft)
+                    .lineLimit(1)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Token.shade.opacity(0.08), in: .capsule)
+            }
+        }
+    }
+
+    private func detailDaily(_ lines: CalendarDetailLines) -> some View {
+        HStack(spacing: Spacing.xs) {
+            Text(FundMessages.dailyLabel)
+                .font(.caption)
+                .foregroundStyle(.inkSoft)
+            Text(verbatim: lines.dailyText)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(lines.dailyTone?.style ?? Token.ink)
+        }
+        .lineLimit(1)
     }
 
     private var detailCell: CalendarCell? {

@@ -60,7 +60,7 @@ struct ReturnChartView: View {
         .chartOverlay { proxy in
             ReturnChartOverlay(
                 proxy: proxy, labels: labels, ticks: ticks, yTicks: yTicks, band: axisBand, gap: Self.axisGap,
-                selection: $selection)
+                values: values, selection: $selection)
         }
         .frame(height: plotHeight)
         .accessibilityElement(children: .ignore)

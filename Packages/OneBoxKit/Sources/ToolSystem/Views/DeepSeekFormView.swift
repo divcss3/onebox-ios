@@ -1,49 +1,50 @@
 import OneBoxDesign
 import SwiftUI
 
-/// DeepSeekFormView 是 DeepSeek 组的专门版式，对齐 Web `DeepSeekForm.vue`。
+/// DeepSeekFormView 是 DeepSeek 组的专门版式，对齐 Web `DeepSeekForm.vue`：
+/// 余额、密钥与模型、计费单价、高峰与节假日各是一张卡片，小标题在卡片外面，保存按钮在最下面。
 struct DeepSeekFormView: View {
     @Bindable var group: SettingGroupModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// priceCellWidth 是计费单价表里每个价格格子的宽（pt）：放得下 `12.50`，两列加行名一行排得下，不再给「缓存未命中输入」折行。
+    private static let priceCellWidth: CGFloat = 80
 
     private var peakDaysSelection: Set<Int> {
         PeakDays.parse(group.draft(for: "deepseek.peak_days"))
     }
 
     var body: some View {
-        OneBoxCard {
-            VStack(alignment: .leading, spacing: Spacing.xl) {
-                if let balance = group.balance {
-                    GroupBalanceBarView(model: balance, groupID: group.id)
-                }
-                apiKeyAndModel
-                pricingSection
-                peakSection
-                if !group.groupError.isEmpty {
-                    Text(group.groupError)
-                        .font(Typography.rowDetail)
-                        .foregroundStyle(.danger)
-                        .accessibilityIdentifier("system.group.\(group.id).error")
-                }
-                GroupFormFooterView(
-                    groupID: group.id,
-                    showRestore: group.hasDefault,
-                    canRestore: group.canRestoreDefault,
-                    canSave: group.dirty,
-                    saving: group.isSaving,
-                    disabled: group.formDisabled,
-                    onRestore: { group.restoreDefaults() },
-                    onSave: { Task { await group.save() } }
-                )
+        VStack(alignment: .leading, spacing: Spacing.xl) {
+            if let balance = group.balance {
+                GroupBalanceBarView(model: balance, groupID: group.id)
             }
-            .padding(Spacing.lg)
-            .disabled(group.formDisabled)
+            SystemFormCard { apiKeyAndModel }
+            pricingSection
+            peakSection
+            if !group.groupError.isEmpty {
+                Text(group.groupError)
+                    .font(Typography.rowDetail)
+                    .foregroundStyle(.danger)
+                    .accessibilityIdentifier("system.group.\(group.id).error")
+            }
+            GroupFormFooterView(
+                groupID: group.id,
+                showRestore: group.hasDefault,
+                canRestore: group.canRestoreDefault,
+                canSave: group.dirty,
+                saving: group.isSaving,
+                disabled: group.formDisabled,
+                onRestore: { group.restoreDefaults() },
+                onSave: { Task { await group.save() } }
+            )
         }
+        .disabled(group.formDisabled)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("system.group.\(group.id)")
     }
 
-    // 手机上一列排：密钥占满一行，模型名短，只给中档宽度（与通用表单按字段长短分档一致）。
+    // 密钥占满一行；模型名短，标签在左、框在右（与通用表单按字段长短分档一致，见 `SettingLayout.placement`）。
     private var apiKeyAndModel: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             keyField
@@ -62,45 +63,42 @@ struct DeepSeekFormView: View {
     private var modelField: some View {
         if let field = group.field(for: "deepseek.model") {
             SettingFieldView(group: group, field: field)
-                .frame(maxWidth: SettingLayout.mediumMinWidth, alignment: .leading)
         }
     }
 
+    // MARK: 计费单价
+
     private var pricingSection: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
             sectionHeader(
                 SystemMessages.deepSeekPricingSection, note: SystemMessages.deepSeekPricingUnit,
                 identifier: "system.deepseek.pricing")
-            pricingTable
+            SystemFormCard { pricingTable }
         }
     }
 
-    /// sectionHeader 是一节的小标题，右边带一句注；并排放不下（辅助功能字号）就把注放到标题下面，免得两头都被挤成一字一行。
+    /// sectionHeader 是卡片上方的小标题，右边带一句注；并排放不下（辅助功能字号）就把注放到标题下面，免得两头都被挤成一字一行。
+    /// 左右缩进与卡片里文字的起点（`Spacing.md`）一致。
     private func sectionHeader(_ title: String, note: String, identifier: String) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline) {
-                headerTitle(title)
+                GroupedHeader(title)
                 Spacer(minLength: Spacing.sm)
                 headerNote(note)
             }
             .accessibilityIdentifier(identifier)
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                headerTitle(title)
+                GroupedHeader(title)
                 headerNote(note)
             }
             .accessibilityIdentifier(identifier)
         }
-    }
-
-    private func headerTitle(_ title: String) -> some View {
-        Text(title)
-            .font(Typography.cardTitle)
-            .foregroundStyle(.ink)
+        .padding(.horizontal, Spacing.md)
     }
 
     private func headerNote(_ note: String) -> some View {
         Text(note)
-            .font(Typography.rowDetail)
+            .font(Typography.note)
             .foregroundStyle(.inkSoft)
     }
 
@@ -138,23 +136,19 @@ struct DeepSeekFormView: View {
     @ViewBuilder
     private func stackedPriceCell(key: String, label: String) -> some View {
         if let field = group.field(for: key) {
-            SettingFieldView(group: group, field: field, labelOverride: label, mono: true, keyboard: .decimalPad)
-                .frame(maxWidth: SettingLayout.mediumMinWidth, alignment: .leading)
+            SettingFieldView(
+                group: group, field: field, labelOverride: label, mono: true, keyboard: .decimalPad, layout: .stacked
+            )
+            .frame(maxWidth: SettingLayout.mediumBoxWidth, alignment: .leading)
         }
     }
 
     private var gridPricing: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(spacing: Spacing.md) {
+            HStack(spacing: Spacing.sm) {
                 Color.clear.frame(maxWidth: .infinity, alignment: .leading)
-                Text(SystemMessages.deepSeekIdlePrice)
-                    .font(Typography.rowDetail.weight(.medium))
-                    .foregroundStyle(.inkSoft)
-                    .frame(width: SettingLayout.narrowWidth, alignment: .leading)
-                Text(SystemMessages.deepSeekPeakPrice)
-                    .font(Typography.rowDetail.weight(.medium))
-                    .foregroundStyle(.inkSoft)
-                    .frame(width: SettingLayout.narrowWidth, alignment: .leading)
+                priceHeader(SystemMessages.deepSeekIdlePrice)
+                priceHeader(SystemMessages.deepSeekPeakPrice)
             }
             priceRow(
                 SystemMessages.deepSeekPriceHit, idle: "deepseek.price_hit_idle", peak: "deepseek.price_hit_peak")
@@ -165,9 +159,16 @@ struct DeepSeekFormView: View {
         }
     }
 
+    private func priceHeader(_ title: String) -> some View {
+        Text(title)
+            .font(Typography.rowDetail.weight(.medium))
+            .foregroundStyle(.inkSoft)
+            .frame(width: Self.priceCellWidth, alignment: .center)
+    }
+
     @ViewBuilder
     private func priceRow(_ title: String, idle: String, peak: String) -> some View {
-        HStack(alignment: .top, spacing: Spacing.md) {
+        HStack(alignment: .top, spacing: Spacing.sm) {
             Text(title)
                 .font(Typography.rowDetail)
                 .foregroundStyle(.ink)
@@ -182,25 +183,32 @@ struct DeepSeekFormView: View {
     private func priceCell(key: String, label: String) -> some View {
         if let field = group.field(for: key) {
             SettingFieldView(
-                group: group, field: field, labelOverride: label, mono: true, keyboard: .decimalPad, showsLabel: false
+                group: group, field: field, labelOverride: label, mono: true, keyboard: .decimalPad, showsLabel: false,
+                layout: .stacked
             )
-            .frame(width: SettingLayout.narrowWidth)
+            .frame(width: Self.priceCellWidth)
         } else {
-            Color.clear.frame(width: SettingLayout.narrowWidth, height: 0)
+            Color.clear.frame(width: Self.priceCellWidth, height: 0)
         }
     }
 
+    // MARK: 高峰与节假日
+
     private var peakSection: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
             sectionHeader(
                 SystemMessages.deepSeekPeakSection, note: SystemMessages.deepSeekBeijingTime,
                 identifier: "system.deepseek.peak")
-            peakDaysBlock
-            peakHoursBlock
-            if let field = group.field(for: "deepseek.holiday_url") {
-                SettingFieldView(
-                    group: group, field: field, labelOverride: SystemMessages.deepSeekHolidayURL, mono: true
-                )
+            SystemFormCard {
+                VStack(alignment: .leading, spacing: Spacing.lg) {
+                    peakDaysBlock
+                    peakHoursBlock
+                    if let field = group.field(for: "deepseek.holiday_url") {
+                        SettingFieldView(
+                            group: group, field: field, labelOverride: SystemMessages.deepSeekHolidayURL, mono: true
+                        )
+                    }
+                }
             }
         }
     }

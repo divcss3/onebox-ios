@@ -10,9 +10,10 @@ struct SystemPresentationTests {
         #expect(GroupSymbol.name(for: "future-group") == "gearshape")
     }
 
-    @Test("占位：密钥才有")
+    @Test("占位：密钥提示粘贴，带候选项的字段提示选或写，其余没有")
     func placeholder() {
         #expect(apiKey.placeholder == "粘贴 API Key")
+        #expect(choice.placeholder == "选择或直接输入")
         #expect(model.placeholder.isEmpty)
     }
 

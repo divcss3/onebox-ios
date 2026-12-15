@@ -7,7 +7,7 @@ struct ReturnReadout: Equatable {
     let value: Double
 }
 
-/// WinLossBarWidths 是盈/亏天数下方两条横条的宽度（点）。
+/// WinLossBarWidths 是盈/亏天数下方两段横条的宽度（点）。
 struct WinLossBarWidths: Equatable {
     let win: Double
     let loss: Double
@@ -24,8 +24,8 @@ struct CalendarDetailLines: Equatable {
 
 /// FundReturnPresentation 把收益卡上要显示与要读出来的文字集中在一处：这些都是纯函数，不用界面就能测。
 enum FundReturnPresentation {
-    /// 横条总宽约 112 pt，单条至少 12 pt，与 Web 一致。
-    static let winLossBarTotalWidth = 112.0
+    /// 盈、亏两段之间留 2 pt 的缝；单段至少 12 pt，免得天数悬殊时少的一段细得看不见。
+    static let winLossBarGap = 2.0
     static let winLossBarMinWidth = 12.0
     // MARK: 统计
 
@@ -52,21 +52,25 @@ enum FundReturnPresentation {
         stats.returnRate.map { Format.toFixed($0 * 100, 2) + "%" }
     }
 
-    /// winLossBarWidths 按天数比例切分总宽；某一侧为 0 时不画那条。
-    static func winLossBarWidths(win: Int, loss: Int) -> WinLossBarWidths {
-        let total = Double(win + loss)
-        guard total > 0 else { return WinLossBarWidths(win: 0, loss: 0) }
-        var winWidth = winLossBarTotalWidth * Double(win) / total
-        var lossWidth = winLossBarTotalWidth - winWidth
-        if win > 0, winWidth < winLossBarMinWidth {
+    /// winLossBarWidths 把整条横条的宽 `total`（点）按盈亏天数的比例切给两段，中间留 `winLossBarGap`；
+    /// 某一侧为 0 时不画那一段、另一段占满。横条与上方的文字一样长，所以宽度是量出来传进来的，不是常数。
+    static func winLossBarWidths(win: Int, loss: Int, total: Double) -> WinLossBarWidths {
+        guard win + loss > 0, total > 0 else { return WinLossBarWidths(win: 0, loss: 0) }
+        guard win > 0, loss > 0 else {
+            return WinLossBarWidths(win: win > 0 ? total : 0, loss: loss > 0 ? total : 0)
+        }
+        let usable = max(total - winLossBarGap, 2 * winLossBarMinWidth)
+        var winWidth = usable * Double(win) / Double(win + loss)
+        var lossWidth = usable - winWidth
+        if winWidth < winLossBarMinWidth {
             winWidth = winLossBarMinWidth
-            lossWidth = winLossBarTotalWidth - winWidth
+            lossWidth = usable - winWidth
         }
-        if loss > 0, lossWidth < winLossBarMinWidth {
+        if lossWidth < winLossBarMinWidth {
             lossWidth = winLossBarMinWidth
-            winWidth = winLossBarTotalWidth - lossWidth
+            winWidth = usable - lossWidth
         }
-        return WinLossBarWidths(win: win > 0 ? winWidth : 0, loss: loss > 0 ? lossWidth : 0)
+        return WinLossBarWidths(win: winWidth, loss: lossWidth)
     }
 
     // MARK: 曲线

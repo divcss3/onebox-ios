@@ -42,13 +42,29 @@ struct FundReturnPresentationTests {
         #expect(FundReturnPresentation.chartDateRange([]) == nil)
     }
 
-    @Test("盈/亏横条按天数比例切分，至少 12 pt，某一侧为零就不画")
+    @Test("盈/亏横条把整条的宽按天数比例切成两段，中间留 2 pt 的缝，某一侧为零就不画、另一段占满")
     func winLossBars() {
-        #expect(FundReturnPresentation.winLossBarWidths(win: 0, loss: 0) == WinLossBarWidths(win: 0, loss: 0))
-        #expect(FundReturnPresentation.winLossBarWidths(win: 9, loss: 0) == WinLossBarWidths(win: 112, loss: 0))
-        let split = FundReturnPresentation.winLossBarWidths(win: 9, loss: 11)
-        #expect(abs(split.win + split.loss - 112) < 1e-9)
-        #expect(split.win >= 12 && split.loss >= 12)
+        #expect(
+            FundReturnPresentation.winLossBarWidths(win: 0, loss: 0, total: 80) == WinLossBarWidths(win: 0, loss: 0))
+        #expect(
+            FundReturnPresentation.winLossBarWidths(win: 9, loss: 0, total: 80) == WinLossBarWidths(win: 80, loss: 0))
+        #expect(
+            FundReturnPresentation.winLossBarWidths(win: 0, loss: 4, total: 80) == WinLossBarWidths(win: 0, loss: 80))
+        let split = FundReturnPresentation.winLossBarWidths(win: 9, loss: 11, total: 80)
+        #expect(abs(split.win + split.loss + 2 - 80) < 1e-9)
+        #expect(split.win < split.loss, "亏的天数多，亏的那段长")
+    }
+
+    @Test("盈/亏横条单段至少 12 pt：天数悬殊时少的一段也看得见；没有宽度就什么都不画")
+    func winLossBarsKeepEachSegmentVisible() {
+        let fewLosses = FundReturnPresentation.winLossBarWidths(win: 99, loss: 1, total: 80)
+        #expect(fewLosses.loss == 12)
+        #expect(abs(fewLosses.win + fewLosses.loss + 2 - 80) < 1e-9)
+        let fewWins = FundReturnPresentation.winLossBarWidths(win: 1, loss: 99, total: 80)
+        #expect(fewWins.win == 12)
+        #expect(abs(fewWins.win + fewWins.loss + 2 - 80) < 1e-9)
+        #expect(
+            FundReturnPresentation.winLossBarWidths(win: 3, loss: 2, total: 0) == WinLossBarWidths(win: 0, loss: 0))
     }
 
     @Test("选中的那一天读出日期与累计收益；没选或下标已经出了范围就没有读数")

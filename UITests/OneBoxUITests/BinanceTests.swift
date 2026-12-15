@@ -119,9 +119,11 @@ final class BinanceTests: XCTestCase {
     @MainActor
     func testFlatHasNoPositions() {
         let app = launch(.light, .standard, scenario: "flat")
-        XCTAssertTrue(item("binance.side.long.title", in: app).waitForExistence(timeout: 12))
-        XCTAssertEqual(item("binance.side.long.title", in: app).label, "多头开仓")
-        XCTAssertEqual(item("binance.side.short.title", in: app).label, "空头开仓")
+        // 空仓时卡片自己不写标题，「多头开仓」「空头开仓」是下单表单的标题行。
+        XCTAssertTrue(item("binance.side.long.order.title", in: app).waitForExistence(timeout: 12))
+        XCTAssertEqual(item("binance.side.long.order.title", in: app).label, "多头开仓")
+        XCTAssertEqual(item("binance.side.short.order.title", in: app).label, "空头开仓")
+        XCTAssertFalse(item("binance.side.long.title", in: app).exists, "没有持仓也没有挂单，卡片没有自己的标题")
         XCTAssertFalse(item("binance.side.long.pnl", in: app).exists)
         XCTAssertFalse(item("binance.side.long.details.toggle", in: app).exists)
         XCTAssertEqual(item("binance.market.last", in: app).label, "612.34")

@@ -20,6 +20,9 @@ public enum SystemMessages {
     /// pickChoice 是候选项菜单按钮的读屏名字：iOS 独有。
     public static func pickChoiceLabel(_ label: String) -> String { "选择 \(label)" }
 
+    /// pickOrType 是带候选项的输入框还没有值时的占位：iOS 独有。
+    public static let pickOrType = "选择或直接输入"
+
     // MARK: 候选项
 
     public static let unset = "（未设置）"
@@ -29,7 +32,7 @@ public enum SystemMessages {
 
     public static func notInChoices(_ value: String) -> String { "\(value)（不在候选项里）" }
 
-    // MARK: 余额条
+    // MARK: 余额卡
 
     public static let balanceLoading = "正在查询…"
     public static let refresh = "刷新"

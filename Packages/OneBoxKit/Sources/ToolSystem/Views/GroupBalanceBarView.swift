@@ -2,117 +2,71 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// GroupBalanceBarView 是设置组顶部的余额条，对齐 Web `GroupBalance.vue`。
+/// GroupBalanceBarView 是设置组顶部的余额卡，对齐 Web `GroupBalance.vue`：
+/// 上面整行宽是余额（还没查到是「正在查询…」，没查成是原因），中间是明细，最下面一行左边是查询时间、右边是刷新。
+/// 它自己就是一张卡片，不放进别的卡片里：卡片里再套一块灰底，文字在手机上要往里缩两层，一句提示就折成两行；
+/// 刷新也不挤在第一行的右边，免得它占去的宽度把那句提示折行。
 struct GroupBalanceBarView: View {
     let model: BalanceModel
     let groupID: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            if model.isLoading, model.view == nil, model.failure == nil {
-                Text(SystemMessages.balanceLoading)
-                    .font(Typography.rowDetail)
-                    .foregroundStyle(.inkSoft)
-                    .accessibilityIdentifier("system.balance.\(groupID).loading")
-            }
-            if let failure = model.failure {
-                Text(failure)
-                    .font(Typography.rowDetail)
-                    .foregroundStyle(.danger)
-                    .accessibilityIdentifier("system.balance.\(groupID).failure")
-            }
-            if let view = model.view {
-                balanceContent(view)
+        SystemFormCard {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                headline
+                details
+                footer
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("system.balance.\(groupID)")
     }
 
+    /// amount 是有金额可显示的回答：服务商答上了（不是失败），也查到了数字。
+    private var amount: (view: BalancePayload, primary: String)? {
+        guard let view = model.view, view.state != .failed else { return nil }
+        let primary = BalancePresentation.primaryValue(in: view.items)
+        return primary.isEmpty ? nil : (view, primary)
+    }
+
+    // MARK: 余额与提示
+
     @ViewBuilder
-    private func balanceContent(_ view: BalancePayload) -> some View {
-        if view.state != .failed, !view.items.isEmpty || !view.message.isEmpty {
-            // 金额、明细与时间并排放不下（手机竖屏、辅助功能字号）就把时间与刷新挪到下一行，免得被挤得一字一行。
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: Spacing.md) {
-                    amountBlock(view)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    checkedRow(view)
-                }
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    amountBlock(view)
-                    checkedRow(view)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.lg)
-            .background(.canvas, in: .rect(cornerRadius: Radius.card))
-        } else if view.state == .failed || (!view.items.isEmpty || !view.message.isEmpty) {
+    private var headline: some View {
+        if let amount {
+            Text(amount.primary)
+                .font(Typography.display)
+                .foregroundStyle(.ink)
+                .accessibilityIdentifier("system.balance.\(groupID).item.\(primaryLabel(in: amount.view.items))")
+        } else if let view = model.view {
             Text(view.message)
                 .font(Typography.rowDetail)
                 .foregroundStyle(view.state == .failed ? Color.danger : Color.inkSoft)
                 .accessibilityIdentifier("system.balance.\(groupID).message")
-            if !view.checkedAt.isEmpty {
-                checkedRow(view)
-            }
+        } else if let failure = model.failure {
+            Text(failure)
+                .font(Typography.rowDetail)
+                .foregroundStyle(.danger)
+                .accessibilityIdentifier("system.balance.\(groupID).failure")
+        } else if model.isLoading {
+            Text(SystemMessages.balanceLoading)
+                .font(Typography.rowDetail)
+                .foregroundStyle(.inkSoft)
+                .accessibilityIdentifier("system.balance.\(groupID).loading")
         }
     }
 
-    private func amountBlock(_ view: BalancePayload) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            primaryRow(view)
-            if !view.message.isEmpty, view.state != .failed {
-                Text(view.message)
+    /// details 是金额下面的明细与补充说明；没有金额（失败、没设 Key）时那句话已经是上面的主行，不再重复。
+    @ViewBuilder
+    private var details: some View {
+        if let amount {
+            secondaryLines(BalancePresentation.secondarySegments(groupID: groupID, items: amount.view.items))
+            if !amount.view.message.isEmpty {
+                Text(amount.view.message)
                     .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
                     .accessibilityIdentifier("system.balance.\(groupID).message")
             }
-        }
-    }
-
-    private func checkedRow(_ view: BalancePayload) -> some View {
-        HStack(spacing: Spacing.sm) {
-            if !view.checkedAt.isEmpty {
-                Text(Format.dateTime(view.checkedAt))
-                    .font(Typography.caption)
-                    .foregroundStyle(.inkSoft)
-                    .accessibilityIdentifier("system.balance.\(groupID).time")
-            }
-            OneBoxButton(
-                "", systemImage: "arrow.clockwise", variant: .plain, size: .small, isLoading: model.isLoading
-            ) {
-                Task { await model.refresh() }
-            }
-            .accessibilityLabel(SystemMessages.refreshBalanceLabel(model.title))
-            .accessibilityIdentifier("system.balance.\(groupID).refresh")
-        }
-    }
-
-    @ViewBuilder
-    private func primaryRow(_ view: BalancePayload) -> some View {
-        let primary = BalancePresentation.primaryValue(in: view.items)
-        let segments = BalancePresentation.secondarySegments(groupID: groupID, items: view.items)
-        // 标识符两种排法都要有：手机上并排放不下，ViewThatFits 选的就是下面那种。
-        let primaryID = "system.balance.\(groupID).item.\(primaryLabel(in: view.items))"
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-                primaryText(primary, id: primaryID)
-                secondaryLines(segments)
-            }
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                primaryText(primary, id: primaryID)
-                secondaryLines(segments)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func primaryText(_ primary: String, id: String) -> some View {
-        if !primary.isEmpty {
-            Text(primary)
-                .font(Typography.display)
-                .foregroundStyle(.ink)
-                .accessibilityIdentifier(id)
         }
     }
 
@@ -131,6 +85,34 @@ struct GroupBalanceBarView: View {
             .font(Typography.rowDetail)
             .foregroundStyle(.inkSoft)
         }
+    }
+
+    // MARK: 时间与刷新
+
+    private var footer: some View {
+        HStack(alignment: .center, spacing: Spacing.sm) {
+            if let view = model.view, !view.checkedAt.isEmpty {
+                Text(Format.dateTime(view.checkedAt))
+                    .font(Typography.caption)
+                    .foregroundStyle(.inkSoft)
+                    .accessibilityIdentifier("system.balance.\(groupID).time")
+            }
+            Spacer(minLength: Spacing.sm)
+            refreshButton
+        }
+    }
+
+    /// refreshButton 的符号在 44 pt 宽的按钮正中偏左，贴着卡片右边看起来比左边的文字缩进得多；
+    /// 向右挪出卡片的内边距，让符号与左边文字的缩进大致相同，点按区域仍在卡片之内。
+    private var refreshButton: some View {
+        OneBoxButton(
+            "", systemImage: "arrow.clockwise", variant: .plain, size: .small, isLoading: model.isLoading
+        ) {
+            Task { await model.refresh() }
+        }
+        .padding(.trailing, -Spacing.md)
+        .accessibilityLabel(SystemMessages.refreshBalanceLabel(model.title))
+        .accessibilityIdentifier("system.balance.\(groupID).refresh")
     }
 
     private func primaryLabel(in items: [BalanceEntry]) -> String {

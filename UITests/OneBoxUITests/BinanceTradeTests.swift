@@ -136,6 +136,72 @@ final class BinanceTradeTests: XCTestCase {
         attachScreenshot("binance-order-open-light-xl-button")
     }
 
+    // MARK: 挂单价格弹层
+
+    /// 弹层只有半屏：输入框紧挨着标题往下排，不能在剩下的空白里居中；确认在导航栏里，数字键盘盖不到它。
+    @MainActor
+    func testTheLimitPriceSheetStartsAtTheTopAndKeepsDoneOutOfTheKeyboard() {
+        let app = launch(.light, .standard, scenario: "flat")
+        let open = item("binance.side.long.order.price.open", in: app)
+        reveal(open, in: app)
+        tapWhenSettled(open)
+
+        let sheet = item("binance.side.long.order.price.sheet", in: app)
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        let field = app.textFields["binance.side.long.order.price.field"]
+        let done = app.buttons["binance.side.long.order.price.done"]
+        let clear = app.buttons["binance.side.long.order.price.clear"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertLessThan(field.frame.minY - sheet.frame.minY, 130, "输入框紧挨着标题，不在空白里居中")
+        XCTAssertLessThan(done.frame.maxY, field.frame.minY, "「完成」在导航栏里，输入框的上面")
+        XCTAssertGreaterThan(done.frame.midX, app.frame.width / 2, "「完成」在导航栏右边")
+        XCTAssertFalse(clear.exists, "框里还没有字，没有清除键")
+        attachScreenshot("binance-limit-price-sheet-light-standard")
+
+        tapWhenSettled(field)
+        field.typeText("604.4")
+        XCTAssertTrue(clear.waitForExistence(timeout: 5), "有字之后框里出现清除键")
+        XCTAssertLessThanOrEqual(clear.frame.maxX, field.frame.maxX + 50, "清除键在框的右端")
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists {
+            XCTAssertLessThanOrEqual(field.frame.maxY, keyboard.frame.minY + 1, "键盘起来之后输入框仍在它上面")
+        }
+        XCTAssertTrue(done.isHittable, "键盘起来之后「完成」仍点得到")
+        attachScreenshot("binance-limit-price-sheet-typing-light-standard")
+
+        tapWhenSettled(clear)
+        XCTAssertEqual(field.value as? String, field.placeholderValue, "清除键把框清空，露出占位")
+        XCTAssertFalse(clear.exists, "清空之后清除键收起")
+        tapWhenSettled(field)
+        field.typeText("604.4")
+
+        tapWhenSettled(done)
+        let value = item("binance.side.long.order.price.value", in: app)
+        XCTAssertTrue(value.waitForExistence(timeout: 5), "填好的价格写在表单标题行旁边")
+        XCTAssertEqual(value.label, "604.40")
+        XCTAssertFalse(sheet.exists, "点「完成」收起弹层")
+    }
+
+    @MainActor
+    func testTheLimitPriceSheetInDarkAndLarge() {
+        let dark = launch(.dark, .standard, scenario: "flat")
+        let darkOpen = item("binance.side.long.order.price.open", in: dark)
+        reveal(darkOpen, in: dark)
+        tapWhenSettled(darkOpen)
+        XCTAssertTrue(dark.textFields["binance.side.long.order.price.field"].waitForExistence(timeout: 5))
+        attachScreenshot("binance-limit-price-sheet-dark-standard")
+        dark.terminate()
+
+        let large = launch(.light, .xl, scenario: "flat")
+        let largeOpen = item("binance.side.long.order.price.open", in: large)
+        reveal(largeOpen, in: large)
+        tapWhenSettled(largeOpen)
+        let field = large.textFields["binance.side.long.order.price.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.isHittable, "大字号下输入框仍在屏幕上")
+        attachScreenshot("binance-limit-price-sheet-light-xl")
+    }
+
     // MARK: 加仓
 
     @MainActor
