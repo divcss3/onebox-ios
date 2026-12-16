@@ -408,6 +408,7 @@ const TOOL_TESTS = {
   files: ['FilesTests'],
   fund: ['FundTests', 'FundManageTests', 'FundReturnsTests'],
   monitor: ['MonitorTests'],
+  places: ['PlacesTests'],
   rewards: ['RewardsTests', 'RewardsEditTests', 'RewardsLogsTests'],
   system: ['SystemTests', 'SystemMembersTests'],
   weizhang: ['WeizhangTests', 'WeizhangRecordsTests', 'WeizhangReportActionsTests', 'WeizhangDetailTests', 'WeizhangFormTests', 'WeizhangVideoTests', 'WeizhangMarksTests'],

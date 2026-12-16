@@ -71,6 +71,8 @@ targets:
         product: ToolFund
       - package: OneBoxKit
         product: ToolBinance
+      - package: OneBoxKit
+        product: ToolPlaces
       # onebox:ios-deps
     info:
       # 生成物，被 .gitignore 忽略；每次构建前 ios.mjs 都会重新生成。

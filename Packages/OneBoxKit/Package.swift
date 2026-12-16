@@ -25,6 +25,7 @@ let package = Package(
         .library(name: "ToolClash", targets: ["ToolClash"]),
         .library(name: "ToolFund", targets: ["ToolFund"]),
         .library(name: "ToolBinance", targets: ["ToolBinance"]),
+        .library(name: "ToolPlaces", targets: ["ToolPlaces"]),
         // onebox:ios-products
     ],
     // 三方依赖只有这两个，都用 exact 钉死，名单与版本写法由 scripts/ios-architecture.test.mjs 守着：
@@ -82,6 +83,8 @@ let package = Package(
         .target(name: "ToolBinance", dependencies: ["OneBoxCore", "OneBoxDesign"], swiftSettings: strict),
         .testTarget(
             name: "ToolBinanceTests", dependencies: ["ToolBinance", "OneBoxTestSupport"], swiftSettings: strict),
+        .target(name: "ToolPlaces", dependencies: ["OneBoxCore", "OneBoxDesign"], swiftSettings: strict),
+        .testTarget(name: "ToolPlacesTests", dependencies: ["ToolPlaces", "OneBoxTestSupport"], swiftSettings: strict),
         // onebox:ios-targets
     ],
     swiftLanguageModes: [.v6]

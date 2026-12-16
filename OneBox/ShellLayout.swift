@@ -17,5 +17,6 @@ extension ShellLayout {
             "weizhang": "camera.viewfinder",
             "agent": "sparkles",
             "clash": "network",
+            "places": "map",
         ])
 }
