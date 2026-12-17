@@ -57,6 +57,20 @@ final class MockPhotoStore {
         cache.setObject(image, forKey: storeKey, cost: Int(image.size.width * image.size.height) * 4)
         return image
     }
+
+    /// prepareForViewer 在打开详情之前把照片备好，让飞出去的第一帧就是真图：网格那一档一定先画好（几毫秒到十几毫秒），
+    /// 大图最多再等 `timeout`——来不及就用网格档起飞，大图留在后台继续画，飞完再换。
+    func prepareForViewer(_ item: MediaItem, timeout: Duration = .milliseconds(100)) async {
+        if cached(item, .full) != nil { return }
+        if bestCached(item, upTo: .grid) == nil { _ = await image(item, .grid) }
+        Task { _ = await image(item, .full) }
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        while cached(item, .full) == nil, clock.now < deadline {
+            // 被取消时 sleep 立刻抛错，不返回会空转到截止时间。
+            guard (try? await Task.sleep(for: .milliseconds(5))) != nil else { return }
+        }
+    }
 }
 
 /// MockPhotoView 显示一张程序画的「照片」，居中裁满给它的框：框是方的（网格、气泡）就裁成方的，框与长宽比一致（详情页）就完整显示。

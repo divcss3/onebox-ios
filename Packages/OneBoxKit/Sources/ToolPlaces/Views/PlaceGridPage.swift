@@ -9,6 +9,8 @@ struct PlaceGridPage: View {
     @Environment(PlacesModel.self) private var model
     @State private var favoritesOnly = false
     @State private var request: ViewerRequest?
+    /// isOpening 是点了一格、正在等照片备好的那一小会儿：这期间再点别的格子不理，免得盖上两层详情。
+    @State private var isOpening = false
     /// activeID 是详情此刻正在看的那一张：它在网格里的格子先藏起来，免得飞出去的大图下面还留着一份缩略图。
     @State private var activeID: String?
     @State private var frames = CellFrames()
@@ -83,8 +85,25 @@ struct PlaceGridPage: View {
         .toolbar(.hidden, for: .tabBar)
     }
 
-    /// open 不带系统的升起动画地盖上全屏覆盖：详情的出现动画由它自己画（缩略图放大成全图）。
+    /// open 先把照片备好再盖上全屏覆盖：飞出去的第一帧就得是真图，而不是一块空底色。
+    /// 大图常常已经在缓存里（或几十毫秒内就画好），那时同步打开；等久了就用网格档起飞，免得点下去没反应。
     private func open(_ items: [MediaItem], at index: Int) {
+        guard !isOpening, request == nil else { return }
+        let item = items[index]
+        guard MockPhotoStore.shared.cached(item, .full) == nil else {
+            present(items, at: index)
+            return
+        }
+        isOpening = true
+        Task {
+            await MockPhotoStore.shared.prepareForViewer(item)
+            isOpening = false
+            present(items, at: index)
+        }
+    }
+
+    /// present 不带系统的升起动画地盖上全屏覆盖：详情的出现动画由它自己画（缩略图放大成全图）。
+    private func present(_ items: [MediaItem], at index: Int) {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {

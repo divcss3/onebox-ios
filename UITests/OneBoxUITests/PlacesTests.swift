@@ -377,6 +377,36 @@ final class PlacesTests: XCTestCase {
         XCTAssertTrue(cells(app).firstMatch.isHittable)
     }
 
+    /// 慢慢拖一小段、停住再松手：距离与速度都不够关闭，照片要弹回原位，背景恢复成不透明。
+    @MainActor
+    func testShortSlowDragSnapsBackToTheSamePlace() {
+        let app = launch(.light, .standard)
+        let photo = openViewer(app)
+        let title = app.buttons["places.viewer.title"]
+        let label = title.label
+        let before = photo.frame
+
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.47))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.4)
+        Thread.sleep(forTimeInterval: 0.8)  // 弹回去的动画
+
+        XCTAssertTrue(app.descendants(matching: .any)["places.viewer"].exists, "距离与速度都不够，仍停在详情页")
+        XCTAssertEqual(title.label, label, "还是同一张")
+        let after = photo.frame
+        XCTAssertEqual(after.minX, before.minX, accuracy: 2, "弹回原来的位置：\(before) → \(after)")
+        XCTAssertEqual(after.minY, before.minY, accuracy: 2, "弹回原来的位置：\(before) → \(after)")
+        XCTAssertEqual(after.width, before.width, accuracy: 2, "弹回原来的大小：\(before) → \(after)")
+        XCTAssertEqual(after.height, before.height, accuracy: 2, "弹回原来的大小：\(before) → \(after)")
+        XCTAssertGreaterThan(screenColor(at: CGPoint(x: 6, y: 6)).red, 200, "背景弹回成不透明的浅色")
+        XCTAssertTrue(app.buttons["places.viewer.back"].isHittable, "控件一起回来")
+
+        // 同样慢地拖得更远就该收回网格：证明上面那次确实拖动过，只是没够到。
+        let far = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+        from.press(forDuration: 0.05, thenDragTo: far, withVelocity: .slow, thenHoldForDuration: 0.4)
+        waitUntilGone(app.descendants(matching: .any)["places.viewer"], "拖过 130 点再停住松手，收回网格")
+    }
+
     @MainActor
     func testBackButtonReturnsToTheGrid() {
         let app = launch(.light, .standard)

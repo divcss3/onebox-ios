@@ -15,6 +15,7 @@ struct ViewerTopBar: View {
                     Image(systemName: "chevron.left").font(.title3.weight(.semibold))
                 }
                 .buttonStyle(.floating)
+                .chromeRegion("back")
                 .accessibilityLabel(PlacesCopy.back)
                 .accessibilityIdentifier("places.viewer.back")
                 Spacer()
@@ -31,6 +32,7 @@ struct ViewerTopBar: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .buttonStyle(GlassCapsuleButtonStyle())
+            .chromeRegion("title")
             // 两侧各让出返回键的宽度，标题才在屏幕正中，也不会压到返回键。
             .padding(.horizontal, Metrics.minTapTarget + Spacing.lg)
             .accessibilityLabel("\(title)，\(time)")
