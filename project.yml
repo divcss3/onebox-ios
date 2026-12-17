@@ -85,6 +85,8 @@ targets:
         CFBundleLocalizations: [zh-Hans]
         LSRequiresIPhoneOS: true
         ITSAppUsesNonExemptEncryption: false
+        # ProMotion 屏幕上第三方 App 默认被锁在 60 Hz；打开这个键，动画才能跟系统相册一样用满 120 Hz。
+        CADisableMinimumFrameDurationOnPhone: true
         # 背景色与 Web 的 canvas 一致（浅 #f5f5f7、深 #000000），避免启动时闪一下白。
         UILaunchScreen:
           UIColorName: LaunchBackground
