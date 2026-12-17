@@ -65,7 +65,7 @@ struct ViewerScrubber: View {
         return Button {
             select(position, true)
         } label: {
-            MockPhotoView(item, quality: .tiny)
+            PlacesThumb(item: item)
                 .frame(width: size.width, height: size.height)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.thumb / 2, style: .continuous))
                 .padding(.horizontal, isCurrent ? currentGap : 0)

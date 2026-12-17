@@ -59,18 +59,4 @@ struct MapFramingTests {
         #expect(thin == floor)
         #expect(huge == full)
     }
-
-    @MainActor
-    @Test("搜城市：镜头框住该城市的地点，别的城市不在里面")
-    func framingFollowsTheQuery() throws {
-        let model = PlacesModel(library: Fixed.library(), now: Fixed.now, calendar: Fixed.calendar)
-        model.query = "香港"
-        let region = try #require(model.framing())
-        #expect(abs(region.latitude - 22.28) < 0.05)
-        #expect(abs(region.longitude - 114.16) < 0.05)
-        #expect(region.latitudeSpan < 0.2, "香港的两处地点相距很近：\(region)")
-
-        model.query = "没有这个地方"
-        #expect(model.framing() == nil)
-    }
 }

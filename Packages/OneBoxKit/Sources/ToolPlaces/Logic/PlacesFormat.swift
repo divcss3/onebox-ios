@@ -7,8 +7,11 @@ struct ExposureParameter: Hashable, Sendable {
 }
 
 /// PlacesFormat 把时间、时长与 EXIF 读数写成页面上的文字，写法照 iOS 系统相册：
-/// 中点分隔、`×` 连接宽高、焦距与曝光补偿带单位、光圈用 `ƒ`。
+/// 中点分隔、`×` 连接宽高、焦距与曝光补偿带单位、光圈用 `ƒ`；设备没写的读数用「—」占位。
 enum PlacesFormat {
+    /// missing 是参数行里设备没写的那一项。
+    static let missing = "—"
+
     /// duration 把秒数写成视频缩略图角上的时长：`0:15`、`1:24`，超过一小时是 `1:02:03`。
     static func duration(_ seconds: Int) -> String {
         let seconds = max(0, seconds)
@@ -17,6 +20,11 @@ enum PlacesFormat {
         let rest = seconds % 60
         if hours > 0 { return String(format: "%d:%02d:%02d", hours, minutes, rest) }
         return String(format: "%d:%02d", minutes, rest)
+    }
+
+    /// playbackTime 是播放进度上的时间：和 `duration` 同样的写法，但接受带小数的秒数（向下取整，与系统播放器一致）。
+    static func playbackTime(_ seconds: Double) -> String {
+        duration(seconds.isFinite ? Int(seconds) : 0)
     }
 
     /// timeLabel 是详情页胶囊标题的第二行：今天与昨天写「今天 15:58」，一周内写星期，更早写日期，跨年才带年份。
@@ -43,30 +51,47 @@ enum PlacesFormat {
         }
     }
 
-    /// lensLine 是 EXIF 卡片第二行左边的镜头规格：「超广角相机 — 13 mm ƒ2.2」，破折号两侧各有一个空格。
-    static func lensLine(_ exif: ExifInfo) -> String {
-        "\(exif.lensName) — \(exif.lensFocalLength) mm \(aperture(exif.aperture))"
+    /// lensLine 是 EXIF 卡片第二行：镜头型号（设备写了就原样用）；没写时用焦距与光圈凑一句，两样都没有就是 nil、不画这一行。
+    static func lensLine(_ exif: ExifInfo) -> String? {
+        if !exif.lens.isEmpty { return exif.lens }
+        let parts = [exif.displayFocalLength.map { "\(trimmed($0)) mm" }, exif.aperture.map(aperture)].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
-    /// resolutionLine 是镜头规格下面那一行：像素、分辨率、文件大小，用中点隔开。
-    static func resolutionLine(_ exif: ExifInfo) -> String {
-        "\(exif.megapixels) MP · \(exif.width) × \(exif.height) · \(fileSize(kb: exif.fileSizeKB))"
+    /// resolutionLine 是镜头下面那一行：像素、分辨率、文件大小，用中点隔开；读不到的项直接省掉，一项也没有就是 nil。
+    static func resolutionLine(_ exif: ExifInfo) -> String? {
+        var parts: [String] = []
+        if exif.width > 0, exif.height > 0 {
+            if exif.megapixels > 0 { parts.append("\(exif.megapixels) MP") }
+            parts.append("\(exif.width) × \(exif.height)")
+        }
+        if exif.fileSize > 0 { parts.append(fileSize(bytes: exif.fileSize)) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    /// fileSize 不到 1 MB 写 KB，否则写一位小数的 MB。
-    static func fileSize(kb: Int) -> String {
-        if kb < 1024 { return "\(kb) KB" }
-        return String(format: "%.1f MB", Double(kb) / 1024)
+    /// fileSize 不到 1 MB 写 KB，不到 1 GB 写一位小数的 MB，再大写一位小数的 GB；按 1024 进位，与系统一致。
+    static func fileSize(bytes: Int64) -> String {
+        let kb = Double(bytes) / 1024
+        if kb < 1024 { return "\(Int(kb.rounded())) KB" }
+        let mb = kb / 1024
+        if mb < 1024 { return String(format: "%.1f MB", mb) }
+        return String(format: "%.1f GB", mb / 1024)
     }
 
-    /// parameters 是 EXIF 卡片底部水平均分的五格：ISO、焦距、曝光补偿、光圈、快门。
+    /// parameters 是 EXIF 卡片底部水平均分的五格：ISO、焦距、曝光补偿、光圈、快门；设备没写的那一格是「—」。
+    /// 五样都没有时返回空数组，卡片就不画这一行。
     static func parameters(_ exif: ExifInfo) -> [ExposureParameter] {
-        [
-            ExposureParameter(text: "ISO \(exif.iso)", systemImage: nil),
-            ExposureParameter(text: "\(exif.focalLength) mm", systemImage: nil),
-            ExposureParameter(text: "\(trimmed(exif.exposureBias)) ev", systemImage: nil),
-            ExposureParameter(text: aperture(exif.aperture), systemImage: nil),
-            ExposureParameter(text: shutter(exif.shutter), systemImage: exif.isLongExposure ? "moon.fill" : nil),
+        guard
+            exif.iso != nil || exif.displayFocalLength != nil || exif.exposureBias != nil || exif.aperture != nil
+                || exif.shutter != nil
+        else { return [] }
+        return [
+            ExposureParameter(text: exif.iso.map { "ISO \($0)" } ?? missing, systemImage: nil),
+            ExposureParameter(text: exif.displayFocalLength.map { "\(trimmed($0)) mm" } ?? missing, systemImage: nil),
+            ExposureParameter(text: exif.exposureBias.map { "\(trimmed($0)) ev" } ?? missing, systemImage: nil),
+            ExposureParameter(text: exif.aperture.map(aperture) ?? missing, systemImage: nil),
+            ExposureParameter(
+                text: exif.shutter.map(shutter) ?? missing, systemImage: exif.isLongExposure ? "moon.fill" : nil),
         ]
     }
 
@@ -75,8 +100,9 @@ enum PlacesFormat {
         "ƒ\(trimmed(value))"
     }
 
-    /// shutter 不到 1 秒写成分数「1/120 s」，1 秒以上写成「3.5 s」。
+    /// shutter 不到 1 秒写成分数「1/120 s」，1 秒以上写成「3.5 s」；不是正数的读数当作没有。
     static func shutter(_ seconds: Double) -> String {
+        guard seconds > 0 else { return missing }
         if seconds < 1 { return "1/\(Int((1 / seconds).rounded())) s" }
         return "\(trimmed(seconds)) s"
     }

@@ -81,11 +81,14 @@ enum PlaceClustering {
 /// PlaceTitle 给一个气泡起打开网格页时的标题。
 enum PlaceTitle {
     /// title：单个地点就是它的全名；几个地点同在一个区，写区名；同在一座城市，写城市名；跨城市的写前两座，多了加「等 N 座城市」。
+    /// 名字还没起好的地点没有区与城市可写，只数起好了的；一个也没有就是「未命名地点」。
     static func title(for places: [Place]) -> String {
         guard let first = places.first else { return "" }
         if places.count == 1 { return first.title }
-        if Set(places.map { "\($0.city)/\($0.district)" }).count == 1 { return first.district }
-        let cities = places.map(\.city).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let named = places.filter { !$0.city.isEmpty }
+        guard let lead = named.first else { return PlacesCopy.unnamedPlace }
+        if Set(named.map { "\($0.city)/\($0.district)" }).count == 1, !lead.district.isEmpty { return lead.district }
+        let cities = named.map(\.city).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         if cities.count == 1 { return cities[0] }
         if cities.count <= 2 { return cities.joined(separator: "、") }
         return "\(cities.prefix(2).joined(separator: "、"))等 \(cities.count) 座城市"

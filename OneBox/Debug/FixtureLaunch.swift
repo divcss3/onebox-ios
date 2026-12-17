@@ -62,6 +62,7 @@
                 registered
                 .map(FixtureVideoSources.install(on:))
                 .map { FixtureBluetooth.install(on: $0, scenario: scenario) }
+                .map { FixturePlaces.install(on: $0, scenario: scenario) }
             return FixtureLaunch(auth: auth, tools: tools, openToolID: openTool)
         }
     }

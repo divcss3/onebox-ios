@@ -97,6 +97,7 @@ targets:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: 连接你自己的 OneBox 服务器
         NSBluetoothAlwaysUsageDescription: 连接违章打点设备
+        NSLocationWhenInUseUsageDescription: 在「地点」的地图上标出你的位置，并找出附近的照片
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

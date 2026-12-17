@@ -14,7 +14,7 @@ struct PlaceBubble: View {
     var body: some View {
         VStack(spacing: -1) {
             // 白边的外圈与缩略图的圆角同心（外圈 16、里面少一个边宽），边宽处才是等宽的一圈。
-            MockPhotoView(cover, quality: .grid)
+            PlacesThumb(item: cover)
                 .frame(width: side, height: side)
                 .overlay(alignment: .bottom) { countLabel }
                 .clipShape(RoundedRectangle(cornerRadius: Radius.control - border, style: .continuous))
@@ -59,7 +59,7 @@ struct BubbleButtonStyle: ButtonStyle {
     }
 }
 
-/// LocationDot 是模拟的「当前位置」：系统定位那样的蓝点，白色描边，外面一圈缓缓扩散的光晕。
+/// LocationDot 是「当前位置」：系统定位那样的蓝点，白色描边，外面一圈缓缓扩散的光晕。
 struct LocationDot: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulsing = false

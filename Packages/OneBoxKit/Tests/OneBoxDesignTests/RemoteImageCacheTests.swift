@@ -96,6 +96,20 @@ struct RemoteImageCacheTests {
         #expect(harness.transport.requests("GET", requestPath).count == 2)
     }
 
+    @Test("cached 只看内存：取到之前是 nil、不发请求，取到之后就是同一张；查询串不同是不同的图")
+    func cachedReadsMemoryOnly() async {
+        let query = [URLQueryItem(name: "v", value: "3")]
+        harness.transport.stub("GET", requestPath, .bytes(Self.pngData(), contentType: "image/png"))
+        #expect(cache.cached(at: path, query: query) == nil)
+        #expect(harness.transport.sent.isEmpty)
+
+        let loaded = await cache.image(at: path, query: query, using: harness.api)
+        #expect(loaded != nil)
+        #expect(cache.cached(at: path, query: query) === loaded)
+        #expect(cache.cached(at: path) == nil)
+        #expect(cache.cached(at: path, query: [URLQueryItem(name: "v", value: "4")]) == nil)
+    }
+
     @Test("clear 之后重新取：换人登录时不能留着上一个人的图")
     func clearForgetsEverything() async {
         harness.transport.stub("GET", requestPath, .bytes(Self.pngData(), contentType: "image/png"))

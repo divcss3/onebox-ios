@@ -6,7 +6,11 @@ import UIKit
 /// PlacesMapPage 是「地点」页的主画布：Apple 地图铺满全屏，上面是照片气泡。
 /// 四枚悬浮按钮：右上角（导航栏里）是「我的收藏」，搜到东西时它左边多出「查看全部」，两枚合成一组；
 /// 右下角自下而上是搜索与定位。左下角什么也不放（地图自带的「法律信息」是 MapKit 的版权标注，去不掉）。
+/// 影像库还在读、读失败、或者里面一张带位置的照片也没有时，不画地图，换成对应的提示。
 struct PlacesMapPage: View {
+    /// locator 取「我现在在哪」：真机是系统定位，夹具模式是写死的位置。
+    let locator: PlacesLocator
+
     @Environment(PlacesModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -17,27 +21,76 @@ struct PlacesMapPage: View {
     @FocusState private var searchFocused: Bool
     /// destination 是正在推入的页面；点气泡、「查看全部」与爱心都经 `open`，在这里统一先收键盘。
     @State private var destination: PlacesRoute?
+    /// framedAll 记着进来之后有没有把镜头摆到框住全部照片的位置：只摆一次，之后镜头归用户。
+    @State private var framedAll = false
+    /// framedQuery 是镜头已经为哪一句搜索词摆过：从列表页返回时同一句搜索词不再把镜头抢回去。
+    @State private var framedQuery: String?
+    /// currentRegion 是镜头此刻框住的范围，每次镜头停下来记一次。
+    @State private var currentRegion: MKCoordinateRegion?
+    /// regionBeforeSearch 是这一轮搜索把镜头挪走之前的范围：搜索清空或收起时飞回去，
+    /// 否则镜头停在命中的那一处，其余的气泡都在视野外，看上去像是照片不见了。
+    @State private var regionBeforeSearch: MKCoordinateRegion?
 
     var body: some View {
-        @Bindable var model = model
+        Group {
+            switch model.state {
+            case .loading:
+                statusPage {
+                    LoadingPlaceholder()
+                        .accessibilityIdentifier("places.loading")
+                }
+            case .failed(let message):
+                statusPage {
+                    InlineAlert(title: PlacesCopy.loadFailureTitle, message: message) {
+                        Task { await model.retry() }
+                    }
+                    .accessibilityIdentifier("places.failure")
+                }
+            case .loaded(let library) where library.items.isEmpty:
+                statusPage {
+                    EmptyState(
+                        systemImage: "photo.on.rectangle.angled", title: PlacesCopy.emptyLibraryTitle,
+                        message: PlacesCopy.emptyLibraryDetail
+                    )
+                    .accessibilityIdentifier("places.empty")
+                }
+            case .loaded:
+                canvas
+            }
+        }
+        .toolbar(.hidden, for: .tabBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        // 地图页不要标题：外壳按应用名放的标题在这里只会盖在地图上。
+        .toolbar(removing: .title)
+        // 推入的页面挂在外壳的导航栈上、不在这一页的视图树里，这一页设的环境值传不过去，要再设一次。
+        .navigationDestination(item: $destination) { route in
+            switch route {
+            case .group(let group): PlaceGridPage(group: group).environment(model)
+            }
+        }
+    }
+
+    /// statusPage 把读取中、失败与空库的提示放在页面中央；这时没有地图，也就没有悬浮按钮。
+    private func statusPage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView {
+            content()
+                .padding(.horizontal, Spacing.lg)
+                .padding(.top, Spacing.xxl * 2)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(Token.canvas)
+    }
+
+    private var canvas: some View {
         let clusters = model.clusters(in: viewport)
-        ZStack(alignment: .bottom) {
+        return ZStack(alignment: .bottom) {
             map(clusters)
             VStack(alignment: .trailing, spacing: Spacing.md) {
-                if model.isSearching && clusters.isEmpty {
-                    Text(PlacesCopy.noSearchResult)
-                        .font(.subheadline)
-                        .foregroundStyle(.ink)
-                        .padding(.horizontal, Spacing.lg)
-                        .padding(.vertical, Spacing.sm)
-                        .glassEffect(.regular, in: .capsule)
-                        .frame(maxWidth: .infinity)
-                        .transition(.opacity.combined(with: .scale(scale: 0.95)))
-                        .accessibilityIdentifier("places.noResult")
-                }
+                banner(hasClusters: !clusters.isEmpty)
                 locateButton
                 PlacesSearchBar(
-                    query: $model.query, expanded: $searchExpanded, focused: $searchFocused,
+                    query: Binding(get: { model.query }, set: { model.setQuery($0) }), expanded: $searchExpanded,
+                    focused: $searchFocused,
                     onSubmit: {
                         keyboardUp = false
                         flyToMatches()
@@ -53,15 +106,22 @@ struct PlacesMapPage: View {
             }
             .sharedBackgroundVisibility(.hidden)
         }
-        .toolbar(.hidden, for: .tabBar)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        // 地图页不要标题：外壳按应用名放的标题在这里只会盖在地图上。
-        .toolbar(removing: .title)
-        // 边打字边筛：停一小会儿（等输入告一段落）再把镜头摆到框住命中地点的位置，免得地图上看起来什么也没有。
+        .onAppear(perform: frameAllIfNeeded)
+        // 边打字边筛：停一小会儿（等输入告一段落）再去问服务器、把镜头摆到框住命中地点的位置，免得地图上看起来什么也没有。
         .task(id: model.query) {
-            guard model.isSearching else { return }
+            guard model.isSearching else {
+                framedQuery = nil
+                if let saved = regionBeforeSearch {
+                    regionBeforeSearch = nil
+                    animate(to: saved)
+                }
+                return
+            }
             try? await Task.sleep(for: .milliseconds(450))
             guard !Task.isCancelled else { return }
+            await model.runSearch()
+            guard !Task.isCancelled, framedQuery != model.query else { return }
+            framedQuery = model.query
             flyToMatches()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -70,12 +130,34 @@ struct PlacesMapPage: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardUp = false
         }
-        // 推入的页面挂在外壳的导航栈上、不在这一页的视图树里，这一页设的环境值传不过去，要再设一次。
-        .navigationDestination(item: $destination) { route in
-            switch route {
-            case .group(let group): PlaceGridPage(group: group).environment(model)
+    }
+
+    /// banner 是搜索框上方的一行提示：正在问服务器、服务器答不上来（带它的原话）、或者什么也没搜到。
+    @ViewBuilder private func banner(hasClusters: Bool) -> some View {
+        if model.isSearching {
+            switch model.searchPhase {
+            case .running:
+                bannerText(PlacesCopy.searching, id: "places.searching")
+            case .failed(let message):
+                bannerText("\(PlacesCopy.searchFailureTitle)：\(message)", id: "places.searchFailure")
+            case .idle:
+                if !hasClusters { bannerText(PlacesCopy.noSearchResult, id: "places.noResult") }
             }
         }
+    }
+
+    private func bannerText(_ text: String, id: String) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(.ink)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, Spacing.lg)
+            .padding(.vertical, Spacing.sm)
+            .glassEffect(.regular, in: .rect(cornerRadius: Radius.control))
+            .frame(maxWidth: .infinity)
+            .transition(.opacity.combined(with: .scale(scale: 0.95)))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(id)
     }
 
     /// open 推入一个列表页。推之前先让输入框交出焦点：焦点还留着的话，返回时 SwiftUI 会把它还给输入框，键盘又自己弹出来。
@@ -87,7 +169,9 @@ struct PlacesMapPage: View {
     /// locateButton 在搜索按钮的正上方：圆形玻璃钮，与它同一列、同一个大小。
     private var locateButton: some View {
         Button(action: locate) {
-            Image(systemName: model.showsLocation ? "location.fill" : "location").font(.title3)
+            Image(systemName: model.location != nil ? "location.fill" : "location")
+                .font(.title3)
+                .symbolEffect(.pulse, isActive: model.isLocating)
         }
         .buttonStyle(.floating)
         .accessibilityLabel(PlacesCopy.locate)
@@ -117,12 +201,10 @@ struct PlacesMapPage: View {
                     .annotationTitles(.hidden)
                 }
             }
-            if model.showsLocation {
+            if let location = model.location {
                 Annotation(
                     "",
-                    coordinate: CLLocationCoordinate2D(
-                        latitude: PlacesLibrary.currentLocation.latitude,
-                        longitude: PlacesLibrary.currentLocation.longitude)
+                    coordinate: CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude)
                 ) {
                     LocationDot()
                 }
@@ -131,6 +213,7 @@ struct PlacesMapPage: View {
         }
         .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll, showsTraffic: false))
         .onMapCameraChange(frequency: .onEnd) { context in
+            currentRegion = context.region
             let rect = context.rect
             let world = MKMapSize.world
             let next = MapViewport(
@@ -148,13 +231,23 @@ struct PlacesMapPage: View {
         .accessibilityIdentifier("places.map")
     }
 
-    /// locate 把镜头平滑地移到模拟的当前位置，并亮起蓝点。
+    /// frameAllIfNeeded 第一次进来时把镜头直接摆到框住全部照片的位置（不带动画）：照片可能在任何城市，不能指望默认的镜头恰好对着它们。
+    private func frameAllIfNeeded() {
+        guard !framedAll, let framing = model.framing(visibleTop: Self.visibleTop, visibleBottom: Self.visibleBottom)
+        else { return }
+        framedAll = true
+        position = .region(Self.region(of: framing))
+    }
+
+    /// locate 取一次位置，平滑地把镜头移过去，地图上亮起蓝点；取不到时由 `PlacesModel.locate` 弹提示。
     private func locate() {
-        model.showsLocation = true
-        fly(
-            to: MapFraming.Region(
-                latitude: PlacesLibrary.currentLocation.latitude, longitude: PlacesLibrary.currentLocation.longitude,
-                latitudeSpan: 0.012, longitudeSpan: 0.012))
+        Task {
+            guard let coordinate = await model.locate(with: locator) else { return }
+            fly(
+                to: MapFraming.Region(
+                    latitude: coordinate.latitude, longitude: coordinate.longitude, latitudeSpan: 0.012,
+                    longitudeSpan: 0.012))
+        }
     }
 
     /// flyToMatches 把镜头摆到框住全部命中地点的位置，只用屏幕上没被遮挡的那一段：
@@ -162,6 +255,7 @@ struct PlacesMapPage: View {
     private func flyToMatches() {
         let bottom = keyboardUp ? Self.visibleBottomWithKeyboard : Self.visibleBottom
         guard let framing = model.framing(visibleTop: Self.visibleTop, visibleBottom: bottom) else { return }
+        if regionBeforeSearch == nil { regionBeforeSearch = currentRegion }
         fly(to: framing)
     }
 
@@ -171,16 +265,23 @@ struct PlacesMapPage: View {
     /// visibleBottomWithKeyboard：键盘约占下面三分之一多，再加上它上面的搜索栏。
     private static let visibleBottomWithKeyboard = 0.52
 
+    private static func region(of framing: MapFraming.Region) -> MKCoordinateRegion {
+        MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: framing.latitude, longitude: framing.longitude),
+            span: MKCoordinateSpan(latitudeDelta: framing.latitudeSpan, longitudeDelta: framing.longitudeSpan))
+    }
+
     private func fly(to region: MapFraming.Region) {
-        let target = MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: region.latitude, longitude: region.longitude),
-            span: MKCoordinateSpan(latitudeDelta: region.latitudeSpan, longitudeDelta: region.longitudeSpan))
+        animate(to: Self.region(of: region))
+    }
+
+    private func animate(to target: MKCoordinateRegion) {
         withAnimation(reduceMotion ? nil : .smooth(duration: 1.0)) { position = .region(target) }
     }
 }
 
-/// PlacesMapDefaults 是进入页面时的镜头：深圳中西部，光明区的三处合成一个气泡，缩小或放大就能看到聚合与展开。
-/// 香港那一簇落在屏幕下方偏左，不会被右下角的定位与搜索按钮压住。
+/// PlacesMapDefaults 是读到影像库之前的镜头：深圳中西部。读到之后第一次进地图页就换成框住全部照片的镜头（`frameAllIfNeeded`），
+/// 所以这里的值只在照片还没读到的那一瞬间用得上。
 enum PlacesMapDefaults {
     static let initialRegion = MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 22.62, longitude: 114.08),

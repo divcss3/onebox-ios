@@ -15,6 +15,7 @@ final class ViewerStageHandle {
 struct PhotoTransitionView: UIViewControllerRepresentable {
     let items: [MediaItem]
     let startIndex: Int
+    let images: PlacesImages?
     let sourceFrame: (String) -> CGRect?
     let label: (MediaItem) -> String
     let events: PhotoTransitionController.Events
@@ -26,8 +27,8 @@ struct PhotoTransitionView: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> PhotoTransitionController {
         let controller = PhotoTransitionController(
-            items: items, startIndex: startIndex, sourceFrame: sourceFrame, label: label, events: events,
-            regions: regions, chrome: chrome)
+            items: items, startIndex: startIndex, images: images, sourceFrame: sourceFrame, label: label,
+            events: events, regions: regions, chrome: chrome)
         handle.controller = controller
         return controller
     }

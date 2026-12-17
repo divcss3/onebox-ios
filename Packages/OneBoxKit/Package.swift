@@ -84,7 +84,9 @@ let package = Package(
         .testTarget(
             name: "ToolBinanceTests", dependencies: ["ToolBinance", "OneBoxTestSupport"], swiftSettings: strict),
         .target(name: "ToolPlaces", dependencies: ["OneBoxCore", "OneBoxDesign"], swiftSettings: strict),
-        .testTarget(name: "ToolPlacesTests", dependencies: ["ToolPlaces", "OneBoxTestSupport"], swiftSettings: strict),
+        .testTarget(
+            name: "ToolPlacesTests", dependencies: ["ToolPlaces", "OneBoxTestSupport", "OneBoxFixtures"],
+            swiftSettings: strict),
         // onebox:ios-targets
     ],
     swiftLanguageModes: [.v6]

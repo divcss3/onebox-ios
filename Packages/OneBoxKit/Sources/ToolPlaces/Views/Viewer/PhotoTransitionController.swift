@@ -17,6 +17,8 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
         let indexChanged: (Int) -> Void
         let toggleChrome: () -> Void
         let showInfo: () -> Void
+        /// play 在点了视频封面上的播放键时调用，参数是这一张：外面据此盖上全屏播放器。
+        let play: (MediaItem) -> Void
         /// willClose 在开始收起的一刻调用：外面据此收起信息卡片。
         let willClose: () -> Void
         /// didClose 在收起动画走完之后调用：外面据此撤掉覆盖层。
@@ -43,6 +45,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
     }
 
     private let items: [MediaItem]
+    private let images: PlacesImages?
     private let sourceFrame: (String) -> CGRect?
     private let label: (MediaItem) -> String
     private let events: Events
@@ -61,16 +64,16 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
     private var phase: Phase = .waiting
     private var showsInfo = false
     private var hidesChrome = false
-    private var isPlaying = false
     private var axis: ViewerGeometry.DragAxis?
     private var dragBase: DragBase?
     private var laidOutSize: CGSize = .zero
 
     init(
-        items: [MediaItem], startIndex: Int, sourceFrame: @escaping (String) -> CGRect?,
+        items: [MediaItem], startIndex: Int, images: PlacesImages?, sourceFrame: @escaping (String) -> CGRect?,
         label: @escaping (MediaItem) -> String, events: Events, regions: ChromeRegions, chrome: AnyView
     ) {
         self.items = items
+        self.images = images
         self.index = startIndex
         self.sourceFrame = sourceFrame
         self.label = label
@@ -105,7 +108,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
 
         playButton.alpha = 0
         playButton.isHidden = !items[index].kind.isVideo
-        playButton.addAction(UIAction { [weak self] _ in self?.togglePlaying() }, for: .touchUpInside)
+        playButton.addAction(UIAction { [weak self] _ in self?.play() }, for: .touchUpInside)
         view.addSubview(playButton)
 
         // 控件由 SwiftUI 画，放在最上层；它自己管安全区（外面量好了传进来），也不该让系统替它躲键盘。
@@ -225,7 +228,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
         }
         let item = items[index]
         let source = flightSourceRect(item)
-        let fit = ViewerGeometry.fit(aspect: item.scene.aspect, in: size)
+        let fit = ViewerGeometry.fit(aspect: item.aspect, in: size)
         place(page, ViewerGeometry.flightAnchor(source: source, fit: fit))
         page.alpha = source == nil ? 0 : 1
         playButton.center = page.center
@@ -258,7 +261,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
         let item = items[index]
         let source = flightSourceRect(item)
         let target = ViewerGeometry.flightAnchor(
-            source: source, fit: ViewerGeometry.fit(aspect: item.scene.aspect, in: size))
+            source: source, fit: ViewerGeometry.fit(aspect: item.aspect, in: size))
         let finish: (UIViewAnimatingPosition) -> Void = { [weak self] position in
             guard position == .end else { return }
             self?.events.didClose()
@@ -350,8 +353,6 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
     private func setIndex(_ position: Int) {
         guard position != index else { return }
         index = position
-        isPlaying = false
-        playButton.setPlaying(false)
         playButton.isHidden = !items[position].kind.isVideo
         ensurePages()
         refreshAccessibility()
@@ -376,7 +377,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
     private func addPage(_ position: Int) {
         let item = items[position]
         let page = PhotoPageView(item: item, position: position)
-        if let cached = MockPhotoStore.shared.bestCached(item, upTo: .full) { page.show(cached) }
+        if let cached = images?.bestCached(item) { page.show(cached) }
         page.accessibilityLabel = label(item)
         page.onAdjust = { [weak self] step in
             guard let self else { return }
@@ -385,8 +386,9 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
         view.insertSubview(page, belowSubview: playButton)
         pages[position] = page
         place(page, restRect(position))
+        let images = images
         page.loadTask = Task { [weak self, weak page] in
-            let picture = await MockPhotoStore.shared.image(item, .full)
+            guard let picture = await images?.full(item) else { return }
             guard let self, let page else { return }
             deliver(picture, to: page)
         }
@@ -415,7 +417,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
 
     private func restRect(_ position: Int) -> CGRect {
         ViewerGeometry.restRect(
-            aspect: items[position].scene.aspect, in: size, offset: position - index, lifted: showsInfo)
+            aspect: items[position].aspect, in: size, offset: position - index, lifted: showsInfo)
     }
 
     /// place 把一页摆到某个矩形：只设 `bounds` 与 `center`，不用 transform，飞行时图才会随框的长宽比从裁切过渡到完整。
@@ -482,9 +484,9 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
             })
     }
 
-    private func togglePlaying() {
-        isPlaying.toggle()
-        playButton.setPlaying(isPlaying)
+    private func play() {
+        guard phase == .resting, items[index].kind.isVideo else { return }
+        events.play(items[index])
     }
 
     // MARK: 手势

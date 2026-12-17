@@ -1,14 +1,11 @@
 import OneBoxDesign
 import UIKit
 
-/// ViewerPlayButton 是视频封面正中的播放键：玻璃圆钮，点一下在播放与暂停之间切换。
-/// 模拟数据里没有真正的视频，所以只换图标。
+/// ViewerPlayButton 是视频封面正中的播放键：玻璃圆钮，点一下由详情页盖上全屏播放器（`PlacesVideoPlayer`）。
 final class ViewerPlayButton: UIButton {
     /// zoom 是玻璃圆比一般悬浮玻璃钮（图标取 `title` 字号、四周留 12 pt、不小于 44 pt）放大的倍数，让它在封面上够显眼；
     /// 图标不跟着放大，保持 `title` 字号。
     private static let zoom: CGFloat = 1.25
-
-    private var playing = false
 
     init() {
         super.init(frame: .zero)
@@ -19,22 +16,21 @@ final class ViewerPlayButton: UIButton {
         configuration.contentInsets = .zero
         self.configuration = configuration
         accessibilityIdentifier = "places.viewer.play"
-        setPlaying(false)
+        accessibilityLabel = PlacesCopy.play
+        refreshGlyph()
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (button: ViewerPlayButton, _) in
-            button.setPlaying(button.playing)
+            button.refreshGlyph()
         }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) 不使用") }
 
-    /// setPlaying 换图标与读屏的名字；图标随动态字号缩放，所以每次都重新量一下大小。
-    func setPlaying(_ playing: Bool) {
-        self.playing = playing
+    /// refreshGlyph 换图标；图标随动态字号缩放，所以字号变了要重新量一下大小。
+    private func refreshGlyph() {
         let pointSize = UIFontMetrics(forTextStyle: .title1).scaledValue(for: 28, compatibleWith: traitCollection)
         let symbol = UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
-        configuration?.image = UIImage(systemName: playing ? "pause.fill" : "play.fill", withConfiguration: symbol)
-        accessibilityLabel = playing ? PlacesCopy.pause : PlacesCopy.play
+        configuration?.image = UIImage(systemName: "play.fill", withConfiguration: symbol)
         fitKeepingCenter()
     }
 

@@ -7,10 +7,20 @@ import UIKit
 /// 取失败不记住（下次进来还会再试）。它挂在 `ToolContext` 上，换人登录时随上下文一起丢掉，不会把上一个人的图留给下一个人。
 @MainActor
 public final class RemoteImageCache {
+    /// maxCost 是缓存占用的上限（字节，按解码后的像素算）：「地点」详情页的大图一张就有十几 MB，不设上限，一路翻下去内存会一直涨。
+    private static let maxCost = 256 * 1024 * 1024
+
     private let cache = NSCache<NSString, UIImage>()
     private var inflight: [String: Task<UIImage?, Never>] = [:]
 
-    public init() {}
+    public init() {
+        cache.totalCostLimit = Self.maxCost
+    }
+
+    /// cached 只看内存里有没有，不发请求也不等：需要立刻拿到图的地方（「地点」详情页飞出去的第一帧）用它。
+    public func cached(at path: String, query: [URLQueryItem] = []) -> UIImage? {
+        cache.object(forKey: Self.key(path: path, query: query) as NSString)
+    }
 
     /// image 取 `path`（`/api` 之后的路径，如 `/files/thumb/Ab1234`）加 `query` 的图；取失败或不是图片就是 nil。
     /// 路径里不能带 `?`：由查询串决定内容的图（如静态地图的中心与缩放）把参数放进 `query`，不同的查询串是不同的图。
@@ -27,8 +37,12 @@ public final class RemoteImageCache {
         inflight[key] = task
         let image = await task.value
         inflight[key] = nil
-        if let image { cache.setObject(image, forKey: key as NSString) }
+        if let image { cache.setObject(image, forKey: key as NSString, cost: Self.cost(of: image)) }
         return image
+    }
+
+    private static func cost(of image: UIImage) -> Int {
+        Int(image.size.width * image.scale * image.size.height * image.scale * 4)
     }
 
     private static func key(path: String, query: [URLQueryItem]) -> String {

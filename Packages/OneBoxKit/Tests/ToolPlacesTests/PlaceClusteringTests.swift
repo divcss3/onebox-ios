@@ -10,7 +10,7 @@ struct PlaceClusteringTests {
         let items = (0..<count).map { index in
             MediaItem(
                 id: "\(id)-\(index)", placeID: id, kind: .photo, takenAt: Fixed.date(2026, 12, day, 10, index),
-                scene: SceneSpec(kind: .sunset, seed: 1, aspect: 0.75), exif: .showcase)
+                year: 2026, month: 12, aspect: 0.75, revision: 1)
         }
         return PlaceAnchor(placeID: id, x: point.x, y: point.y, items: items)
     }
@@ -94,8 +94,8 @@ struct PlaceClusteringTests {
         #expect(PlaceClustering.clusters(anchors: [empty], minimumGap: 1).isEmpty)
     }
 
-    @Test("真实数据：默认视野里光明区的三处合并，放大后分开")
-    func realData() {
+    @Test("小库里：拉远时三个地点合成一个气泡，放大后各自分开")
+    func fixedLibrary() {
         let library = Fixed.library()
         func anchors() -> [PlaceAnchor] {
             library.places.map { place in
@@ -104,24 +104,33 @@ struct PlaceClusteringTests {
                     placeID: place.id, x: point.x, y: point.y, items: library.items.filter { $0.placeID == place.id })
             }
         }
-        let guangming: Set = ["fenghuang-yinghui", "guangming-farm", "hongqiao-park"]
-        // 默认视野：约 36 公里宽、屏幕 402 点宽，64 点约 5.7 公里，也就是单位方块上约 0.00014。
-        let wide = PlaceClustering.clusters(anchors: anchors(), minimumGap: 0.00014)
-        #expect(wide.contains { Set($0.placeIDs) == guangming })
-        // 放大到 1 公里宽的视野：64 点约 160 米，三处各自分开。
-        let tight = PlaceClustering.clusters(anchors: anchors(), minimumGap: 0.0000039)
+        // 三个地点两两相隔约 0.001（单位方块上，约 40 公里），0.01 全并、0.0001 全分。
+        let wide = PlaceClustering.clusters(anchors: anchors(), minimumGap: 0.01)
+        #expect(wide.count == 1)
+        #expect(wide.first?.count == 13)
+        let tight = PlaceClustering.clusters(anchors: anchors(), minimumGap: 0.0001)
         #expect(tight.count == library.places.count)
     }
 
-    @Test("多个地点的标题：同区写区名，同城写城名，跨城写前两座")
+    @Test("多个地点的标题：同区写区名，同城写城名，跨城写前两座；没起好名字的不算")
     func titles() {
-        let library = Fixed.library()
-        func places(_ ids: [String]) -> [Place] { ids.compactMap { library.place(id: $0) } }
-        #expect(PlaceTitle.title(for: places(["fenghuang-yinghui"])) == "凤凰英荟城 (光明区)")
-        #expect(PlaceTitle.title(for: places(["fenghuang-yinghui", "hongqiao-park"])) == "光明区")
-        #expect(PlaceTitle.title(for: places(["shenzhen-bay", "lianhua-mountain"])) == "深圳")
-        #expect(PlaceTitle.title(for: places(["shenzhen-bay", "canton-tower"])) == "深圳、广州")
-        #expect(PlaceTitle.title(for: places(["shenzhen-bay", "canton-tower", "the-bund"])) == "深圳、广州等 3 座城市")
+        func place(_ id: String, _ name: String, _ district: String, _ city: String) -> Place {
+            Place(id: id, name: name, district: district, city: city, latitude: 0, longitude: 0)
+        }
+        let park = place("park", "示例公园", "南山区", "深圳市")
+        let garden = place("garden", "示例花园", "南山区", "深圳市")
+        let pier = place("pier", "示例码头", "滨海区", "深圳市")
+        let tower = place("tower", "示例塔", "天河区", "广州市")
+        let bund = place("bund", "示例外滩", "黄浦区", "上海市")
+        let unnamed = place("unnamed", "", "", "")
+        #expect(PlaceTitle.title(for: [park]) == "示例公园 (南山区)")
+        #expect(PlaceTitle.title(for: [park, garden]) == "南山区")
+        #expect(PlaceTitle.title(for: [park, pier]) == "深圳市")
+        #expect(PlaceTitle.title(for: [park, tower]) == "深圳市、广州市")
+        #expect(PlaceTitle.title(for: [park, tower, bund]) == "深圳市、广州市等 3 座城市")
+        #expect(PlaceTitle.title(for: [park, unnamed]) == "南山区")
+        #expect(PlaceTitle.title(for: [unnamed, unnamed]) == "未命名地点")
+        #expect(PlaceTitle.title(for: [unnamed]) == "未命名地点")
         #expect(PlaceTitle.title(for: []) == "")
     }
 }
