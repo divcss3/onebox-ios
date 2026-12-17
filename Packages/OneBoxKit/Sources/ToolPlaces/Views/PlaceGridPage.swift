@@ -1,13 +1,16 @@
 import OneBoxDesign
 import SwiftUI
 
-/// PlaceGridPage 是点开一个气泡之后的地点相册：紧凑等距的正方形网格，顶部只有地点名、返回与一个「我的收藏」开关。
+/// PlaceGridPage 是照片列表：点开一个气泡、点右上角的「查看全部」或爱心进来的页面。紧凑等距的正方形网格，顶部只有标题与返回；
+/// 条目跨了不止一个年份时，标题栏下面多一排年份的玻璃小按钮（默认「全部」），只有一个年份就没有这一排。
 /// 点任意一格进入详情（全屏覆盖）；关闭时详情的缩略图飞回对应的那一格。
 struct PlaceGridPage: View {
     let group: PlaceGroup
 
     @Environment(PlacesModel.self) private var model
-    @State private var favoritesOnly = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// selectedYear 是选中的年份，nil 是「全部」；选中的年份已经不在条目里（在收藏里取消了那一年的最后一张）时按「全部」算。
+    @State private var selectedYear: Int?
     @State private var request: ViewerRequest?
     /// isOpening 是点了一格、正在等照片备好的那一小会儿：这期间再点别的格子不理，免得盖上两层详情。
     @State private var isOpening = false
@@ -19,7 +22,11 @@ struct PlaceGridPage: View {
     private static let gap: CGFloat = 2
 
     var body: some View {
-        let items = model.items(in: group, favoritesOnly: favoritesOnly)
+        let all = model.items(in: group)
+        let years = PlacesYears.years(of: all, calendar: model.calendar)
+        let year = PlacesYears.resolve(selectedYear, in: years)
+        // 详情盖在上面时网格按打开那一刻的样子不动：在详情里取消收藏，不该让后面的格子重排，飞回来的缩略图才找得到家。
+        let items = request?.items ?? PlacesYears.filter(all, year: year, calendar: model.calendar)
         ScrollViewReader { proxy in
             ScrollView {
                 if items.isEmpty {
@@ -49,6 +56,19 @@ struct PlaceGridPage: View {
                     }
                 }
             }
+            .safeAreaBar(edge: .top, spacing: 0) {
+                if PlacesYears.offersFilter(years) {
+                    PlacesYearBar(years: years, selected: year) { picked in
+                        withAnimation(reduceMotion ? nil : Motion.snappy) { selectedYear = picked }
+                    }
+                    .accessibilityHidden(request != nil)
+                }
+            }
+            // 换了年份，新的一批从头看起，不停在上一批滚到的位置。
+            .onChange(of: year) {
+                guard request == nil, let first = items.first else { return }
+                proxy.scrollTo(first.id, anchor: .top)
+            }
             .accessibilityIdentifier("places.grid")
             // 详情盖在上面时，后面的网格不该再被读屏或界面测试当成可操作的内容。
             .accessibilityHidden(request != nil)
@@ -67,21 +87,6 @@ struct PlaceGridPage: View {
         }
         .navigationTitle(group.title)
         .toolbarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    favoritesOnly.toggle()
-                } label: {
-                    Image(systemName: favoritesOnly ? "heart.fill" : "heart")
-                        .foregroundStyle(favoritesOnly ? Token.danger : Token.ink)
-                }
-                .haptic(.selection, trigger: favoritesOnly)
-                .accessibilityLabel(PlacesCopy.favorites)
-                .accessibilityAddTraits(favoritesOnly ? .isSelected : [])
-                .accessibilityHidden(request != nil)
-                .accessibilityIdentifier("places.favoritesFilter")
-            }
-        }
         .toolbar(.hidden, for: .tabBar)
     }
 

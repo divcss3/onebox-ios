@@ -1,7 +1,8 @@
 import Foundation
 
 /// PlacesLibrary 是「地点」页的全部模拟数据：几十个地点、两百多张照片与视频，由固定的种子生成，不接任何接口。
-/// 每次启动都一样（时间是相对「现在」排的，所以「今天」永远有照片）。
+/// 深圳常去的地方相对「现在」排开好几年，所以「今天」永远有照片、年份按钮总是有的选；
+/// 外地的旅行按日历固定在去年或前年，一次旅行只在一个年份里，每次启动都一样。
 struct PlacesLibrary: Sendable {
     let places: [Place]
     /// items 是全部条目，新的在前。
@@ -47,96 +48,120 @@ extension PlacesLibrary {
     }
 
     private static let seeds: [PlaceSeed] = [
-        // 深圳：默认视野里的主角。光明区三处相距不过几公里，缩小地图时会合并成一个气泡。
+        // 深圳：默认视野里的主角，照片从今天往前铺开，常去的几处跨了两三年。光明区三处相距不过几公里，缩小地图时会合并成一个气泡。
         PlaceSeed(
             id: "fenghuang-yinghui", name: "凤凰英荟城", district: "光明区", city: "深圳", latitude: 22.7512, longitude: 113.9231,
-            scenes: [.skyline, .cafe, .food, .street, .nightLights], photos: 17, videos: 3, newestDaysAgo: 0,
-            spanDays: 40),
+            scenes: [.skyline, .cafe, .food, .street, .nightLights], photos: 17, videos: 3,
+            schedule: .recent(newestDaysAgo: 0, spanDays: 1000)),
         PlaceSeed(
             id: "guangming-farm", name: "光明农场大观园", district: "光明区", city: "深圳", latitude: 22.7315, longitude: 113.9570,
-            scenes: [.forest, .flowers, .food], photos: 9, videos: 1, newestDaysAgo: 6, spanDays: 80),
+            scenes: [.forest, .flowers, .food], photos: 9, videos: 1, schedule: .recent(newestDaysAgo: 6, spanDays: 900)
+        ),
         PlaceSeed(
             id: "hongqiao-park", name: "虹桥公园", district: "光明区", city: "深圳", latitude: 22.7731, longitude: 113.9454,
-            scenes: [.forest, .flowers, .sunset], photos: 8, videos: 0, newestDaysAgo: 3, spanDays: 60),
+            scenes: [.forest, .flowers, .sunset], photos: 8, videos: 0,
+            schedule: .recent(newestDaysAgo: 3, spanDays: 700)),
         PlaceSeed(
             id: "shenzhen-bay", name: "深圳湾公园", district: "南山区", city: "深圳", latitude: 22.5063, longitude: 113.9565,
-            scenes: [.sunset, .sea, .skyline], photos: 14, videos: 2, newestDaysAgo: 2, spanDays: 120),
+            scenes: [.sunset, .sea, .skyline], photos: 14, videos: 2, schedule: .recent(newestDaysAgo: 2, spanDays: 800)
+        ),
         PlaceSeed(
             id: "oct-harbour", name: "欢乐海岸", district: "南山区", city: "深圳", latitude: 22.5307, longitude: 113.9847,
-            scenes: [.nightLights, .skyline, .food], photos: 8, videos: 1, newestDaysAgo: 9, spanDays: 90),
+            scenes: [.nightLights, .skyline, .food], photos: 8, videos: 1,
+            schedule: .recent(newestDaysAgo: 9, spanDays: 600)),
         PlaceSeed(
             id: "lianhua-mountain", name: "莲花山公园", district: "福田区", city: "深圳", latitude: 22.5559, longitude: 114.0536,
-            scenes: [.forest, .skyline, .flowers], photos: 7, videos: 0, newestDaysAgo: 12, spanDays: 100),
+            scenes: [.forest, .skyline, .flowers], photos: 7, videos: 0,
+            schedule: .recent(newestDaysAgo: 12, spanDays: 500)),
         PlaceSeed(
             id: "futian-cbd", name: "福田中心区", district: "福田区", city: "深圳", latitude: 22.5370, longitude: 114.0580,
-            scenes: [.skyline, .nightLights], photos: 6, videos: 0, newestDaysAgo: 5, spanDays: 70),
+            scenes: [.skyline, .nightLights], photos: 6, videos: 0, schedule: .recent(newestDaysAgo: 5, spanDays: 70)),
         PlaceSeed(
             id: "wutong-mountain", name: "梧桐山", district: "罗湖区", city: "深圳", latitude: 22.5867, longitude: 114.1850,
-            scenes: [.mountains, .forest, .sunset], photos: 10, videos: 2, newestDaysAgo: 21, spanDays: 150),
+            scenes: [.mountains, .forest, .sunset], photos: 10, videos: 2,
+            schedule: .recent(newestDaysAgo: 21, spanDays: 150)),
         PlaceSeed(
             id: "dameisha", name: "大梅沙", district: "盐田区", city: "深圳", latitude: 22.5936, longitude: 114.3120,
-            scenes: [.sea, .sunset], photos: 9, videos: 1, newestDaysAgo: 30, spanDays: 160),
+            scenes: [.sea, .sunset], photos: 9, videos: 1, schedule: .recent(newestDaysAgo: 30, spanDays: 160)),
         PlaceSeed(
             id: "jiaochangwei", name: "较场尾", district: "大鹏新区", city: "深圳", latitude: 22.5906, longitude: 114.5282,
-            scenes: [.sea, .nightLights, .food], photos: 6, videos: 0, newestDaysAgo: 45, spanDays: 60),
+            scenes: [.sea, .nightLights, .food], photos: 6, videos: 0,
+            schedule: .recent(newestDaysAgo: 45, spanDays: 60)),
         PlaceSeed(
             id: "baoan-airport", name: "宝安国际机场", district: "宝安区", city: "深圳", latitude: 22.6393, longitude: 113.8107,
-            scenes: [.skyline, .sunset], photos: 5, videos: 0, newestDaysAgo: 18, spanDays: 200),
+            scenes: [.skyline, .sunset], photos: 5, videos: 0, schedule: .recent(newestDaysAgo: 18, spanDays: 200)),
         PlaceSeed(
             id: "shenzhen-north", name: "深圳北站", district: "龙华区", city: "深圳", latitude: 22.6098, longitude: 114.0299,
-            scenes: [.skyline, .street], photos: 4, videos: 0, newestDaysAgo: 26, spanDays: 220),
-        // 珠三角与港澳之外的城市：缩小地图后各自成团。
+            scenes: [.skyline, .street], photos: 4, videos: 0, schedule: .recent(newestDaysAgo: 26, spanDays: 220)),
+        // 外地的旅行：缩小地图后各自成团；每次旅行只在一个年份里，香港去了前年与去年两次。
         PlaceSeed(
             id: "canton-tower", name: "广州塔", district: "海珠区", city: "广州", latitude: 23.1058, longitude: 113.3245,
-            scenes: [.nightLights, .skyline, .sunset], photos: 8, videos: 1, newestDaysAgo: 34, spanDays: 100),
+            scenes: [.nightLights, .skyline, .sunset], photos: 8, videos: 1,
+            schedule: .trip(yearsAgo: 1, month: 10, day: 3, spanDays: 3)),
         PlaceSeed(
             id: "shamian", name: "沙面岛", district: "荔湾区", city: "广州", latitude: 23.1075, longitude: 113.2427,
-            scenes: [.street, .cafe, .flowers], photos: 6, videos: 0, newestDaysAgo: 36, spanDays: 80),
+            scenes: [.street, .cafe, .flowers], photos: 6, videos: 0,
+            schedule: .trip(yearsAgo: 1, month: 10, day: 5, spanDays: 2)),
         PlaceSeed(
             id: "victoria-harbour", name: "维多利亚港", district: "油尖旺区", city: "香港", latitude: 22.2933, longitude: 114.1694,
-            scenes: [.nightLights, .skyline, .sea], photos: 11, videos: 2, newestDaysAgo: 58, spanDays: 90),
+            scenes: [.nightLights, .skyline, .sea], photos: 11, videos: 2,
+            schedule: .trip(yearsAgo: 2, month: 11, day: 8, spanDays: 4)),
         PlaceSeed(
             id: "victoria-peak", name: "太平山顶", district: "中西区", city: "香港", latitude: 22.2759, longitude: 114.1455,
-            scenes: [.skyline, .mountains, .sunset], photos: 6, videos: 0, newestDaysAgo: 59, spanDays: 60),
+            scenes: [.skyline, .mountains, .sunset], photos: 6, videos: 0,
+            schedule: .trip(yearsAgo: 1, month: 5, day: 2, spanDays: 2)),
         PlaceSeed(
             id: "gulangyu", name: "鼓浪屿", district: "思明区", city: "厦门", latitude: 24.4469, longitude: 118.0657,
-            scenes: [.sea, .street, .flowers], photos: 7, videos: 0, newestDaysAgo: 75, spanDays: 60),
+            scenes: [.sea, .street, .flowers], photos: 7, videos: 0,
+            schedule: .trip(yearsAgo: 1, month: 7, day: 14, spanDays: 4)),
         PlaceSeed(
             id: "the-bund", name: "外滩", district: "黄浦区", city: "上海", latitude: 31.2397, longitude: 121.4905,
-            scenes: [.skyline, .nightLights, .street], photos: 9, videos: 1, newestDaysAgo: 92, spanDays: 70),
+            scenes: [.skyline, .nightLights, .street], photos: 9, videos: 1,
+            schedule: .trip(yearsAgo: 1, month: 9, day: 20, spanDays: 3)),
         PlaceSeed(
             id: "lujiazui", name: "陆家嘴", district: "浦东新区", city: "上海", latitude: 31.2397, longitude: 121.4998,
-            scenes: [.skyline, .nightLights], photos: 5, videos: 0, newestDaysAgo: 92, spanDays: 40),
+            scenes: [.skyline, .nightLights], photos: 5, videos: 0,
+            schedule: .trip(yearsAgo: 1, month: 9, day: 21, spanDays: 2)),
         PlaceSeed(
             id: "wukang-road", name: "武康路", district: "徐汇区", city: "上海", latitude: 31.2063, longitude: 121.4388,
-            scenes: [.street, .cafe, .flowers], photos: 6, videos: 0, newestDaysAgo: 94, spanDays: 50),
+            scenes: [.street, .cafe, .flowers], photos: 6, videos: 0,
+            schedule: .trip(yearsAgo: 1, month: 9, day: 22, spanDays: 3)),
         PlaceSeed(
             id: "west-lake", name: "西湖", district: "西湖区", city: "杭州", latitude: 30.2400, longitude: 120.1480,
-            scenes: [.sea, .forest, .sunset], photos: 10, videos: 1, newestDaysAgo: 130, spanDays: 80),
+            scenes: [.sea, .forest, .sunset], photos: 10, videos: 1,
+            schedule: .trip(yearsAgo: 2, month: 4, day: 5, spanDays: 4)),
         PlaceSeed(
             id: "forbidden-city", name: "故宫博物院", district: "东城区", city: "北京", latitude: 39.9163, longitude: 116.3972,
-            scenes: [.street, .skyline, .sunset], photos: 7, videos: 0, newestDaysAgo: 170, spanDays: 40),
+            scenes: [.street, .skyline, .sunset], photos: 7, videos: 0,
+            schedule: .trip(yearsAgo: 2, month: 10, day: 1, spanDays: 3)),
         PlaceSeed(
             id: "mutianyu", name: "慕田峪长城", district: "怀柔区", city: "北京", latitude: 40.4319, longitude: 116.5704,
-            scenes: [.mountains, .forest], photos: 8, videos: 1, newestDaysAgo: 172, spanDays: 20),
+            scenes: [.mountains, .forest], photos: 8, videos: 1,
+            schedule: .trip(yearsAgo: 2, month: 10, day: 4, spanDays: 1)),
         PlaceSeed(
             id: "kuanzhai", name: "宽窄巷子", district: "青羊区", city: "成都", latitude: 30.6704, longitude: 104.0522,
-            scenes: [.street, .food, .cafe], photos: 6, videos: 0, newestDaysAgo: 210, spanDays: 30),
+            scenes: [.street, .food, .cafe], photos: 6, videos: 0,
+            schedule: .trip(yearsAgo: 1, month: 2, day: 12, spanDays: 3)),
         PlaceSeed(
             id: "senso-ji", name: "浅草寺", district: "台东区", city: "东京", latitude: 35.7148, longitude: 139.7967,
-            scenes: [.street, .food, .nightLights], photos: 9, videos: 1, newestDaysAgo: 260, spanDays: 20),
+            scenes: [.street, .food, .nightLights], photos: 9, videos: 1,
+            schedule: .trip(yearsAgo: 1, month: 3, day: 28, spanDays: 3)),
         PlaceSeed(
             id: "shibuya", name: "涩谷十字路口", district: "涩谷区", city: "东京", latitude: 35.6595, longitude: 139.7005,
-            scenes: [.nightLights, .street], photos: 7, videos: 2, newestDaysAgo: 262, spanDays: 20),
+            scenes: [.nightLights, .street], photos: 7, videos: 2,
+            schedule: .trip(yearsAgo: 1, month: 3, day: 30, spanDays: 3)),
         PlaceSeed(
             id: "fushimi-inari", name: "伏见稻荷大社", district: "伏见区", city: "京都", latitude: 34.9671, longitude: 135.7727,
-            scenes: [.forest, .street], photos: 8, videos: 0, newestDaysAgo: 270, spanDays: 10),
+            scenes: [.forest, .street], photos: 8, videos: 0,
+            schedule: .trip(yearsAgo: 1, month: 4, day: 3, spanDays: 2)),
         PlaceSeed(
             id: "dotonbori", name: "道顿堀", district: "中央区", city: "大阪", latitude: 34.6687, longitude: 135.5013,
-            scenes: [.nightLights, .food, .street], photos: 7, videos: 1, newestDaysAgo: 273, spanDays: 10),
+            scenes: [.nightLights, .food, .street], photos: 7, videos: 1,
+            schedule: .trip(yearsAgo: 1, month: 4, day: 5, spanDays: 2)),
         PlaceSeed(
             id: "marina-bay", name: "滨海湾花园", district: "滨海湾", city: "新加坡", latitude: 1.2816, longitude: 103.8636,
-            scenes: [.skyline, .nightLights, .flowers], photos: 8, videos: 0, newestDaysAgo: 330, spanDays: 12),
+            scenes: [.skyline, .nightLights, .flowers], photos: 8, videos: 0,
+            schedule: .trip(yearsAgo: 1, month: 12, day: 24, spanDays: 4)),
     ]
 }
 
@@ -147,6 +172,17 @@ private let videoDurations = [15, 84, 24, 8, 45, 31, 126, 18, 64, 12]
 
 /// PlaceSeed 是种子表里的一行：一个地点，加上它的照片该有多少、大致拍在哪几天、拍些什么。
 private struct PlaceSeed {
+    /// Schedule 说明一个地点的照片拍在哪几天。两种写法的差别在年份：年份按钮显不显示取决于照片跨了几个日历年，
+    /// 常去的地方要一直跨好几年，一次旅行要一直只在一年里，这两件事都不该随「今天」是哪天而变。
+    enum Schedule {
+        /// recent 相对今天排：最近一张拍在 `newestDaysAgo` 天前，其余的往前铺开 `spanDays` 天。
+        /// 跨度够长（至少两年多）就总是跨好几个日历年，「今天」也永远有照片。
+        case recent(newestDaysAgo: Int, spanDays: Int)
+        /// trip 按日历排：`yearsAgo` 年前（至少 1，所以不会拍在未来）的 `month` 月 `day` 日出发，往后铺开 `spanDays` 天。
+        /// 一次旅行不跨年（日期别选在年底、跨度别太长），所以不管今天几月几号，它都落在同一个年份里。
+        case trip(yearsAgo: Int, month: Int, day: Int, spanDays: Int)
+    }
+
     let id: String
     let name: String
     let district: String
@@ -156,12 +192,29 @@ private struct PlaceSeed {
     let scenes: [SceneKind]
     let photos: Int
     let videos: Int
-    /// newestDaysAgo 是该地点最近一张拍在几天前，其余的往前铺开 `spanDays` 天。
-    let newestDaysAgo: Int
-    let spanDays: Int
+    let schedule: Schedule
 
     var place: Place {
         Place(id: id, name: name, district: district, city: city, latitude: latitude, longitude: longitude)
+    }
+
+    /// spanDays 是照片从最早到最晚铺开的天数。
+    private var spanDays: Int {
+        switch schedule {
+        case .recent(_, let span), .trip(_, _, _, let span): span
+        }
+    }
+
+    /// dayAt 是第 `offset` 天（从该地点铺开的起点算起）对应的日子：`recent` 从最近一张往前数，`trip` 从出发那天往后数。
+    private func dayAt(offset: Int, today: Date, calendar: Calendar) -> Date {
+        switch schedule {
+        case .recent(let newestDaysAgo, _):
+            return calendar.date(byAdding: .day, value: -(newestDaysAgo + offset), to: today) ?? today
+        case .trip(let yearsAgo, let month, let day, _):
+            let year = calendar.component(.year, from: today) - yearsAgo
+            let start = calendar.date(from: DateComponents(year: year, month: month, day: day)) ?? today
+            return calendar.date(byAdding: .day, value: offset, to: start) ?? start
+        }
     }
 
     func makeItems(placeIndex: Int, today: Date, calendar: Calendar) -> (items: [MediaItem], favoriteIDs: Set<String>) {
@@ -183,12 +236,12 @@ private struct PlaceSeed {
                 kind = .photo
             }
             let scene = scenes[index % scenes.count]
-            let daysAgo =
-                newestDaysAgo + (total > 1 ? index * spanDays / (total - 1) : 0) + (index == 0 ? 0 : rng.int(in: 0...1))
+            let offset = (total > 1 ? index * spanDays / (total - 1) : 0) + (index == 0 ? 0 : rng.int(in: 0...1))
+            let day = dayAt(offset: offset, today: today, calendar: calendar)
+            let daysAgo = calendar.dateComponents([.day], from: day, to: today).day ?? 0
             let (hour, minute) = clock(for: scene, rng: &rng)
             // 第一个地点的第一张是设计稿里的示例：今天 15:58。
             let isShowcase = placeIndex == 0 && index == 0
-            let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) ?? today
             let takenAt =
                 calendar.date(
                     bySettingHour: isShowcase ? 15 : hour, minute: isShowcase ? 58 : minute, second: 0, of: day)

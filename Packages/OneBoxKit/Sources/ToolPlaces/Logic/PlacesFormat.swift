@@ -81,9 +81,11 @@ enum PlacesFormat {
         return "\(trimmed(seconds)) s"
     }
 
-    /// count 是地图气泡角标上的数量：不写千分位，过大的收成「999+」，免得角标撑得比缩略图还宽。
-    static func badgeCount(_ count: Int) -> String {
-        count > 999 ? "999+" : "\(count)"
+    /// bubbleCount 是地图气泡左下角的数量：只有一项时不写（照片上多一个「1」没有意思），不写千分位，
+    /// 过大的收成「999+」，免得数字撑到缩略图外面。
+    static func bubbleCount(_ count: Int) -> String? {
+        guard count > 1 else { return nil }
+        return count > 999 ? "999+" : "\(count)"
     }
 
     /// trimmed 最多保留一位小数并去掉多余的「.0」，负零写成 0。

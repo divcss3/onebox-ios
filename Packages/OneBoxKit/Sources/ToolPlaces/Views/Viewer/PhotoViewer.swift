@@ -3,7 +3,7 @@ import SwiftUI
 
 /// PhotoViewer 是照片与视频的详情页，以全屏覆盖的形式盖在网格页上。
 ///
-/// - 常规态：浅色底，顶部悬浮栏（返回键与两行胶囊标题）、居中的大图、底部缩略图条与一个爱心按钮。
+/// - 常规态：浅色底，顶部悬浮栏（返回键、两行胶囊标题与爱心）、居中的大图、底部缩略图条。
 /// - 沉浸态：单击大图，所有控件淡出、背景变成纯黑，再单击恢复。
 /// - 手势（方向锁定，一次拖动只认一个方向）：往上滑弹出 EXIF 卡片；往下滑大图跟手缩小、松手后飞回网格里的那一格；左右滑换上一张、下一张。
 ///
@@ -94,22 +94,20 @@ struct PhotoViewer: View {
         let title = model.place(of: item)?.title ?? ""
         return VStack(spacing: 0) {
             ViewerTopBar(
-                title: title, time: model.timeLabel(of: item), onBack: { handle.close() },
+                title: title, time: model.timeLabel(of: item), isFavorite: model.isFavorite(item.id),
+                onBack: { handle.close() },
                 onInfo: {
                     guard !closing else { return }
                     showsInfo = true
-                }
+                },
+                onFavorite: { model.toggleFavorite(item.id) }
             )
             .padding(.top, insets.top + Spacing.xs)
             Spacer(minLength: 0)
-            VStack(spacing: Spacing.md) {
-                ViewerScrubber(items: items, index: index) { position, animated in
-                    handle.go(to: position, animated: animated)
-                }
-                .chromeRegion("scrubber")
-                ViewerFavoriteButton(isFavorite: model.isFavorite(item.id)) { model.toggleFavorite(item.id) }
-                    .chromeRegion("favorite")
+            ViewerScrubber(items: items, index: index) { position, animated in
+                handle.go(to: position, animated: animated)
             }
+            .chromeRegion("scrubber")
             .padding(.bottom, max(insets.bottom, Spacing.lg))
         }
     }

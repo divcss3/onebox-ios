@@ -18,12 +18,25 @@ enum PlacesCopy {
     static let showInfo = "显示信息"
     static let noSearchResult = "没有找到相关的照片"
     static let noFavorites = "这里还没有收藏"
+    static let viewAll = "查看全部"
+    static let yearAll = "全部"
+    static let yearsBar = "按年份查看"
     static let photo = "照片"
     static let video = "视频"
 
     /// bubbleLabel 是地图气泡的朗读文字：地点名加数量。
     static func bubbleLabel(title: String, count: Int) -> String {
         "\(title)，\(count) 项"
+    }
+
+    /// viewAllLabel 是右上角「查看全部」的朗读文字：搜索命中的数量跟在后面。
+    static func viewAllLabel(count: Int) -> String {
+        "查看全部，\(count) 项"
+    }
+
+    /// yearLabel 是年份按钮的朗读文字；按钮上写的只有数字。
+    static func yearLabel(_ year: Int) -> String {
+        "\(year) 年"
     }
 
     /// cellLabel 是网格里一格的朗读文字：照片或视频、时间，视频再带时长。

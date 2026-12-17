@@ -3,7 +3,7 @@ import SwiftUI
 
 extension View {
     /// onPhoto 让一块东西在两种主题下都按「放在照片上」的样子画：强制深色外观，于是 `shade` 恒为白、`scrim` 恒为黑。
-    /// 地图气泡的白边与角标、缩略图角上的视频时长，都要在照片这种任意颜色的底上保持白色，不能随系统变成黑的。
+    /// 地图气泡的白边与数量字、缩略图角上的视频时长，都要在照片这种任意颜色的底上保持白色，不能随系统变成黑的。
     func onPhoto() -> some View {
         environment(\.colorScheme, .dark)
     }

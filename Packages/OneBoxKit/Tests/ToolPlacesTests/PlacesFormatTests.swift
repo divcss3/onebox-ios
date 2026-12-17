@@ -81,10 +81,12 @@ struct PlacesFormatTests {
         #expect(big.megapixels == 48)
     }
 
-    @Test("地图角标的数量过大时收成 999+")
-    func badge() {
-        #expect(PlacesFormat.badgeCount(1) == "1")
-        #expect(PlacesFormat.badgeCount(999) == "999")
-        #expect(PlacesFormat.badgeCount(1000) == "999+")
+    @Test("地图气泡左下角的数量：只有一项时不写，过大的收成 999+")
+    func bubbleCount() {
+        #expect(PlacesFormat.bubbleCount(0) == nil)
+        #expect(PlacesFormat.bubbleCount(1) == nil)
+        #expect(PlacesFormat.bubbleCount(2) == "2")
+        #expect(PlacesFormat.bubbleCount(999) == "999")
+        #expect(PlacesFormat.bubbleCount(1000) == "999+")
     }
 }

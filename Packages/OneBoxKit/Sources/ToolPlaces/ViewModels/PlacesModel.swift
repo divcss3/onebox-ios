@@ -1,11 +1,22 @@
 import Foundation
 import Observation
 
-/// PlaceGroup 是点开一个气泡之后网格页要显示的东西：标题，加上点开那一刻气泡里的条目（新的在前）。
+/// PlaceGroup 是照片列表页要显示的东西：标题，加上条目从哪来；条目都是新的在前。
 /// 它是导航路径上的值，所以只放可哈希的纯数据；条目本身到 `PlacesModel` 里按编号取。
 struct PlaceGroup: Hashable, Identifiable, Sendable {
+    /// Kind 说明条目是怎么来的，也就是进了列表之后它会不会变。
+    enum Kind: Hashable, Sendable {
+        /// bubble 是点开地图上的一个气泡：条目是点开那一刻气泡里的。
+        case bubble
+        /// searchResults 是搜索结果的「查看全部」：条目是点开那一刻命中的全部。
+        case searchResults
+        /// favorites 是右上角爱心打开的「我的收藏」：条目随爱心实时增减，`itemIDs` 不用。
+        case favorites
+    }
+
     let id: String
     let title: String
+    let kind: Kind
     let itemIDs: [String]
 }
 
@@ -17,8 +28,8 @@ enum PlacesRoute: Hashable {
 /// PlacesModel 是「地点」页的状态：模拟数据、搜索词、点过爱心的条目、蓝点要不要显示。全部在内存里，退出就清空，没有接口。
 @MainActor @Observable
 final class PlacesModel {
-    /// bubbleGap 是两个气泡中心至少要隔多少点，近于它就合并：比气泡的宽度（约 60 点）稍大一点，缩放时气泡不会叠在一起。
-    nonisolated static let bubbleGap: Double = 64
+    /// bubbleGap 是两个气泡中心至少要隔多少点，近于它就合并：比气泡的宽度（约 82 点）稍大一点，缩放时气泡不会叠在一起。
+    nonisolated static let bubbleGap: Double = 88
 
     let library: PlacesLibrary
     let now: Date
@@ -66,17 +77,34 @@ final class PlacesModel {
             visibleTop: visibleTop, visibleBottom: visibleBottom)
     }
 
-    // MARK: 气泡与网格
+    // MARK: 气泡与列表
 
     func group(for cluster: PlaceCluster) -> PlaceGroup {
         PlaceGroup(
             id: cluster.id, title: PlaceTitle.title(for: cluster.placeIDs.compactMap { library.place(id: $0) }),
-            itemIDs: cluster.itemIDs)
+            kind: .bubble, itemIDs: cluster.itemIDs)
     }
 
-    /// items 取一个分组里的条目；`favoritesOnly` 为真时只留点过爱心的。
-    func items(in group: PlaceGroup, favoritesOnly: Bool = false) -> [MediaItem] {
-        group.itemIDs.compactMap { library.item(id: $0) }.filter { !favoritesOnly || favorites.contains($0.id) }
+    /// resultsGroup 是「查看全部」要打开的列表：当前搜索命中的全部条目，标题是搜索词。
+    /// 没在搜索、或什么也没搜到时是 nil，右上角就没有「查看全部」。
+    var resultsGroup: PlaceGroup? {
+        guard isSearching else { return nil }
+        let ids = matchingItems.map(\.id)
+        guard !ids.isEmpty else { return nil }
+        return PlaceGroup(
+            id: "search:\(PlacesSearch.terms(query).joined(separator: " "))",
+            title: query.trimmingCharacters(in: .whitespacesAndNewlines), kind: .searchResults, itemIDs: ids)
+    }
+
+    /// favoritesGroup 是右上角爱心打开的「我的收藏」。
+    let favoritesGroup = PlaceGroup(id: "favorites", title: PlacesCopy.favorites, kind: .favorites, itemIDs: [])
+
+    /// items 取一个分组里的条目（新的在前）：「我的收藏」读此刻点过爱心的，别的读分组里记着的那些。
+    func items(in group: PlaceGroup) -> [MediaItem] {
+        switch group.kind {
+        case .favorites: library.items.filter { favorites.contains($0.id) }
+        case .bubble, .searchResults: group.itemIDs.compactMap { library.item(id: $0) }
+        }
     }
 
     func item(id: String) -> MediaItem? { library.item(id: id) }

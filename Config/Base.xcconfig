@@ -2,7 +2,7 @@
 // 版本号由 scripts/ios.mjs 在构建时按仓库版本注入；这里的 0.0.0 只是直接用 Xcode 构建时的占位。
 PRODUCT_BUNDLE_IDENTIFIER = dev.onebox.app
 MARKETING_VERSION = 26.12.17
-CURRENT_PROJECT_VERSION = 4
+CURRENT_PROJECT_VERSION = 5
 
 // 必须放在最后，Local.xcconfig 里的赋值才能覆盖上面的默认值；文件不存在时跳过。
 #include? "../Local.xcconfig"

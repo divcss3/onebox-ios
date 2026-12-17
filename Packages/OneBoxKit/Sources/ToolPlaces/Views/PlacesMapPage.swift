@@ -3,8 +3,9 @@ import OneBoxDesign
 import SwiftUI
 import UIKit
 
-/// PlacesMapPage 是「地点」页的主画布：Apple 地图铺满全屏，上面是照片气泡；右上角（导航栏里）是定位，右下角是搜索。
-/// 左下角什么也不放（地图自带的「法律信息」是 MapKit 的版权标注，去不掉）。
+/// PlacesMapPage 是「地点」页的主画布：Apple 地图铺满全屏，上面是照片气泡。
+/// 四枚悬浮按钮：右上角（导航栏里）是「我的收藏」，搜到东西时它左边多出「查看全部」，两枚合成一组；
+/// 右下角自下而上是搜索与定位。左下角什么也不放（地图自带的「法律信息」是 MapKit 的版权标注，去不掉）。
 struct PlacesMapPage: View {
     @Environment(PlacesModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -13,13 +14,16 @@ struct PlacesMapPage: View {
     @State private var viewport = PlacesMapDefaults.initialViewport
     @State private var searchExpanded = false
     @State private var keyboardUp = false
+    @FocusState private var searchFocused: Bool
+    /// destination 是正在推入的页面；点气泡、「查看全部」与爱心都经 `open`，在这里统一先收键盘。
+    @State private var destination: PlacesRoute?
 
     var body: some View {
         @Bindable var model = model
         let clusters = model.clusters(in: viewport)
         ZStack(alignment: .bottom) {
             map(clusters)
-            VStack(spacing: Spacing.md) {
+            VStack(alignment: .trailing, spacing: Spacing.md) {
                 if model.isSearching && clusters.isEmpty {
                     Text(PlacesCopy.noSearchResult)
                         .font(.subheadline)
@@ -27,11 +31,13 @@ struct PlacesMapPage: View {
                         .padding(.horizontal, Spacing.lg)
                         .padding(.vertical, Spacing.sm)
                         .glassEffect(.regular, in: .capsule)
+                        .frame(maxWidth: .infinity)
                         .transition(.opacity.combined(with: .scale(scale: 0.95)))
                         .accessibilityIdentifier("places.noResult")
                 }
+                locateButton
                 PlacesSearchBar(
-                    query: $model.query, expanded: $searchExpanded,
+                    query: $model.query, expanded: $searchExpanded, focused: $searchFocused,
                     onSubmit: {
                         keyboardUp = false
                         flyToMatches()
@@ -43,12 +49,9 @@ struct PlacesMapPage: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(action: locate) {
-                    Image(systemName: model.showsLocation ? "location.fill" : "location")
-                }
-                .accessibilityLabel(PlacesCopy.locate)
-                .accessibilityIdentifier("places.locate")
+                PlacesTopActions(results: model.resultsGroup, favorites: model.favoritesGroup, open: open)
             }
+            .sharedBackgroundVisibility(.hidden)
         }
         .toolbar(.hidden, for: .tabBar)
         .toolbarBackground(.hidden, for: .navigationBar)
@@ -68,11 +71,27 @@ struct PlacesMapPage: View {
             keyboardUp = false
         }
         // 推入的页面挂在外壳的导航栈上、不在这一页的视图树里，这一页设的环境值传不过去，要再设一次。
-        .navigationDestination(for: PlacesRoute.self) { route in
+        .navigationDestination(item: $destination) { route in
             switch route {
             case .group(let group): PlaceGridPage(group: group).environment(model)
             }
         }
+    }
+
+    /// open 推入一个列表页。推之前先让输入框交出焦点：焦点还留着的话，返回时 SwiftUI 会把它还给输入框，键盘又自己弹出来。
+    private func open(_ route: PlacesRoute) {
+        searchFocused = false
+        destination = route
+    }
+
+    /// locateButton 在搜索按钮的正上方：圆形玻璃钮，与它同一列、同一个大小。
+    private var locateButton: some View {
+        Button(action: locate) {
+            Image(systemName: model.showsLocation ? "location.fill" : "location").font(.title3)
+        }
+        .buttonStyle(.floating)
+        .accessibilityLabel(PlacesCopy.locate)
+        .accessibilityIdentifier("places.locate")
     }
 
     private func map(_ clusters: [PlaceCluster]) -> some View {
@@ -85,7 +104,9 @@ struct PlacesMapPage: View {
                         coordinate: CLLocationCoordinate2D(latitude: cluster.latitude, longitude: cluster.longitude),
                         anchor: .bottom
                     ) {
-                        NavigationLink(value: PlacesRoute.group(group)) {
+                        Button {
+                            open(.group(group))
+                        } label: {
                             PlaceBubble(cover: cover, count: cluster.count)
                         }
                         .buttonStyle(BubbleButtonStyle())
@@ -144,7 +165,8 @@ struct PlacesMapPage: View {
         fly(to: framing)
     }
 
-    private static let visibleTop = 0.14
+    /// visibleTop：导航栏约占屏幕的 13%，气泡（约 89 点高）立在坐标之上，坐标至少要落在 25% 以下，气泡顶才不会钻进导航栏。
+    private static let visibleTop = 0.25
     private static let visibleBottom = 0.88
     /// visibleBottomWithKeyboard：键盘约占下面三分之一多，再加上它上面的搜索栏。
     private static let visibleBottomWithKeyboard = 0.52
@@ -158,7 +180,7 @@ struct PlacesMapPage: View {
 }
 
 /// PlacesMapDefaults 是进入页面时的镜头：深圳中西部，光明区的三处合成一个气泡，缩小或放大就能看到聚合与展开。
-/// 香港那一簇落在屏幕下方偏左，不会被右下角的搜索按钮压住。
+/// 香港那一簇落在屏幕下方偏左，不会被右下角的定位与搜索按钮压住。
 enum PlacesMapDefaults {
     static let initialRegion = MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 22.62, longitude: 114.08),

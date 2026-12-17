@@ -1,27 +1,25 @@
 import OneBoxDesign
 import SwiftUI
 
-/// PlaceBubble 是地图上的照片气泡：圆角方形缩略图、白色细边框、右上角的数量角标、底部居中指向地点的小三角。
+/// PlaceBubble 是地图上的照片气泡，样子照 iOS 26 系统相册的地图：圆角方形的大缩略图，一圈细细的白边，
+/// 底部居中一个指向地点的小三角；一个气泡里不止一项时，数量用白色小字写在照片的左下角，没有底，也没有角标。
 struct PlaceBubble: View {
     let cover: MediaItem
     let count: Int
 
-    /// 缩略图边长与白边宽度（点）。
-    private let side: CGFloat = 54
+    /// 缩略图边长与白边宽度（点）：整张卡片约 82 点宽，`PlacesModel.bubbleGap` 按它留间距。
+    private let side: CGFloat = 76
     private let border: CGFloat = 3
 
     var body: some View {
         VStack(spacing: -1) {
-            ZStack(alignment: .topTrailing) {
-                MockPhotoView(cover, quality: .tiny)
-                    .frame(width: side, height: side)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous))
-                    .padding(border)
-                    .background(.shade, in: RoundedRectangle(cornerRadius: Radius.thumb + border, style: .continuous))
-                CountBadge(count: count)
-                    .alignmentGuide(.trailing) { $0[.trailing] - 9 }
-                    .alignmentGuide(.top) { $0[.top] + 9 }
-            }
+            // 白边的外圈与缩略图的圆角同心（外圈 16、里面少一个边宽），边宽处才是等宽的一圈。
+            MockPhotoView(cover, quality: .grid)
+                .frame(width: side, height: side)
+                .overlay(alignment: .bottom) { countLabel }
+                .clipShape(RoundedRectangle(cornerRadius: Radius.control - border, style: .continuous))
+                .padding(border)
+                .background(.shade, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
             BubblePointer()
                 .fill(.shade)
                 .overlay(BubblePointer().stroke(.shade, style: StrokeStyle(lineWidth: 2, lineJoin: .round)))
@@ -30,22 +28,25 @@ struct PlaceBubble: View {
         .onPhoto()
         .elevation(PlacesElevation.marker)
     }
-}
 
-/// CountBadge 是气泡右上角的胶囊数字角标：深色半透明底、白字，外圈一道白线把它从缩略图上分出来。
-struct CountBadge: View {
-    let count: Int
-
-    var body: some View {
-        Text(PlacesFormat.badgeCount(count))
-            .font(.caption2.weight(.bold).monospacedDigit())
-            .foregroundStyle(.shade)
-            .padding(.horizontal, 6)
-            .frame(minWidth: 20, minHeight: 20)
-            .background(Token.scrim.opacity(0.8), in: Capsule())
-            .overlay(Capsule().stroke(.shade, lineWidth: 1.5))
-            // 地图上的标记不随辅助功能字号放大：放大后角标会比缩略图还大，盖住照片。
-            .dynamicTypeSize(...DynamicTypeSize.large)
+    /// countLabel 是照片底边上、靠左的数量：白字直接落在照片上，垫一层很淡的黑色渐变（和网格里视频的时长同一做法），
+    /// 亮的照片上也读得清。
+    @ViewBuilder private var countLabel: some View {
+        if let text = PlacesFormat.bubbleCount(count) {
+            Text(text)
+                .font(.footnote.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.shade)
+                // 地图上的标记不随辅助功能字号放大：放大后数字会比缩略图还大，盖住照片。
+                .dynamicTypeSize(...DynamicTypeSize.large)
+                .padding(.leading, Spacing.sm)
+                .padding(.bottom, Spacing.xs)
+                .padding(.top, Spacing.lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    LinearGradient(
+                        colors: [Token.scrim.opacity(0), Token.scrim.opacity(0.32)], startPoint: .top,
+                        endPoint: .bottom))
+        }
     }
 }
 

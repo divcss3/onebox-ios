@@ -2,7 +2,8 @@ import UIKit
 import XCTest
 
 /// 「地点」页的界面测试：全是模拟数据，不连任何服务器；地图是系统自带的 Apple 地图。
-/// 断言守的是入口与底部导航栏的收放、地图上的气泡与两个悬浮按钮、网格、详情页的手势与几个状态；
+/// 断言守的是入口与底部导航栏的收放、地图上的气泡与四个悬浮按钮（右上角的收藏与「查看全部」，右下角的定位与搜索）、
+/// 照片列表与年份按钮、详情页的手势与几个状态；
 /// 样子由截图交给人看（`node scripts/ios.mjs screenshots`）。
 final class PlacesTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
@@ -40,11 +41,13 @@ final class PlacesTests: XCTestCase {
     // MARK: 地图
 
     @MainActor
-    func testMapShowsBubblesAndOnlyTheFloatingLocateAndSearchButtons() {
+    func testMapShowsFavoritesOnTopRightAndLocateAboveSearch() {
         let app = launch(.light, .standard)
         XCTAssertTrue(waitForBubbles(app))
-        XCTAssertTrue(app.buttons["places.locate"].exists, "右上角有定位按钮")
+        XCTAssertTrue(app.buttons["places.favorites"].exists, "右上角有「我的收藏」")
+        XCTAssertTrue(app.buttons["places.locate"].exists, "右下角有定位按钮")
         XCTAssertTrue(app.buttons["places.search"].exists, "右下角有搜索按钮")
+        XCTAssertFalse(app.buttons["places.viewAll"].exists, "没在搜索时没有「查看全部」")
         XCTAssertFalse(app.textFields["places.search.field"].exists, "搜索默认收成一个圆钮，没有输入框")
         XCTAssertFalse(app.descendants(matching: .any)["places.locationDot"].exists, "没点定位就没有蓝点")
         let banned = app.buttons.matching(
@@ -52,14 +55,40 @@ final class PlacesTests: XCTestCase {
                 format: "label CONTAINS '图层' OR label CONTAINS '地图类型' OR label CONTAINS '卫星' OR label CONTAINS '设备'"))
         XCTAssertEqual(banned.count, 0, "没有图层或地图类型的切换，也没有设备切换")
 
+        let favorites = app.buttons["places.favorites"].frame
         let locate = app.buttons["places.locate"].frame
         let search = app.buttons["places.search"].frame
-        XCTAssertLessThan(locate.minY, app.frame.height * 0.2, "定位按钮在上方")
-        XCTAssertGreaterThan(locate.midX, app.frame.width * 0.7, "定位按钮在右边")
+        XCTAssertLessThan(favorites.minY, app.frame.height * 0.2, "「我的收藏」在上方")
+        XCTAssertGreaterThan(favorites.midX, app.frame.width * 0.8, "「我的收藏」在右上角")
+        XCTAssertGreaterThanOrEqual(favorites.width, 44)
+        XCTAssertEqual(favorites.midY, backButton(app).frame.midY, accuracy: 6, "「我的收藏」与返回键在同一行")
+
         XCTAssertGreaterThan(search.minY, app.frame.height * 0.7, "搜索按钮在下方")
         XCTAssertGreaterThan(search.midX, app.frame.width * 0.7, "搜索按钮在右边")
         XCTAssertGreaterThanOrEqual(search.width, 44)
+        XCTAssertLessThan(locate.maxY, search.minY, "定位按钮在搜索按钮的上方")
+        XCTAssertEqual(locate.midX, search.midX, accuracy: 4, "两个钮在右下角同一列")
+        XCTAssertLessThanOrEqual(search.minY - locate.maxY, 24, "紧挨着搜索按钮")
+        XCTAssertGreaterThanOrEqual(locate.width, 44)
+
+        let bubble = bubbles(app).firstMatch.frame
+        XCTAssertGreaterThanOrEqual(bubble.width, 76, "气泡是相册地图那样的大卡片，不是小头像：\(bubble)")
         attachScreenshot("places-map-light-standard")
+    }
+
+    @MainActor
+    func testFavoritesButtonOpensTheFavoritesList() {
+        let app = launch(.light, .standard)
+        XCTAssertTrue(waitForBubbles(app))
+        tapWhenSettled(app.buttons["places.favorites"])
+        XCTAssertTrue(app.descendants(matching: .any)["places.grid"].waitForExistence(timeout: 10), "点右上角的爱心进入收藏列表")
+        XCTAssertTrue(app.navigationBars["我的收藏"].exists, "标题是「我的收藏」")
+        XCTAssertTrue(cells(app).firstMatch.waitForExistence(timeout: 10), "默认就有收藏")
+        XCTAssertFalse(app.buttons["places.favoritesFilter"].exists, "列表页的右上角不再有收藏开关")
+        XCTAssertTrue(app.buttons["places.year.all"].exists, "默认收藏跨好几年，顶部有年份按钮")
+        attachScreenshot("places-favorites-light-standard")
+        backButton(app).tap()
+        XCTAssertTrue(waitForBubbles(app), "从收藏列表返回地图")
     }
 
     @MainActor
@@ -74,6 +103,8 @@ final class PlacesTests: XCTestCase {
         let app = launch(.light, .xl)
         XCTAssertTrue(waitForBubbles(app))
         XCTAssertTrue(app.buttons["places.search"].isHittable, "最大字号下搜索按钮仍点得到")
+        XCTAssertTrue(app.buttons["places.locate"].isHittable, "最大字号下定位按钮仍点得到")
+        XCTAssertTrue(app.buttons["places.favorites"].isHittable, "最大字号下「我的收藏」仍点得到")
         attachScreenshot("places-map-light-xl")
     }
 
@@ -113,6 +144,11 @@ final class PlacesTests: XCTestCase {
             ).firstMatch,
             "不匹配的气泡随着输入立刻消失")
         Thread.sleep(forTimeInterval: 1.4)
+        let navigationBottom = app.navigationBars.firstMatch.frame.maxY
+        for bubble in bubbles(app).allElementsBoundByIndex {
+            XCTAssertGreaterThanOrEqual(
+                bubble.frame.minY, navigationBottom - 2, "镜头摆好后，命中的气泡整个露在导航栏下面：\(bubble.frame)")
+        }
         attachScreenshot("places-search-hongkong-light-standard")
 
         XCTAssertTrue(app.buttons["places.search.clear"].exists, "有内容时输入框里有清除键")
@@ -145,6 +181,90 @@ final class PlacesTests: XCTestCase {
         attachScreenshot("places-search-favorites-light-standard")
     }
 
+    // MARK: 查看全部
+
+    @MainActor
+    func testViewAllMergesIntoTheFavoritesButtonAndOpensEveryResult() {
+        let app = launch(.light, .standard)
+        XCTAssertTrue(waitForBubbles(app))
+        let favorites = app.buttons["places.favorites"]
+        let heartBefore = favorites.frame
+        XCTAssertFalse(app.buttons["places.viewAll"].exists, "没搜索时右上角只有爱心")
+
+        search(app, "东京")
+        let viewAll = app.buttons["places.viewAll"]
+        XCTAssertTrue(viewAll.waitForExistence(timeout: 10), "搜到东西后右上角多出「查看全部」")
+        XCTAssertTrue(viewAll.label.hasPrefix("查看全部"), "读作「查看全部」加数量：\(viewAll.label)")
+        Thread.sleep(forTimeInterval: 1.0)  // 合体的过渡
+        let merged = viewAll.frame
+        XCTAssertEqual(merged.midY, favorites.frame.midY, accuracy: 3, "和爱心在同一行")
+        let gap = favorites.frame.minX - merged.maxX
+        XCTAssertTrue((-1...16).contains(gap), "紧挨着爱心、合成一组：间隔 \(gap)")
+        XCTAssertEqual(favorites.frame.maxX, heartBefore.maxX, accuracy: 2, "爱心留在原位，「查看全部」是从它左边长出来的")
+        attachScreenshot("places-viewall-light-standard")
+
+        tapWhenSettled(viewAll)
+        XCTAssertTrue(app.descendants(matching: .any)["places.grid"].waitForExistence(timeout: 10), "点「查看全部」进入照片列表")
+        XCTAssertTrue(app.navigationBars["东京"].exists, "标题是搜索词")
+        XCTAssertTrue(cells(app).firstMatch.waitForExistence(timeout: 10))
+        let ids = cells(app).allElementsBoundByIndex.map(\.identifier)
+        XCTAssertGreaterThanOrEqual(ids.count, 9)
+        XCTAssertTrue(
+            ids.allSatisfy { $0.hasPrefix("places.cell.senso-ji-") || $0.hasPrefix("places.cell.shibuya-") },
+            "列表里是东京的两处，不是别的：\(ids)")
+        XCTAssertEqual(yearButtons(app).count, 0, "东京的照片都在一年里，不显示年份按钮")
+        waitUntilGone(app.keyboards.firstMatch, "进入列表后键盘收起", timeout: 8)
+        attachScreenshot("places-viewall-list-light-standard")
+
+        backButton(app).tap()
+        XCTAssertTrue(waitForBubbles(app), "从列表返回地图")
+        XCTAssertTrue(app.buttons["places.viewAll"].exists, "搜索还在，「查看全部」也还在")
+        Thread.sleep(forTimeInterval: 1.0)
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "返回时键盘不会自己弹出来")
+
+        app.buttons["places.search.close"].tap()
+        waitUntilGone(app.buttons["places.viewAll"], "收起搜索同时清掉筛选，「查看全部」收回去")
+        XCTAssertTrue(app.buttons["places.favorites"].exists)
+    }
+
+    @MainActor
+    func testViewAllOfAMultiYearSearchOffersYearButtons() {
+        let app = launch(.light, .standard)
+        XCTAssertTrue(waitForBubbles(app))
+        search(app, "香港")
+        tapWhenSettled(app.buttons["places.viewAll"])
+        XCTAssertTrue(app.descendants(matching: .any)["places.grid"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["香港"].exists)
+        XCTAssertTrue(app.buttons["places.year.all"].waitForExistence(timeout: 5), "香港去了两次、跨两个年份：有年份按钮")
+        XCTAssertEqual(yearButtons(app).count, 3, "「全部」加两个年份")
+        XCTAssertTrue(app.buttons["places.year.\(thisYear - 1)"].exists)
+        XCTAssertTrue(app.buttons["places.year.\(thisYear - 2)"].exists)
+        attachScreenshot("places-viewall-years-light-standard")
+    }
+
+    @MainActor
+    func testViewAllDarkAndLargestText() {
+        let dark = launch(.dark, .standard)
+        XCTAssertTrue(waitForBubbles(dark))
+        search(dark, "香港")
+        XCTAssertTrue(dark.buttons["places.viewAll"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1.4)
+        attachScreenshot("places-viewall-dark-standard")
+        dark.terminate()
+
+        let large = launch(.light, .xl)
+        XCTAssertTrue(waitForBubbles(large))
+        search(large, "香港")
+        let viewAll = large.buttons["places.viewAll"]
+        XCTAssertTrue(viewAll.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1.4)
+        XCTAssertTrue(viewAll.isHittable, "最大字号下「查看全部」仍点得到")
+        XCTAssertGreaterThanOrEqual(
+            viewAll.staticTexts["查看全部"].frame.width, 70, "最大字号下四个字都显示全，没有被截成「查看…」")
+        XCTAssertTrue(large.buttons["places.favorites"].isHittable, "最大字号下爱心仍点得到")
+        attachScreenshot("places-viewall-light-xl")
+    }
+
     // MARK: 网格
 
     @MainActor
@@ -168,7 +288,8 @@ final class PlacesTests: XCTestCase {
             videos.firstMatch.label.range(of: #"^视频，\d+:\d{2}，"#, options: .regularExpression) != nil, "时长写成 0:15 这样")
         attachScreenshot("places-grid-light-standard")
 
-        XCTAssertTrue(app.buttons["places.favoritesFilter"].exists, "右上角只有一个「我的收藏」开关")
+        XCTAssertFalse(app.buttons["places.favoritesFilter"].exists, "收藏开关搬到了地图首页，列表页右上角没有它")
+        XCTAssertFalse(app.buttons["places.favorites"].exists, "首页右上角的爱心不跟着进列表页")
         backButton(app).tap()
         XCTAssertTrue(waitForBubbles(app), "从网格返回地图")
         waitUntilTabBarGone(app, "回到地图仍然没有底部导航栏")
@@ -187,16 +308,34 @@ final class PlacesTests: XCTestCase {
     }
 
     @MainActor
-    func testFavoritesFilterShowsOnlyFavorites() {
+    func testBubbleGridOffersYearButtonsAndFiltersByYear() {
         let app = launch(.light, .standard)
         _ = openGrid(app)
-        let all = cells(app).count
-        tapWhenSettled(app.buttons["places.favoritesFilter"])
-        Thread.sleep(forTimeInterval: 0.6)
-        let some = cells(app).count
-        XCTAssertGreaterThan(some, 0)
-        XCTAssertLessThan(some, all, "只看收藏时格子少了")
-        attachScreenshot("places-grid-favorites-light-standard")
+        let all = app.buttons["places.year.all"]
+        XCTAssertTrue(all.waitForExistence(timeout: 5), "光明区的照片跨好几年，顶部有年份按钮")
+        XCTAssertTrue(all.isSelected, "默认看全部")
+        let current = app.buttons["places.year.\(thisYear)"]
+        let last = app.buttons["places.year.\(thisYear - 1)"]
+        XCTAssertTrue(current.exists && last.exists, "今年与去年的按钮都在")
+        XCTAssertLessThan(all.frame.minX, current.frame.minX, "「全部」在最前")
+        XCTAssertLessThan(current.frame.minX, last.frame.minX, "年份由新到旧")
+        XCTAssertGreaterThanOrEqual(all.frame.minY, app.navigationBars.firstMatch.frame.maxY - 2, "年份按钮在导航栏下面")
+        XCTAssertGreaterThanOrEqual(all.frame.height, 44, "按钮再小，点按范围也不小于 44 pt")
+        XCTAssertTrue(cells(app).element(boundBy: 0).label.contains("今天 15:58"), "全部：最新的一张在最前")
+        attachScreenshot("places-grid-years-light-standard")
+
+        tapWhenSettled(last)
+        waitUntil(last, "isSelected == true", "点哪个年份，哪个就亮起来")
+        XCTAssertFalse(all.isSelected)
+        waitUntil(cells(app).element(boundBy: 0), "label CONTAINS '\(thisYear - 1)年'", "列表只剩去年拍的")
+        let labels = cells(app).allElementsBoundByIndex.map(\.label)
+        XCTAssertFalse(labels.isEmpty)
+        XCTAssertTrue(labels.allSatisfy { $0.contains("\(thisYear - 1)年") }, "格子都是去年的：\(labels)")
+        attachScreenshot("places-grid-year-light-standard")
+
+        tapWhenSettled(all)
+        waitUntil(cells(app).element(boundBy: 0), "label CONTAINS '今天 15:58'", "回到全部，最新的又在最前")
+        XCTAssertTrue(all.isSelected)
     }
 
     // MARK: 详情页
@@ -218,15 +357,26 @@ final class PlacesTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["places.viewer.scrubber"].exists, "底部有缩略图条")
         let heart = app.buttons["places.viewer.favorite"]
         XCTAssertTrue(heart.exists)
-        XCTAssertEqual(heart.frame.midX, app.frame.midX, accuracy: 6, "爱心在底部正中")
-        XCTAssertGreaterThan(heart.frame.minY, app.frame.height * 0.8)
+        XCTAssertGreaterThan(heart.frame.midX, app.frame.width * 0.75, "爱心在右上角")
+        XCTAssertLessThan(heart.frame.midY, app.frame.height * 0.2, "爱心在右上角")
+        XCTAssertEqual(heart.frame.midY, back.frame.midY, accuracy: 4, "爱心与返回键在同一行")
+        XCTAssertEqual(
+            app.frame.maxX - heart.frame.maxX, back.frame.minX - app.frame.minX, accuracy: 4, "爱心与返回键左右对称")
+        XCTAssertGreaterThanOrEqual(heart.frame.width, 44)
+        XCTAssertEqual(heart.frame.width, back.frame.width, accuracy: 1, "爱心与返回键是一样大的两个圆")
+        XCTAssertLessThan(
+            title.frame.maxX, heart.frame.minX, "胶囊标题不压到爱心：\(title.frame) \(heart.frame)")
 
-        // 右上角必须是空的；也没有分享、编辑、删除、信息按钮。只看详情页自己的控件，不算盖在它后面的网格。
+        // 右上角只有爱心；底部只有缩略图条，没有按钮；也没有分享、编辑、删除、信息按钮。只看详情页自己的控件，不算盖在它后面的网格。
         let viewer = app.descendants(matching: .any)["places.viewer"]
         let topRight = viewer.buttons.allElementsBoundByIndex.filter {
             $0.frame.midX > app.frame.width * 0.6 && $0.frame.midY < app.frame.height * 0.2
         }
-        XCTAssertEqual(topRight.count, 0, "详情页右上角没有按钮：\(topRight.map(\.identifier))")
+        XCTAssertEqual(topRight.map(\.identifier), ["places.viewer.favorite"], "详情页右上角只有爱心")
+        let bottom = viewer.buttons.allElementsBoundByIndex.filter {
+            $0.frame.midY > app.frame.height * 0.75 && !$0.identifier.hasPrefix("places.viewer.thumb.")
+        }
+        XCTAssertEqual(bottom.map(\.identifier), [], "底部只有缩略图条，没有别的按钮")
         let banned = viewer.buttons.matching(
             NSPredicate(
                 format: "label CONTAINS '分享' OR label CONTAINS '编辑' OR label CONTAINS '删除' OR label CONTAINS '更多操作'"))
@@ -250,11 +400,17 @@ final class PlacesTests: XCTestCase {
 
         let large = launch(.light, .xl)
         _ = openViewer(large)
+        let back = large.buttons["places.viewer.back"]
+        let heart = large.buttons["places.viewer.favorite"]
+        let title = large.buttons["places.viewer.title"]
+        XCTAssertEqual(heart.frame.width, back.frame.width, accuracy: 1, "最大字号下爱心与返回键仍是一样大的两个圆")
+        XCTAssertLessThan(back.frame.maxX, title.frame.minX, "最大字号下标题胶囊不压到返回键：\(back.frame) \(title.frame)")
+        XCTAssertLessThan(title.frame.maxX, heart.frame.minX, "最大字号下标题胶囊不压到爱心：\(title.frame) \(heart.frame)")
         attachScreenshot("places-viewer-light-xl")
     }
 
     @MainActor
-    func testHeartTogglesTheFavoriteAndTheGridFilterSeesIt() {
+    func testHeartTogglesTheFavoriteAndTheFavoritesListSeesIt() {
         let app = launch(.light, .standard)
         _ = openGrid(app)
         let firstID = cells(app).element(boundBy: 0).identifier
@@ -270,16 +426,23 @@ final class PlacesTests: XCTestCase {
         attachScreenshot("places-viewer-favorited-light-standard")
 
         closeViewerWithBackButton(app)
-        tapWhenSettled(app.buttons["places.favoritesFilter"])
-        XCTAssertTrue(app.buttons[firstID].waitForExistence(timeout: 5), "收藏过的这一张出现在「我的收藏」里")
+        backButton(app).tap()
+        XCTAssertTrue(waitForBubbles(app), "回到地图")
+        tapWhenSettled(app.buttons["places.favorites"])
+        XCTAssertTrue(app.buttons[firstID].waitForExistence(timeout: 10), "收藏过的这一张出现在「我的收藏」里")
 
-        // 再取消：回到详情页点一次空心。
+        // 再取消：在收藏列表里打开它、点一次实心的爱心。
         tapWhenSettled(app.buttons[firstID])
         let again = app.buttons["places.viewer.favorite"]
         XCTAssertTrue(again.waitForExistence(timeout: 10))
         XCTAssertEqual(again.label, "取消收藏")
         again.tap()
         waitUntil(again, "label == '收藏'", "再点一次取消收藏")
+        XCTAssertTrue(app.descendants(matching: .any)["places.viewer"].exists, "取消收藏不会把详情页关掉")
+
+        // 关掉详情页：这一张从收藏列表里消失。
+        closeViewerWithBackButton(app)
+        waitUntilGone(app.buttons[firstID], "取消收藏的这一张离开「我的收藏」")
     }
 
     @MainActor
@@ -505,6 +668,25 @@ final class PlacesTests: XCTestCase {
         let tip = app.buttons["Continue"]
         if tip.waitForExistence(timeout: 1.5) { tip.tap() }
     }
+
+    /// search 点开右下角的搜索按钮、在输入框里打字：地图上的气泡与右上角的「查看全部」随输入实时变化。
+    @MainActor
+    private func search(_ app: XCUIApplication, _ text: String) {
+        tapWhenSettled(app.buttons["places.search"])
+        let field = app.textFields["places.search.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "点搜索按钮展开成输入框")
+        field.typeText(text)
+        dismissKeyboardTip(app)
+    }
+
+    /// yearButtons 是列表页顶部的年份按钮（含「全部」）；只有一个年份时一个也没有。
+    @MainActor
+    private func yearButtons(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'places.year.'"))
+    }
+
+    /// thisYear 是今年：模拟数据里的年份结构相对它排，测试也按它算。
+    private var thisYear: Int { Calendar.current.component(.year, from: Date()) }
 
     @MainActor
     private func bubbles(_ app: XCUIApplication) -> XCUIElementQuery {

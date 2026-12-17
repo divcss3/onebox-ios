@@ -70,6 +70,49 @@ struct PlacesLibraryTests {
         }
     }
 
+    private func years(in library: PlacesLibrary, city: String? = nil, places: Set<String> = []) -> [Int] {
+        let items = library.items.filter {
+            places.contains($0.placeID) || library.place(id: $0.placeID)?.city == city
+        }
+        return PlacesYears.years(of: items, calendar: Fixed.calendar)
+    }
+
+    @Test("家附近（光明区）的照片跨好几年，今年、去年、前年都有：点开气泡就有年份可选")
+    func homeAreaSpansSeveralYears() {
+        let home: Set<String> = ["fenghuang-yinghui", "guangming-farm", "hongqiao-park"]
+        let years = years(in: Fixed.library(), places: home)
+        #expect(Set(years).isSuperset(of: [2026, 2025, 2024]), "光明区的年份：\(years)")
+    }
+
+    @Test("一次旅行的照片都在同一年里：东京、京都、大阪、新加坡、上海这些搜出来都没有年份可选")
+    func tripsStayWithinOneYear() {
+        let library = Fixed.library()
+        for city in ["东京", "京都", "大阪", "新加坡", "上海", "北京", "成都", "杭州", "厦门", "广州"] {
+            let years = years(in: library, city: city)
+            #expect(years.count == 1, "\(city) 的照片应当都在同一年：\(years)")
+        }
+    }
+
+    @Test("香港去了两次，分在两个年份：搜出来有年份可选")
+    func hongKongSpansTwoYears() {
+        #expect(years(in: Fixed.library(), city: "香港").count == 2)
+    }
+
+    @Test("年份的结构不随「今天」是哪天而变：年初、年中、年末都一样，也没有拍在今天之后的")
+    func yearStructureDoesNotDependOnToday() {
+        let days = [
+            Fixed.date(2027, 1, 3, 23, 0), Fixed.date(2027, 6, 30, 23, 0), Fixed.date(2026, 12, 31, 23, 0),
+        ]
+        for now in days {
+            let library = PlacesLibrary.mock(now: now, calendar: Fixed.calendar)
+            let home: Set<String> = ["fenghuang-yinghui", "guangming-farm", "hongqiao-park"]
+            #expect(years(in: library, places: home).count >= 3, "\(now) 时光明区应当跨至少三年")
+            #expect(years(in: library, city: "东京").count == 1, "\(now) 时东京应当只有一年")
+            #expect(years(in: library, city: "香港").count == 2, "\(now) 时香港应当有两年")
+            #expect(library.items.allSatisfy { $0.takenAt <= now }, "\(now) 时不该有拍在未来的")
+        }
+    }
+
     @Test("定位的模拟位置离任何一个地点都有一段距离：蓝点不会被气泡盖住")
     func currentLocationIsClearOfPlaces() {
         let here = MapProjection.project(
