@@ -14,7 +14,7 @@ struct BinanceKlineStoreTests {
     private let api = ScriptedKlineAPI()
 
     private func load(_ interval: BinanceKlineInterval = .minutes3) async throws -> [BinanceCandle] {
-        try await store.load(interval, using: api)
+        try await store.load(symbol: "BTCUSDT", interval, using: api)
     }
 
     @Test("第一次读整段，并留在内存里")

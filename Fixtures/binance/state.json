@@ -1,1 +1,123 @@
-{"code":0,"message":"ok","data":{"link":{"status":"ok","message":""},"state":{"symbol":"QQQUSDT","leverage":10,"margin":"cross","server_time":1796726400000,"observed_at":1796726399000,"stale":false,"ready":true,"problem":null,"market":{"last":612.34},"account":{"wallet":1250.5,"available":980.25},"limits":{"max_qty":3},"long":{"position":{"side":"long","qty":1.5,"entry":605.2,"mark":612.34,"unrealized":10.71,"liquidation":520.15,"managed":true,"tp_usd":15,"tp":{"price":615.2,"status":"working"}},"entry":null,"actions":{"open":{"allowed":false,"reason":"多头已经有持仓，请使用「加仓」"},"add":{"allowed":true},"cancel":{"allowed":false,"reason":"多头当前没有未成交的开仓单"},"tp":{"allowed":true},"close":{"allowed":true}}},"short":{"position":{"side":"short","qty":0.8,"entry":608,"mark":612.34,"unrealized":-3.47,"liquidation":1203.4,"managed":true,"tp_usd":8,"tp":{"price":598,"status":"working"}},"entry":null,"actions":{"open":{"allowed":false,"reason":"空头已经有持仓，请使用「加仓」"},"add":{"allowed":true},"cancel":{"allowed":false,"reason":"空头当前没有未成交的开仓单"},"tp":{"allowed":true},"close":{"allowed":true}}},"events":[{"at":1796726390000,"message":"已挂出多头止盈单，价格 615.20"},{"at":1796726100000,"message":"多头加仓单已全部成交，数量 0.5 张"},{"at":1796725800000,"message":"已挂出空头止盈单，价格 598.00"}]},"stats":{"start_capital":1000,"capital":1250.5,"total":{"label":"total","pnl":250.5,"opening":1000,"return":0.2505},"today":{"label":"2026-12-08","pnl":12.34,"opening":1238.16,"return":0.009966},"month":{"label":"2026-12","pnl":-30.2,"opening":1280.7,"return":-0.023581},"year":{"label":"2026","pnl":250.5,"opening":1000,"return":0.2505}}}}
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "link": { "status": "ok", "message": "" },
+    "pairs": [
+      {
+        "symbol": "QQQUSDT",
+        "qty": 10,
+        "offset": 1.5,
+        "spread": 10,
+        "last": 505.0,
+        "change_pct": 1.36,
+        "price_decimals": 2,
+        "qty_decimals": 2
+      },
+      {
+        "symbol": "ANTUSDT",
+        "qty": 5,
+        "offset": 0.5,
+        "spread": 2,
+        "last": 8.42,
+        "change_pct": -2.21,
+        "price_decimals": 3,
+        "qty_decimals": 1
+      },
+      {
+        "symbol": "BTCUSDT",
+        "qty": 0.1,
+        "offset": 80,
+        "spread": 200,
+        "last": 96500.0,
+        "change_pct": 1.45,
+        "price_decimals": 1,
+        "qty_decimals": 3
+      },
+      {
+        "symbol": "SOLUSDT",
+        "qty": 2,
+        "offset": 1,
+        "spread": 5,
+        "last": 188.5,
+        "change_pct": -1.41,
+        "price_decimals": 2,
+        "qty_decimals": 2
+      }
+    ],
+    "state": {
+      "server_time": 1766077200123,
+      "observed_at": 1766077199800,
+      "stale": false,
+      "problem": null,
+      "positions": [
+        {
+          "symbol": "QQQUSDT",
+          "side": "long",
+          "qty": 10,
+          "entry": 500.0,
+          "mark": 505.0,
+          "unrealized": 50.0,
+          "roe": 0.2,
+          "close_price": 506.51,
+          "target": 510.0,
+          "progress": 0.5,
+          "configured": true,
+          "price_decimals": 2,
+          "qty_decimals": 2
+        },
+        {
+          "symbol": "ANTUSDT",
+          "side": "short",
+          "qty": 5,
+          "entry": 8.5,
+          "mark": 8.42,
+          "unrealized": -0.4,
+          "roe": -0.05,
+          "close_price": 8.92,
+          "target": 8.3,
+          "progress": 0,
+          "configured": true,
+          "price_decimals": 3,
+          "qty_decimals": 1
+        }
+      ],
+      "orders": [
+        {
+          "id": "o123456",
+          "symbol": "QQQUSDT",
+          "side": "SELL",
+          "tag": "平多",
+          "price": 506.51,
+          "qty": 10,
+          "filled": 0,
+          "time": 1766077000000,
+          "mark": 505.0,
+          "price_decimals": 2,
+          "qty_decimals": 2
+        },
+        {
+          "id": "o654321",
+          "symbol": "BTCUSDT",
+          "side": "BUY",
+          "tag": "买入做多",
+          "price": 96499.9,
+          "qty": 0.1,
+          "filled": 0,
+          "time": 1766073522000,
+          "mark": 96500.0,
+          "price_decimals": 1,
+          "qty_decimals": 3
+        }
+      ]
+    },
+    "stats": {
+      "start_capital": 1000,
+      "capital": 1250.5,
+      "total": { "label": "total", "pnl": 250.5, "opening": 1000, "return": 0.2505 },
+      "today": { "label": "2026-12-08", "pnl": 12.34, "opening": 1238.16, "return": 0.009966 },
+      "month": { "label": "2026-12", "pnl": -30.2, "opening": 1280.7, "return": -0.023581 },
+      "year": { "label": "2026", "pnl": 250.5, "opening": 1000, "return": 0.2505 }
+    }
+  }
+}

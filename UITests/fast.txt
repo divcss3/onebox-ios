@@ -53,9 +53,8 @@ OneBoxUITests/FundReturnsTests/testDefaultRangeShowsThirtyDays
 
 # 币安
 OneBoxUITests/BinanceTests/testDefaultLight
-OneBoxUITests/BinanceTests/testDetailsOpenToTheFourFigures
-OneBoxUITests/BinanceTradeTests/testTheOpenFormStartsAtOneLotWithNoProfitSlider
-OneBoxUITests/BinanceKlineTests/testChartStartsCollapsedAndOpensToTheLatestBar
+OneBoxUITests/BinanceTradeTests/testBuyLongTwoStep
+OneBoxUITests/BinanceKlineTests/testChartOpensFromPairSheet
 OneBoxUITests/BinanceHistoryTests/testStatsShowTheFourPeriods
 
 # Agent
