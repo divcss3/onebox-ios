@@ -1,0 +1,42 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "link": { "status": "ok", "message": "" },
+    "pairs": [
+      {
+        "symbol": "QQQUSDT",
+        "qty": 10,
+        "offset": 1.5,
+        "spread": 10,
+        "last": 505.0,
+        "change_pct": 1.36,
+        "price_decimals": 2,
+        "qty_decimals": 2
+      }
+    ],
+    "state": {
+      "server_time": 1766077201000,
+      "observed_at": 1766077200900,
+      "stale": false,
+      "problem": null,
+      "positions": [],
+      "orders": [
+        {
+          "id": "o999001",
+          "symbol": "QQQUSDT",
+          "side": "BUY",
+          "tag": "买入做多",
+          "price": 504.9,
+          "qty": 10,
+          "filled": 0,
+          "time": 1766077200500,
+          "mark": 505.0,
+          "price_decimals": 2,
+          "qty_decimals": 2
+        }
+      ]
+    },
+    "stats": null
+  }
+}
