@@ -18,14 +18,16 @@ final class BinanceKlineStore {
     /// 内存里已有的话只读「最后一根起」的几根：最后一根往往还没收盘，所以连它一起重读，新版本换掉旧的。
     /// 回来的第一根不是它（页面睡了一阵，中间漏了几根），就整段重读：图上不能有断层，均线也不能跨过断层去算。
     /// 读取失败时抛出原错误，内存保持原样。
-    func load(_ interval: BinanceKlineInterval, using api: any BinanceKlineAPI) async throws -> [BinanceCandle] {
+    func load(
+        symbol: String, _ interval: BinanceKlineInterval, using api: any BinanceKlineAPI
+    ) async throws -> [BinanceCandle] {
         guard let last = kept[interval]?.last else {
-            return keep(interval, try await api.klines(interval: interval, from: nil).candles)
+            return keep(interval, try await api.klines(symbol: symbol, interval: interval, from: nil).candles)
         }
-        let tail = try await api.klines(interval: interval, from: last.openTime).candles
+        let tail = try await api.klines(symbol: symbol, interval: interval, from: last.openTime).candles
         guard let first = tail.first, let end = tail.last else { return candles(for: interval) }
         if first.openTime != last.openTime {
-            return keep(interval, try await api.klines(interval: interval, from: nil).candles)
+            return keep(interval, try await api.klines(symbol: symbol, interval: interval, from: nil).candles)
         }
         // 等回应期间可能已有另一次读取先回来，所以合并进的是此刻的内存；晚到的旧回应不能把更新的数据盖回去。
         let have = candles(for: interval)

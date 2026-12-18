@@ -403,7 +403,9 @@ export function cleanTargets(root) {
 const TOOL_TESTS = {
   agent: ['AgentTests', 'AgentConversationTests'],
   backup: ['BackupTests'],
-  binance: ['BinanceTests', 'BinanceTradeTests', 'BinanceKlineTests', 'BinanceHistoryTests'],
+  binance: [
+    'BinanceTests', 'BinanceTradeTests', 'BinanceKlineTests', 'BinanceHistoryTests', 'BinancePairTests',
+  ],
   clash: ['ClashTests'],
   files: ['FilesTests'],
   fund: ['FundTests', 'FundManageTests', 'FundReturnsTests'],
