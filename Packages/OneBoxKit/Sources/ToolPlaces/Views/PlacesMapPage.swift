@@ -201,7 +201,7 @@ struct PlacesMapPage: View {
                     .annotationTitles(.hidden)
                 }
             }
-            if let location = model.location {
+            if let location = model.mapLocation {
                 Annotation(
                     "",
                     coordinate: CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude)
@@ -240,9 +240,10 @@ struct PlacesMapPage: View {
     }
 
     /// locate 取一次位置，平滑地把镜头移过去，地图上亮起蓝点；取不到时由 `PlacesModel.locate` 弹提示。
+    /// 镜头与蓝点用的是地图坐标，不是定位给的 WGS-84（见 `MapDatum`）。
     private func locate() {
         Task {
-            guard let coordinate = await model.locate(with: locator) else { return }
+            guard await model.locate(with: locator) != nil, let coordinate = model.mapLocation else { return }
             fly(
                 to: MapFraming.Region(
                     latitude: coordinate.latitude, longitude: coordinate.longitude, latitudeSpan: 0.012,

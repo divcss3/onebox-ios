@@ -73,7 +73,7 @@ final class PlacesModel {
     private(set) var matchingItems: [MediaItem] = []
     private(set) var matchingByPlace: [String: [MediaItem]] = [:]
     private(set) var favorites: Set<String>
-    /// location 是点过「定位」之后的位置，地图上显示蓝点；没定位过是 nil。
+    /// location 是点过「定位」之后的位置（系统给的 WGS-84），地图上显示蓝点；没定位过是 nil。
     private(set) var location: PlacesCoordinate?
     private(set) var isLocating = false
 
@@ -253,21 +253,21 @@ final class PlacesModel {
         outcome?.hits?[item.id] ?? []
     }
 
-    /// clusters 按视野把命中的条目聚成气泡。
+    /// clusters 按视野把命中的条目聚成气泡；气泡的位置是地图坐标（`Place.mapLatitude`）。
     func clusters(in viewport: MapViewport) -> [PlaceCluster] {
         let anchors = library.places.compactMap { place -> PlaceAnchor? in
             guard let items = matchingByPlace[place.id], !items.isEmpty else { return nil }
-            let point = MapProjection.project(latitude: place.latitude, longitude: place.longitude)
+            let point = MapProjection.project(latitude: place.mapLatitude, longitude: place.mapLongitude)
             return PlaceAnchor(placeID: place.id, x: point.x, y: point.y, items: items)
         }
         return PlaceClustering.clusters(anchors: anchors, minimumGap: Self.bubbleGap / viewport.pointsPerUnit)
     }
 
-    /// framing 是框住全部命中地点的镜头；没有命中时是 nil。`visibleTop` 与 `visibleBottom` 见 `MapFraming.region`。
+    /// framing 是框住全部命中地点的镜头（地图坐标）；没有命中时是 nil。`visibleTop` 与 `visibleBottom` 见 `MapFraming.region`。
     func framing(visibleTop: Double = 0, visibleBottom: Double = 1) -> MapFraming.Region? {
         MapFraming.region(
             for: library.places.filter { !(matchingByPlace[$0.id]?.isEmpty ?? true) }.map {
-                ($0.latitude, $0.longitude)
+                ($0.mapLatitude, $0.mapLongitude)
             },
             visibleTop: visibleTop, visibleBottom: visibleBottom)
     }
@@ -320,6 +320,9 @@ final class PlacesModel {
     }
 
     // MARK: 定位
+
+    /// mapLocation 是蓝点在 Apple 地图上该摆的位置：定位给的是 WGS-84，要像照片的坐标一样先换成地图坐标（`MapDatum`）。
+    var mapLocation: PlacesCoordinate? { location.map { MapDatum.mapCoordinate(of: $0) } }
 
     /// locate 取一次位置，成功后地图上亮起蓝点并返回位置；失败弹一条提示并返回 nil。点得快时后面的点击不理。
     func locate(with locator: PlacesLocator) async -> PlacesCoordinate? {

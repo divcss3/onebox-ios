@@ -8,10 +8,11 @@ struct PlacesThumb: View {
     let item: MediaItem
 
     @Environment(PlacesModel.self) private var model
-    @State private var loaded: UIImage?
+    /// loaded 是异步取到的图，连同它是哪一张的：视图被复用去画别的条目时（见 `KeyedSlot`），旧图不会被拿来画。
+    @State private var loaded: KeyedSlot<UIImage>?
 
     var body: some View {
-        let picture = loaded ?? model.images?.cachedThumb(item)
+        let picture = model.images?.cachedThumb(item) ?? loaded?.value(for: item.thumbKey)
         Token.shade.opacity(0.08)
             .overlay {
                 if let picture {
@@ -19,9 +20,10 @@ struct PlacesThumb: View {
                 }
             }
             .clipped()
-            .task(id: item.id) {
+            .task(id: item.thumbKey) {
                 guard model.images?.cachedThumb(item) == nil else { return }
-                loaded = await model.images?.thumb(item)
+                guard let image = await model.images?.thumb(item), !Task.isCancelled else { return }
+                loaded = KeyedSlot(key: item.thumbKey, value: image)
             }
             .accessibilityHidden(true)
     }

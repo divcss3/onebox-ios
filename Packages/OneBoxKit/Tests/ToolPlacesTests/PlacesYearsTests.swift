@@ -26,26 +26,17 @@ struct PlacesYearsTests {
         #expect(PlacesYears.years(of: []).isEmpty)
     }
 
-    @Test("某一年里出现过的月份，去重后新的在前；别的年份的月份不算")
-    func monthsOfOneYear() {
-        #expect(PlacesYears.months(of: sample, in: 2026) == [3, 1])
-        #expect(PlacesYears.months(of: sample, in: 2025) == [12])
-        #expect(PlacesYears.months(of: sample, in: 2020).isEmpty)
-    }
-
-    @Test("按年、按月筛只留那段时间拍的、顺序不变；都不指定就是全部")
-    func filterByYearAndMonth() {
+    @Test("按年筛只留那一年拍的、顺序不变；不指定就是全部；月份不参与筛选")
+    func filterByYear() {
         let all = sample
         #expect(PlacesYears.filter(all, year: nil).map(\.id) == ["a", "b", "c", "d", "e"])
         #expect(PlacesYears.filter(all, year: 2026).map(\.id) == ["a", "c", "e"])
-        #expect(PlacesYears.filter(all, year: 2026, month: 3).map(\.id) == ["a", "e"])
-        #expect(PlacesYears.filter(all, year: 2025, month: 3).isEmpty)
+        #expect(PlacesYears.filter(all, year: 2025).map(\.id) == ["b"])
         #expect(PlacesYears.filter(all, year: 2020).isEmpty)
-        #expect(PlacesYears.filter(all, year: nil, month: 12).map(\.id) == ["b"])
     }
 
-    @Test("只有跨了不止一个年份（月份）才给按钮")
-    func offersFilterOnlyForSeveralValues() {
+    @Test("只有跨了不止一个年份才给按钮")
+    func offersFilterOnlyForSeveralYears() {
         #expect(!PlacesYears.offersFilter([]))
         #expect(!PlacesYears.offersFilter([2026]))
         #expect(PlacesYears.offersFilter([2026, 2025]))
@@ -65,6 +56,5 @@ struct PlacesYearsTests {
         #expect(PlacesYears.years(of: items) == [2026, 2025])
         #expect(PlacesYears.filter(items, year: 2026).count == 8)
         #expect(PlacesYears.filter(items, year: 2025).count == 5)
-        #expect(PlacesYears.filter(items, year: 2026, month: 12).map(\.id) == ["101", "102", "104", "107"])
     }
 }

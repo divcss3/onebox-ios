@@ -365,20 +365,34 @@ struct PlacesModelTests {
         #expect(clusters.first?.count == 4)
     }
 
-    @Test("镜头框住命中的地点；一个地点用最小跨度，没有命中时没有镜头")
+    @Test("镜头框住命中的地点（地图坐标）；一个地点用最小跨度，没有命中时没有镜头")
     func framingFollowsTheQuery() async throws {
         let model = await Rig.loaded()
         let all = try #require(model.framing())
         #expect(all.latitudeSpan > 0.2)
 
-        model.setQuery("示例码头")
+        model.setQuery("示例山顶")
         let region = try #require(model.framing())
-        #expect(abs(region.latitude - 22.48) < 1e-9)
-        #expect(abs(region.longitude - 114.32) < 1e-9)
+        // 示例山顶在深圳（22.76, 114.18），地图上用的火星坐标；数值来自后端 `places/gcj.go` 同一个算法。
+        #expect(abs(region.latitude - 22.757256482) < 1e-8)
+        #expect(abs(region.longitude - 114.184966601) < 1e-8)
         #expect(region.latitudeSpan == 0.02)
 
         model.setQuery("2030")
         #expect(model.framing() == nil)
+    }
+
+    @Test("气泡摆在地图坐标上（大陆的是火星坐标），不是服务器给的 WGS-84")
+    func bubblesSitOnMapCoordinates() async throws {
+        let model = await Rig.loaded()
+        model.setQuery("示例山顶")
+        let viewport = MapViewport.region(
+            latitude: 22.6, longitude: 114.1, latitudeSpan: 0.6, longitudeSpan: 0.6, viewWidth: 400)
+        let peak = try #require(model.clusters(in: viewport).first)
+        // 数值来自后端 `places/gcj.go` 的同一个算法：深圳这一带偏出 0.003 度纬度、0.005 度经度。
+        #expect(abs(peak.latitude - 22.757256482) < 1e-8)
+        #expect(abs(peak.longitude - 114.184966601) < 1e-8)
+        #expect(abs(peak.latitude - 22.76) > 0.002)
     }
 
     @Test("条目的时间标签按库的时区与「现在」写：今天、昨天、本年的日期、往年的日期")
@@ -455,6 +469,19 @@ struct PlacesModelTests {
         #expect(unavailable == nil)
         #expect(toasts.toasts.map(\.message) == [PlacesCopy.locationDenied, PlacesCopy.locationUnavailable])
         #expect(model.location == here)
+    }
+
+    @Test("蓝点摆在地图坐标上：定位给的是 WGS-84，要换成火星坐标；没定位过就没有蓝点")
+    func locationOnTheMap() async throws {
+        let model = Rig.model()
+        #expect(model.mapLocation == nil)
+
+        _ = await model.locate(with: .fixed(PlacesCoordinate(latitude: 22.62, longitude: 114.1)))
+        #expect(model.location == PlacesCoordinate(latitude: 22.62, longitude: 114.1))
+        let onMap = try #require(model.mapLocation)
+        // 数值来自后端 `places/gcj.go` 的同一个算法。
+        #expect(abs(onMap.latitude - 22.617327789) < 1e-8)
+        #expect(abs(onMap.longitude - 114.105127256) < 1e-8)
     }
 
     @Test("正在定位时再点不理：只定一次位")

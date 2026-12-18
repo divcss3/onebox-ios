@@ -4,7 +4,7 @@ import XCTest
 /// 「地点」页的界面测试：数据来自夹具（`Fixtures/places/`，合成的 13 个条目、3 个地点，与服务器的接口同一个样子），
 /// 走的是真实的接口层与模型，不连任何服务器；地图是系统自带的 Apple 地图。
 /// 断言守的是入口与底部导航栏的收放、读取中与失败与空库的样子、地图上的气泡与四个悬浮按钮（右上角的收藏与「查看全部」，右下角的定位与搜索）、
-/// 手机上筛的词与问服务器的词、照片列表与年月按钮、详情页的手势与 EXIF、视频的播放；
+/// 手机上筛的词与问服务器的词、照片列表与年份按钮、详情页的手势与 EXIF、视频的播放；
 /// 样子由截图交给人看（`node scripts/ios.mjs screenshots`）。
 ///
 /// 夹具里三个地点（`places.bubble.<编号>`）：示例公园（南山区，5 项，含 1 段视频）、示例码头（滨海区，4 项）、示例山顶（龙岗区，4 项）；
@@ -289,6 +289,30 @@ final class PlacesTests: XCTestCase {
         attachScreenshot("places-search-favorites-light-standard")
     }
 
+    @MainActor
+    func testBubbleCoverFollowsItsOwnLatestItemWhenTheMatchesChange() {
+        let app = launch(.light, .standard)
+        // 先进示例公园的网格再回来：它每一张的缩略图都进了内存缓存，气泡换封面时新封面是现成的。
+        // 缩略图的状态不认条目时，气泡就是在这种时候继续画着上一张（地图上缩放几次，气泡与点开后的列表就对不上）。
+        openGrid(app)
+        backButton(app).tap()
+        XCTAssertTrue(waitForBubbles(app), "从网格返回地图")
+        let park = app.descendants(matching: .any)[Self.park]
+        XCTAssertTrue(park.waitForExistence(timeout: 10))
+
+        // 镜头一挪，按气泡的无障碍框取点会落在地图底色上（量到过），所以不取点，数整屏里有多少像素是某张图的天空。
+        let newest = waitForSky { $0.orange >= Self.skyThreshold }
+        XCTAssertGreaterThanOrEqual(newest.orange, Self.skyThreshold, "封面是最新的一张（101），夕阳的橙色天空：\(newest)")
+        XCTAssertLessThan(newest.teal, Self.skyNoise, "这时还没有青绿色的天空：\(newest)")
+
+        search(app, "视频")
+        waitUntil(park, "label == '示例公园 (南山区)，1 项'", "只剩那一段视频（103）", timeout: 10)
+        let video = waitForSky { $0.teal >= Self.skyThreshold }
+        XCTAssertGreaterThanOrEqual(video.teal, Self.skyThreshold, "封面换成了那一段视频（103），青绿的天空：\(video)")
+        XCTAssertLessThan(video.orange, Self.skyNoise, "不能还画着上一张（101）的橙色天空：\(video)")
+        attachScreenshot("places-bubble-cover-light-standard")
+    }
+
     // MARK: 搜索：问服务器的词
 
     @MainActor
@@ -469,7 +493,7 @@ final class PlacesTests: XCTestCase {
     }
 
     @MainActor
-    func testGridOffersYearAndMonthButtonsAndFilters() {
+    func testGridOffersYearButtonsAndFilters() {
         let app = launch(.light, .standard)
         openGrid(app)
         let all = app.buttons["places.year.all"]
@@ -482,7 +506,6 @@ final class PlacesTests: XCTestCase {
         XCTAssertLessThan(y2026.frame.minX, y2025.frame.minX, "年份由新到旧")
         XCTAssertGreaterThanOrEqual(all.frame.minY, app.navigationBars.firstMatch.frame.maxY - 2, "年份按钮在导航栏下面")
         XCTAssertGreaterThanOrEqual(all.frame.height, 44, "按钮再小，点按范围也不小于 44 pt")
-        XCTAssertFalse(app.buttons["places.month.all"].exists, "没选年份时没有月份按钮")
         XCTAssertTrue(cells(app).element(boundBy: 0).label.contains("今天 15:58"), "全部：最新的一张在最前")
         attachScreenshot("places-grid-years-light-standard")
 
@@ -492,25 +515,15 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(
             cells(app).allElementsBoundByIndex.map(\.identifier), ["places.cell.111", "places.cell.110"],
             "只剩 2025 年拍的两张")
-        XCTAssertFalse(app.buttons["places.month.all"].exists, "2025 年只有一个月，不给月份按钮")
 
         tapWhenSettled(y2026)
-        let months = app.buttons["places.month.all"]
-        XCTAssertTrue(months.waitForExistence(timeout: 5), "2026 年跨 11 月与 12 月，多出月份按钮")
-        let december = app.buttons["places.month.12"]
-        let november = app.buttons["places.month.11"]
-        XCTAssertTrue(months.isSelected, "默认全年")
-        XCTAssertLessThan(december.frame.minX, november.frame.minX, "月份由新到旧")
-        XCTAssertGreaterThan(months.frame.minY, y2026.frame.minY, "月份按钮在年份按钮下面")
-        attachScreenshot("places-grid-months-light-standard")
+        waitUntil(y2026, "isSelected == true", "换成 2026 年")
+        XCTAssertEqual(
+            cells(app).allElementsBoundByIndex.map(\.identifier),
+            ["places.cell.101", "places.cell.102", "places.cell.103"], "2026 年拍的三项，新的在前")
+        XCTAssertFalse(app.buttons["places.month.all"].exists, "列表只按年份分：2026 年跨 11 月与 12 月，也没有月份按钮")
+        attachScreenshot("places-grid-year-light-standard")
 
-        tapWhenSettled(november)
-        waitUntil(november, "isSelected == true", "点哪个月份，哪个就亮起来")
-        XCTAssertEqual(cells(app).allElementsBoundByIndex.map(\.identifier), ["places.cell.103"], "11 月只有那段视频")
-        attachScreenshot("places-grid-month-light-standard")
-
-        tapWhenSettled(y2025)
-        waitUntilGone(months, "换了年份，月份按钮跟着收起（2025 年只有一个月）")
         tapWhenSettled(all)
         waitUntil(all, "isSelected == true", "回到全部")
         XCTAssertEqual(cells(app).count, 5, "回到全部，五张都在")
@@ -1047,6 +1060,61 @@ final class PlacesTests: XCTestCase {
     private func closeViewerWithBackButton(_ app: XCUIApplication) {
         tapWhenSettled(app.buttons["places.viewer.back"])
         waitUntilGone(app.descendants(matching: .any)["places.viewer"], "点返回键收回网格")
+    }
+
+    /// skyThreshold 是「这张图的天空在屏幕上」至少要数到的像素数（三倍图每隔 4 个像素抽一个；一张 76 点的缩略图里天空约有 1700 个）；
+    /// skyNoise 是「没有」时允许数到的杂色。
+    private static let skyThreshold = 300
+    private static let skyNoise = 30
+
+    /// SkyCount 是整屏里夹具图 101（夕阳，橙色天空）与 103（青绿色天空）的天空各数到多少像素；别的夹具图与地图底色都不在这两个颜色范围里。
+    private typealias SkyCount = (orange: Int, teal: Int)
+
+    /// countSky 截一张屏，数出两种天空的像素。
+    @MainActor
+    private func countSky() -> SkyCount {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return (-1, -1) }
+        let width = image.width
+        let height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let space = CGColorSpaceCreateDeviceRGB()
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                    bytesPerRow: width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return (-1, -1) }
+        var count: SkyCount = (0, 0)
+        for y in stride(from: 0, to: height, by: 4) {
+            for x in stride(from: 0, to: width, by: 4) {
+                let index = (y * width + x) * 4
+                let red = Int(bytes[index])
+                let green = Int(bytes[index + 1])
+                let blue = Int(bytes[index + 2])
+                if red >= 245, (130...215).contains(green), (60...140).contains(blue), red - blue >= 100 {
+                    count.orange += 1
+                } else if red <= 90, (105...170).contains(green), (110...175).contains(blue), green - red >= 40 {
+                    count.teal += 1
+                }
+            }
+        }
+        return count
+    }
+
+    /// waitForSky 反复截屏数天空，直到满足条件，最多 10 秒；返回最后一次数到的结果，满不满足由调用方断言。
+    @MainActor
+    private func waitForSky(until reached: (SkyCount) -> Bool) -> SkyCount {
+        var count = countSky()
+        let deadline = Date().addingTimeInterval(10)
+        while !reached(count), Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.3)
+            count = countSky()
+        }
+        return count
     }
 
     /// screenColor 取当前屏幕上某一点（单位是点）的颜色，三个分量 0 到 255。

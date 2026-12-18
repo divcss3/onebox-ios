@@ -99,7 +99,7 @@ struct PlaceClusteringTests {
         let library = Fixed.library()
         func anchors() -> [PlaceAnchor] {
             library.places.map { place in
-                let point = MapProjection.project(latitude: place.latitude, longitude: place.longitude)
+                let point = MapProjection.project(latitude: place.mapLatitude, longitude: place.mapLongitude)
                 return PlaceAnchor(
                     placeID: place.id, x: point.x, y: point.y, items: library.items.filter { $0.placeID == place.id })
             }

@@ -23,8 +23,6 @@ enum PlacesCopy {
     static let viewAll = "查看全部"
     static let yearAll = "全部"
     static let yearsBar = "按年份查看"
-    static let monthAll = "全年"
-    static let monthsBar = "按月份查看"
     static let photo = "照片"
     static let video = "视频"
     static let unnamedPlace = "未命名地点"
@@ -58,15 +56,6 @@ enum PlacesCopy {
     /// yearLabel 是年份按钮的朗读文字；按钮上写的只有数字。
     static func yearLabel(_ year: Int) -> String {
         "\(year) 年"
-    }
-
-    /// monthTitle 是月份按钮上的字，monthLabel 是它的朗读文字。
-    static func monthTitle(_ month: Int) -> String {
-        "\(month) 月"
-    }
-
-    static func monthLabel(_ month: Int) -> String {
-        "\(month) 月"
     }
 
     /// cellLabel 是网格里一格的朗读文字：照片或视频、时间，视频再带时长。

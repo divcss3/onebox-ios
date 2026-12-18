@@ -25,7 +25,7 @@ struct PlacesFixtureTests {
             videoCache: Rig.tempVideoCache())
     }
 
-    @Test("读到整座库：3 个地点、13 个条目，年与月都排得出来")
+    @Test("读到整座库：3 个地点、13 个条目，年份排得出来")
     func readsTheLibrary() async throws {
         let model = try makeModel()
         await model.reload()
@@ -33,8 +33,6 @@ struct PlacesFixtureTests {
         #expect(library.items.count == 13)
         #expect(library.places.map(\.title) == ["示例公园 (南山区)", "示例码头 (滨海区)", "示例山顶 (龙岗区)"])
         #expect(PlacesYears.years(of: library.items) == [2026, 2025])
-        #expect(PlacesYears.months(of: library.items, in: 2026) == [12, 11, 8])
-        #expect(PlacesYears.months(of: library.items, in: 2025) == [12, 6])
         #expect(library.items.filter(\.kind.isVideo).map(\.id) == ["103", "106", "112"])
     }
 

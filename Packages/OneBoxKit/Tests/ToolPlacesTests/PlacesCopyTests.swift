@@ -3,13 +3,11 @@ import Testing
 @testable import ToolPlaces
 
 struct PlacesCopyTests {
-    @Test("气泡、查看全部与年月按钮的朗读文字")
+    @Test("气泡、查看全部与年份按钮的朗读文字")
     func labels() {
         #expect(PlacesCopy.bubbleLabel(title: "示例公园 (南山区)", count: 5) == "示例公园 (南山区)，5 项")
         #expect(PlacesCopy.viewAllLabel(count: 3) == "查看全部，3 项")
         #expect(PlacesCopy.yearLabel(2026) == "2026 年")
-        #expect(PlacesCopy.monthTitle(5) == "5 月")
-        #expect(PlacesCopy.monthLabel(12) == "12 月")
     }
 
     @Test("网格里一格的朗读文字：视频多带一个时长")

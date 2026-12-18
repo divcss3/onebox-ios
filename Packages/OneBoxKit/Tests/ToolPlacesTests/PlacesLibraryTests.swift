@@ -126,6 +126,18 @@ struct PlacesLibraryTests {
         #expect(place("", "", "").title == "未命名地点")
     }
 
+    @Test("地点留着服务器给的 WGS-84，另算一份地图坐标：深圳的偏出几百米，海外的原样")
+    func placeCarriesMapCoordinates() {
+        let shenzhen = Place(id: "a", name: "", district: "", city: "", latitude: 22.54, longitude: 113.93)
+        #expect(shenzhen.latitude == 22.54 && shenzhen.longitude == 113.93)
+        // 数值来自后端 `places/gcj.go` 的同一个算法。
+        #expect(abs(shenzhen.mapLatitude - 22.536964143) < 1e-8)
+        #expect(abs(shenzhen.mapLongitude - 113.934864066) < 1e-8)
+
+        let tokyo = Place(id: "b", name: "", district: "", city: "", latitude: 35.6762, longitude: 139.6503)
+        #expect(tokyo.mapLatitude == 35.6762 && tokyo.mapLongitude == 139.6503)
+    }
+
     @Test("地点能按名字、区或城市里的一段认出来，词要先转成小写")
     func placeMatching() {
         let place = Place(

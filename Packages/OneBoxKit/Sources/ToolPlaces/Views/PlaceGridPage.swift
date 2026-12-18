@@ -2,7 +2,7 @@ import OneBoxDesign
 import SwiftUI
 
 /// PlaceGridPage 是照片列表：点开一个气泡、点右上角的「查看全部」或爱心进来的页面。紧凑等距的正方形网格，顶部只有标题与返回；
-/// 条目跨了不止一个年份时，标题栏下面多一排年份的玻璃小按钮（默认「全部」）；选了某一年、这一年又跨了不止一个月份时，再多一排月份按钮。
+/// 条目跨了不止一个年份时，标题栏下面多一排年份的玻璃小按钮（默认「全部」），只按年份分，不按月份分。
 /// 点任意一格进入详情（全屏覆盖）；关闭时详情的缩略图飞回对应的那一格。
 struct PlaceGridPage: View {
     let group: PlaceGroup
@@ -11,8 +11,6 @@ struct PlaceGridPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// selectedYear 是选中的年份，nil 是「全部」；选中的年份已经不在条目里（在收藏里取消了那一年的最后一张）时按「全部」算。
     @State private var selectedYear: Int?
-    /// selectedMonth 是选中年份里的月份，nil 是「全年」；换了年份就清掉。
-    @State private var selectedMonth: Int?
     @State private var request: ViewerRequest?
     /// isOpening 是点了一格、正在等照片备好的那一小会儿：这期间再点别的格子不理，免得盖上两层详情。
     @State private var isOpening = false
@@ -27,10 +25,8 @@ struct PlaceGridPage: View {
         let all = model.items(in: group)
         let years = PlacesYears.years(of: all)
         let year = PlacesYears.resolve(selectedYear, in: years)
-        let months = year.map { PlacesYears.months(of: all, in: $0) } ?? []
-        let month = PlacesYears.resolve(selectedMonth, in: months)
         // 详情盖在上面时网格按打开那一刻的样子不动：在详情里取消收藏，不该让后面的格子重排，飞回来的缩略图才找得到家。
-        let items = request?.items ?? PlacesYears.filter(all, year: year, month: month)
+        let items = request?.items ?? PlacesYears.filter(all, year: year)
         ScrollViewReader { proxy in
             ScrollView {
                 if items.isEmpty {
@@ -62,26 +58,15 @@ struct PlaceGridPage: View {
                 }
             }
             .safeAreaBar(edge: .top, spacing: 0) {
-                VStack(spacing: Spacing.sm) {
-                    if PlacesYears.offersFilter(years) {
-                        PlacesYearBar(years: years, selected: year) { picked in
-                            withAnimation(reduceMotion ? nil : Motion.snappy) {
-                                selectedYear = picked
-                                selectedMonth = nil
-                            }
-                        }
+                if PlacesYears.offersFilter(years) {
+                    PlacesYearBar(years: years, selected: year) { picked in
+                        withAnimation(reduceMotion ? nil : Motion.snappy) { selectedYear = picked }
                     }
-                    if PlacesYears.offersFilter(months) {
-                        PlacesMonthBar(months: months, selected: month) { picked in
-                            withAnimation(reduceMotion ? nil : Motion.snappy) { selectedMonth = picked }
-                        }
-                    }
+                    .accessibilityHidden(request != nil)
                 }
-                .accessibilityHidden(request != nil)
             }
-            // 换了年份或月份，新的一批从头看起，不停在上一批滚到的位置。
+            // 换了年份，新的一批从头看起，不停在上一批滚到的位置。
             .onChange(of: year) { scrollToTop(proxy, items: items) }
-            .onChange(of: month) { scrollToTop(proxy, items: items) }
             .accessibilityIdentifier("places.grid")
             // 详情盖在上面时，后面的网格不该再被读屏或界面测试当成可操作的内容。
             .accessibilityHidden(request != nil)

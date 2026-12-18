@@ -23,7 +23,7 @@ struct PlacesSearchRequest: Equatable, Sendable {
 
 /// PlacesAPI 是「地点」页用的接口，只读：服务器上的影像库只能看、不能改。
 protocol PlacesAPI: Sendable {
-    /// points 取整座库的地点表与每个条目的一行数字（地图聚合、网格、年月筛选与详情的长宽比都靠它）。
+    /// points 取整座库的地点表与每个条目的一行数字（地图聚合、网格、年份筛选与详情的长宽比都靠它）。
     func points() async throws -> PointsWire
     /// search 用一句话找画面（视频还给出命中的时间段）；模型没起来时服务器回 503、库与模型对不上时回 409，原话原样抛出。
     func search(_ request: PlacesSearchRequest) async throws -> SearchWire
