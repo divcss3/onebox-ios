@@ -2,14 +2,12 @@ import OneBoxDesign
 import SwiftUI
 
 /// ProfitCalendarView 是单日盈亏日历，对应 Web 的 `ProfitCalendar.vue`：月视图排周一到周五（周末没有净值），年视图是十二个月的合计；
-/// 涨红跌绿，休息日写「休」，净值还没公布的写「—」。点一格，上面写出那天（那个月）的明细：
-/// 格子里的数字只有一位小数，明细给精确值，并带上累计收益与市值。
+/// 涨红跌绿，休息日写「休」，净值还没公布的写「—」。选中哪一天看格子上的浅蓝底与蓝边，不另摆明细卡。
 struct ProfitCalendarView: View {
     let history: FundHistory
     let calendar: ProfitCalendarModel
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var detailHeight = 44.0
     /// stepCircleBase 是翻页箭头的灰圆直径：比 44 pt 的点击范围小一圈，圆才不会贴到旁边的年份上；跟着字号放大。
     @ScaledMetric(relativeTo: .subheadline) private var stepCircleBase = 32.0
 
@@ -24,7 +22,6 @@ struct ProfitCalendarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             header
-            detail
             grid
         }
     }
@@ -121,95 +118,6 @@ struct ProfitCalendarView: View {
         .accessibilityIdentifier(identifier)
     }
 
-    // MARK: 明细
-
-    /// detail 是月视图的明细卡：默认选中有记录的一天，展示当日收益与累计、市值。
-    @ViewBuilder private var detail: some View {
-        if calendar.mode == .month {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                if let lines = detailLines, let cell = detailCell {
-                    // 日期与当日收益并排放不下（金额到了六位数、字号放大）就上下排，免得金额被拦腰折成两行。
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                            detailDate(lines)
-                            Spacer(minLength: 0)
-                            detailDaily(lines)
-                        }
-                        VStack(alignment: .leading, spacing: Spacing.xs) {
-                            detailDate(lines)
-                            detailDaily(lines)
-                        }
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(detailAccessibilityTitle(cell: cell, lines: lines))
-                    .accessibilityIdentifier("fund.calendar.detail.title")
-                    if let foot = lines.footnote {
-                        Text(verbatim: foot)
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.inkSoft)
-                            .accessibilityIdentifier("fund.calendar.detail.more")
-                    }
-                } else {
-                    Text(FundReturnMessages.noRecord)
-                        .font(.subheadline)
-                        .foregroundStyle(.inkSoft)
-                        .accessibilityIdentifier("fund.calendar.detail.title")
-                }
-            }
-            .padding(Spacing.md)
-            .frame(maxWidth: .infinity, minHeight: detailHeight, alignment: .topLeading)
-            .background(Token.shade.opacity(0.06), in: .rect(cornerRadius: Radius.control))
-        }
-    }
-
-    private func detailDate(_ lines: CalendarDetailLines) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-            Text(verbatim: lines.date)
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-                .foregroundStyle(.ink)
-                .lineLimit(1)
-            if !lines.weekday.isEmpty {
-                Text(verbatim: lines.weekday)
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.inkSoft)
-                    .lineLimit(1)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Token.shade.opacity(0.08), in: .capsule)
-            }
-        }
-    }
-
-    private func detailDaily(_ lines: CalendarDetailLines) -> some View {
-        HStack(spacing: Spacing.xs) {
-            Text(FundMessages.dailyLabel)
-                .font(.caption)
-                .foregroundStyle(.inkSoft)
-            Text(verbatim: lines.dailyText)
-                .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(lines.dailyTone?.style ?? Token.ink)
-        }
-        .lineLimit(1)
-    }
-
-    private var detailCell: CalendarCell? {
-        guard let key = calendar.selected else { return nil }
-        return MonthGrid.cells(history: history, calendar: calendar).first { $0.date == key }
-    }
-
-    /// detailLines 把选中的格子拆成明细卡上要用的几行；没有选中时返回 nil，由外层写「没有记录」。
-    private var detailLines: CalendarDetailLines? {
-        guard let cell = detailCell else { return nil }
-        let point = history.points.last { $0.date == cell.date }
-        return FundReturnPresentation.calendarDetailLines(cell, point: point)
-    }
-
-    private func detailAccessibilityTitle(cell: CalendarCell, lines: CalendarDetailLines) -> String {
-        let point = history.points.last { $0.date == cell.date }
-        if let title = FundReturnPresentation.cellDetail(cell, point: point)?.title { return title }
-        return "\(lines.date) \(lines.weekday) · \(FundMessages.dailyLabel) \(lines.dailyText)"
-    }
-
 }
 
 /// MonthGrid 是月视图：周一到周五五列，首行用空位对齐。
@@ -220,7 +128,7 @@ private struct MonthGrid: View {
 
     @ScaledMetric(relativeTo: .caption) private var cellHeight = 52.0
 
-    /// cells 是这个月的格子；详情要按同样的口径找到被点中的那一格，所以与视图共用。
+    /// cells 是这个月的格子；视图按同样的口径摆格子并标出选中的那一格。
     static func cells(history: FundHistory, calendar: ProfitCalendarModel) -> [CalendarCell] {
         FundCalendar.monthCells(
             year: calendar.year, month: calendar.month, today: history.today, firstDate: history.firstDate,

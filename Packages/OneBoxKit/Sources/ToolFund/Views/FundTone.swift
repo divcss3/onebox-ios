@@ -10,4 +10,13 @@ extension FundTone {
         case .neutral: Token.ink
         }
     }
+
+    /// onInkStyle 是反色读数气泡（`ink` 底）里的字色：浅色下气泡深、两色用亮一档，深色下反过来；零用气泡上的主字色。
+    var onInkStyle: Color {
+        switch self {
+        case .rise: Token.riseOnInk
+        case .fall: Token.fallOnInk
+        case .neutral: Token.canvas
+        }
+    }
 }

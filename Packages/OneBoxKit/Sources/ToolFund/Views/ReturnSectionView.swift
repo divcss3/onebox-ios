@@ -28,7 +28,7 @@ struct ReturnSectionView: View {
     }
 }
 
-/// ReturnContentView 是读到曲线之后的内容：看法切换、统计、提示与图或日历。
+/// ReturnContentView 是读到曲线之后的内容：看法切换、统计与图或日历。
 /// 日历的翻页状态放在这里：统计行要跟着日历翻到的月份或年份变，而日历格子在下面，两处共用同一份。
 private struct ReturnContentView: View {
     let model: ReturnViewModel
@@ -107,75 +107,24 @@ private struct ReturnContentView: View {
     }
 }
 
-/// ReturnChartPanel 是曲线与提示条：选中后左边换成那一天的读数，右边仍是区间日期。
+/// ReturnChartPanel 是收益曲线：选中的那天由曲线自己的气泡写出日期与累计收益；区间里没有点时只写一句没有数据。
 private struct ReturnChartPanel: View {
     let model: ReturnViewModel
     let points: [FundHistoryPoint]
-
-    @ScaledMetric(relativeTo: .caption) private var hintHeight = 36.0
 
     private var selection: Binding<Int?> {
         Binding(get: { model.selectedIndex }, set: { model.select($0, count: points.count) })
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            hintBar
-            if !points.isEmpty {
-                ReturnChartView(points: points, selection: selection)
-            }
-        }
-    }
-
-    @ViewBuilder private var hintBar: some View {
-        HStack(alignment: .center, spacing: Spacing.sm) {
-            hintLeading
-            Spacer(minLength: Spacing.xs)
-            if let range = FundReturnPresentation.chartDateRange(points) {
-                Text(verbatim: range)
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .accessibilityIdentifier("fund.returns.dateRange")
-            }
-        }
-        .padding(.horizontal, Spacing.md)
-        .padding(.vertical, Spacing.sm)
-        .frame(maxWidth: .infinity, minHeight: hintHeight, alignment: .leading)
-        .background(Token.shade.opacity(0.06), in: .rect(cornerRadius: Radius.control))
-    }
-
-    @ViewBuilder private var hintLeading: some View {
-        if let readout = FundReturnPresentation.readout(points, selected: model.selectedIndex) {
-            HStack(spacing: Spacing.xs) {
-                Text(verbatim: readout.date)
-                    .font(.subheadline.weight(.medium).monospacedDigit())
-                    .foregroundStyle(.ink)
-                Text(verbatim: FundFormat.money(readout.value, sign: true))
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(FundFormat.tone(readout.value).style)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.85)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(FundReturnPresentation.readoutText(readout))
-            .accessibilityIdentifier("fund.returns.readout")
+        if points.isEmpty {
+            Text(FundReturnMessages.noData)
+                .font(.subheadline)
+                .foregroundStyle(.inkSoft)
+                .frame(maxWidth: .infinity, minHeight: 120)
+                .accessibilityIdentifier("fund.returns.empty")
         } else {
-            HStack(spacing: Spacing.xs) {
-                Image(systemName: "hand.draw")
-                    .font(.caption)
-                    .foregroundStyle(.inkSoft)
-                    .accessibilityHidden(true)
-                Text(points.isEmpty ? FundReturnMessages.noData : FundReturnMessages.scrubHint)
-                    .font(.caption)
-                    .foregroundStyle(.inkSoft)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(points.isEmpty ? FundReturnMessages.noData : FundReturnMessages.scrubHint)
-            .accessibilityIdentifier("fund.returns.readout")
+            ReturnChartView(points: points, selection: selection)
         }
     }
 }

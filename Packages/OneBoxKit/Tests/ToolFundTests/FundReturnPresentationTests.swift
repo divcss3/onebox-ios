@@ -36,12 +36,6 @@ struct FundReturnPresentationTests {
         #expect(FundReturnPresentation.labels(points) == ["12-03", "12-04", "12-07"])
     }
 
-    @Test("区间日期写成 MM/DD – MM/DD")
-    func chartDateRange() {
-        #expect(FundReturnPresentation.chartDateRange(points) == "12/03 – 12/07")
-        #expect(FundReturnPresentation.chartDateRange([]) == nil)
-    }
-
     @Test("盈/亏横条把整条的宽按天数比例切成两段，中间留 2 pt 的缝，某一侧为零就不画、另一段占满")
     func winLossBars() {
         #expect(
@@ -170,10 +164,4 @@ struct FundReturnPresentationTests {
         #expect(FundReturnMessages.winLossText(win: 5, loss: 3) == "5 / 3")
     }
 
-    @Test("明细卡第二行用全角空格隔开累计收益与市值")
-    func calendarDetailLines() throws {
-        let lines = try #require(
-            FundReturnPresentation.calendarDetailLines(cell(.pl, daily: 24.5), point: points[2]))
-        #expect(lines.footnote == "累计收益 +120.50　市值 1,120.50")
-    }
 }

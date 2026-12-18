@@ -6,6 +6,8 @@ import SwiftUI
 /// 填色从零线填到曲线；最高点与最低点各标一个值；纵轴刻度落在整齐的数上（1、2、5 乘以十的幂），上下各留 8% 的空。
 ///
 /// 选一天认点一下与横向拖动：拖动用 `FundHorizontalPan`，只认横划为主的手指，竖着划仍交给外面的滚动视图。
+/// 选中的那天在图里画竖虚线与圆点，并在图上方的留白里浮一枚 `ink` 底的气泡写出日期与累计收益；
+/// 气泡跟着选中的那一天横向移动，在卡片左右留边内收住。
 /// 整张图对读屏软件是一句话（`FundReturnPresentation.chartSummary`），并可以上下滑动逐日移动选中的那一天。
 struct ReturnChartView: View {
     let points: [FundHistoryPoint]
@@ -15,6 +17,9 @@ struct ReturnChartView: View {
     @ScaledMetric(relativeTo: .caption) private var plotHeight = 220.0
     @ScaledMetric(relativeTo: .caption2) private var axisBand = 20.0
     @ScaledMetric(relativeTo: .caption2) private var bubbleBand = 28.0
+    /// tooltipBand 是图上方给读数气泡留的高度：没选中时也留着，选中与取消图表都不会跳一下。
+    @ScaledMetric(relativeTo: .caption) private var tooltipBand = 28.0
+    @State private var tooltipWidth: CGFloat = 0
 
     /// axisGap 是绘图区与横轴文字之间的空隙（点）；覆盖层里的字按同一个数摆，要与这里一致。
     private static let axisGap = 4.0
@@ -23,6 +28,23 @@ struct ReturnChartView: View {
     private var tickLimit: Int { typeSize.isAccessibilitySize ? 2 : 5 }
 
     var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .topLeading) {
+                chart
+                    .frame(height: plotHeight)
+                    .padding(.top, tooltipBand)
+                if let readout = FundReturnPresentation.readout(points, selected: selection) {
+                    tooltip(readout)
+                        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { tooltipWidth = $0 })
+                        .position(x: tooltipX(containerWidth: geometry.size.width), y: tooltipBand / 2)
+                }
+            }
+            .frame(width: geometry.size.width, height: plotHeight + tooltipBand, alignment: .topLeading)
+        }
+        .frame(height: plotHeight + tooltipBand)
+    }
+
+    private var chart: some View {
         let values = points.map(\.totalReturn)
         let labels = FundReturnPresentation.labels(points)
         let domain = FundChartMath.chartDomain(
@@ -30,7 +52,7 @@ struct ReturnChartView: View {
         let yTicks = FundChartMath.niceTicks(min: domain.lowerBound, max: domain.upperBound)
         let ticks = ChartGeometry.tickIndices(count: labels.count, limit: tickLimit)
         let lastIndex = Double(max(labels.count - 1, 1))
-        Chart {
+        return Chart {
             ForEach(yTicks, id: \.self) { tick in
                 RuleMark(y: .value("刻度", tick))
                     .foregroundStyle(Token.line.opacity(0.55))
@@ -62,7 +84,6 @@ struct ReturnChartView: View {
                 proxy: proxy, labels: labels, ticks: ticks, yTicks: yTicks, band: axisBand, gap: Self.axisGap,
                 values: values, selection: $selection)
         }
-        .frame(height: plotHeight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(FundReturnPresentation.chartSummary(points))
         .accessibilityValue(
@@ -81,6 +102,46 @@ struct ReturnChartView: View {
         case .decrement: selection = max((selection ?? points.count) - 1, 0)
         @unknown default: break
         }
+    }
+
+    // MARK: 读数气泡
+
+    private func tooltip(_ readout: ReturnReadout) -> some View {
+        HStack(spacing: Spacing.xs) {
+            Text(verbatim: readout.date)
+                .foregroundStyle(Token.canvas)
+            Text(verbatim: "·")
+                .foregroundStyle(Token.canvas.opacity(0.55))
+                .accessibilityHidden(true)
+            Text(verbatim: FundFormat.money(readout.value, sign: true))
+                .foregroundStyle(FundFormat.tone(readout.value).onInkStyle)
+        }
+        .font(.caption.weight(.semibold).monospacedDigit())
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, 2)
+        .background(Token.ink, in: .capsule)
+        .elevation(Shadow.cardHover)
+        .fixedSize()
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(FundReturnPresentation.readoutText(readout))
+        .accessibilityIdentifier("fund.returns.readout")
+    }
+
+    /// tooltipX 是气泡中心的横坐标：正对选中那一天，再收进卡片左右留边（`Spacing.sm`）里。
+    private func tooltipX(containerWidth: CGFloat) -> CGFloat {
+        guard let selection, points.indices.contains(selection), containerWidth > 0 else {
+            return containerWidth / 2
+        }
+        let pointX =
+            containerWidth * CGFloat(ChartGeometry.fraction(of: selection, count: points.count, layout: .spread))
+        guard tooltipWidth > 0 else { return pointX }
+        let minX = Spacing.sm + tooltipWidth / 2
+        let maxX = containerWidth - Spacing.sm - tooltipWidth / 2
+        guard maxX >= minX else { return containerWidth / 2 }
+        return min(max(pointX, minX), maxX)
     }
 
     // MARK: 图元

@@ -1,7 +1,7 @@
 import Foundation
 import OneBoxCore
 
-/// ReturnReadout 是曲线下方读数一行的内容：哪一天、累计收益多少。
+/// ReturnReadout 是曲线上选中那一天的读数：哪一天、累计收益多少。
 struct ReturnReadout: Equatable {
     let date: String
     let value: Double
@@ -11,15 +11,6 @@ struct ReturnReadout: Equatable {
 struct WinLossBarWidths: Equatable {
     let win: Double
     let loss: Double
-}
-
-/// CalendarDetailLines 是月历明细卡上展示的内容。
-struct CalendarDetailLines: Equatable {
-    let date: String
-    let weekday: String
-    let dailyText: String
-    let dailyTone: FundTone?
-    let footnote: String?
 }
 
 /// FundReturnPresentation 把收益卡上要显示与要读出来的文字集中在一处：这些都是纯函数，不用界面就能测。
@@ -80,24 +71,13 @@ enum FundReturnPresentation {
         points.map { String($0.date.dropFirst(5)) }
     }
 
-    /// chartDateRange 是区间起止「11/16 – 12/11」。
-    static func chartDateRange(_ points: [FundHistoryPoint]) -> String? {
-        guard let first = points.first?.date, let last = points.last?.date else { return nil }
-        return "\(slashDate(first)) – \(slashDate(last))"
-    }
-
-    private static func slashDate(_ iso: String) -> String {
-        let body = String(iso.dropFirst(5))
-        return body.replacingOccurrences(of: "-", with: "/")
-    }
-
     /// readout 是选中那一天的读数；没选或选的位置已经不在区间里（数据换了）就是 nil。
     static func readout(_ points: [FundHistoryPoint], selected: Int?) -> ReturnReadout? {
         guard let selected, points.indices.contains(selected) else { return nil }
         return ReturnReadout(date: points[selected].date, value: points[selected].totalReturn)
     }
 
-    /// readoutText 是读数一行的整句：「2026-12-05 · +123.45」。
+    /// readoutText 是读数气泡的整句：「2026-12-05 · +123.45」。
     static func readoutText(_ readout: ReturnReadout) -> String {
         "\(readout.date) · \(FundFormat.money(readout.value, sign: true))"
     }
@@ -120,45 +100,13 @@ enum FundReturnPresentation {
 
     // MARK: 日历
 
-    /// calendarDetailLines 把选中的格子翻成明细卡上的文字；休息日、净值未公布与无记录只写当日收益说明。
-    static func calendarDetailLines(_ cell: CalendarCell, point: FundHistoryPoint?) -> CalendarDetailLines? {
-        guard cell.kind != .pad else { return nil }
-        let weekday = weekdayName(cell.date)
-        switch cell.kind {
-        case .rest:
-            return CalendarDetailLines(
-                date: cell.date, weekday: weekday, dailyText: FundReturnMessages.restDay, dailyTone: nil, footnote: nil)
-        case .dash:
-            return CalendarDetailLines(
-                date: cell.date, weekday: weekday, dailyText: FundReturnMessages.pendingNav, dailyTone: nil,
-                footnote: nil)
-        case .blank:
-            return CalendarDetailLines(
-                date: cell.date, weekday: weekday, dailyText: FundReturnMessages.noRecord, dailyTone: nil,
-                footnote: nil)
-        case .pl:
-            let daily = cell.daily ?? 0
-            let tone = FundFormat.tone(daily)
-            let foot =
-                point.map {
-                    "\(FundMessages.totalLabel) \(FundFormat.money($0.totalReturn, sign: true))　"
-                        + "\(FundMessages.valueLabel) \(FundFormat.money($0.value))"
-                }
-            return CalendarDetailLines(
-                date: cell.date, weekday: weekday, dailyText: FundFormat.money(daily, sign: true),
-                dailyTone: tone, footnote: foot)
-        case .pad:
-            return nil
-        }
-    }
-
     /// weekdayName 是「周几」，日期写得不对返回空串。
     static func weekdayName(_ date: String) -> String {
         guard let weekday = FundDates.weekday(date) else { return "" }
         return FundReturnMessages.weekdayNames[weekday]
     }
 
-    /// cellDetail 是点一格之后显示的两行说明；第二行只有有记录的一天才有。补位的格子没有说明。
+    /// cellDetail 是读屏软件读一格时的整句与补充说明；第二行只有有记录的一天才有。补位的格子没有说明。
     static func cellDetail(_ cell: CalendarCell, point: FundHistoryPoint?) -> (title: String, detail: String?)? {
         let heading = "\(cell.date) \(weekdayName(cell.date))"
         switch cell.kind {

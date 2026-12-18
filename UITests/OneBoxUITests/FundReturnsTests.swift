@@ -16,7 +16,8 @@ final class FundReturnsTests: XCTestCase {
         XCTAssertEqual(item("fund.returns.periodReturn", in: app).label, "区间收益（元） +1,193.76")
         XCTAssertEqual(item("fund.returns.winLoss", in: app).label, "盈/亏天数 13 / 6", "当日收益是 0 的那天不算盈也不算亏")
         XCTAssertEqual(item("fund.returns.rateCapsule", in: app).label, "收益率 4.26%")
-        XCTAssertEqual(item("fund.returns.readout", in: app).label, "按住拖动曲线查看每日明细")
+        XCTAssertFalse(item("fund.returns.readout", in: app).exists, "没选日之前没有读数气泡")
+        XCTAssertFalse(app.staticTexts["按住拖动曲线查看每日明细"].exists, "不再有拖动提示条")
         XCTAssertEqual(item("fund.returns.range", in: app).buttons.count, 5)
         attachScreenshot("fund-returns-light-standard-top")
 
@@ -69,18 +70,19 @@ final class FundReturnsTests: XCTestCase {
         let chart = item("fund.returns.chart", in: app)
         let readout = item("fund.returns.readout", in: app)
         reveal(chart, in: app)
-        XCTAssertEqual(readout.label, "按住拖动曲线查看每日明细")
+        XCTAssertFalse(readout.exists, "没选日之前没有读数气泡")
 
         let spot = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
         spot.tap()
+        XCTAssertTrue(readout.waitForExistence(timeout: 6), "点一下曲线，读数气泡要出现")
         waitUntil(
-            readout, "label MATCHES '^2026-\\\\d\\\\d-\\\\d\\\\d · [+-]?[0-9,]+\\\\.[0-9]{2}$'", "点一下曲线，读数要换成那一天的累计收益",
+            readout, "label MATCHES '^2026-\\\\d\\\\d-\\\\d\\\\d · [+-]?[0-9,]+\\\\.[0-9]{2}$'", "点一下曲线，气泡要写出那一天的累计收益",
             timeout: 6)
-        XCTAssertEqual(chart.value as? String, readout.label, "读屏软件读到的图的值就是这一行")
+        XCTAssertEqual(chart.value as? String, readout.label, "读屏软件读到的图的值就是气泡这一句")
         attachScreenshot("fund-returns-light-standard-selected")
 
         spot.tap()
-        waitUntil(readout, "label == '按住拖动曲线查看每日明细'", "再点同一处取消选择", timeout: 6)
+        waitUntilGone(readout, "再点同一处取消选择", timeout: 6)
     }
 
     @MainActor
@@ -89,20 +91,21 @@ final class FundReturnsTests: XCTestCase {
         let chart = item("fund.returns.chart", in: app)
         let readout = item("fund.returns.readout", in: app)
         reveal(chart, in: app)
-        XCTAssertEqual(readout.label, "按住拖动曲线查看每日明细")
+        XCTAssertFalse(readout.exists, "没选日之前没有读数气泡")
 
         let start = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
         let end = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(readout.waitForExistence(timeout: 6), "横着拖，读数气泡要出现")
         waitUntil(
-            readout, "label MATCHES '^2026-\\\\d\\\\d-\\\\d\\\\d · [+-]?[0-9,]+\\\\.[0-9]{2}$'", "横着拖，读数换成手指停下的那一天",
+            readout, "label MATCHES '^2026-\\\\d\\\\d-\\\\d\\\\d · [+-]?[0-9,]+\\\\.[0-9]{2}$'", "横着拖，气泡换成手指停下的那一天",
             timeout: 6)
-        XCTAssertEqual(chart.value as? String, readout.label, "读屏软件读到的图的值就是这一行")
+        XCTAssertEqual(chart.value as? String, readout.label, "读屏软件读到的图的值就是气泡这一句")
         attachScreenshot("fund-returns-light-standard-dragged")
 
-        // 手松开后读数留在最后那一天；落点上再点一下就放掉，说明停下的正是落点下的那一天。
+        // 手松开后读数留着最后那一天；落点上再点一下就放掉，说明停下的正是落点下的那一天。
         end.tap()
-        waitUntil(readout, "label == '按住拖动曲线查看每日明细'", "在落点上再点一下取消选择", timeout: 6)
+        waitUntilGone(readout, "在落点上再点一下取消选择", timeout: 6)
     }
 
     @MainActor
@@ -118,7 +121,7 @@ final class FundReturnsTests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         Thread.sleep(forTimeInterval: 1)
         XCTAssertGreaterThan(before - chart.frame.midY, 50, "从图上慢速上拖，页面要跟着滚动")
-        XCTAssertEqual(readout.label, "按住拖动曲线查看每日明细", "竖着拖只滚页面，不选日")
+        XCTAssertFalse(readout.exists, "竖着拖只滚页面，不选日")
     }
 
     @MainActor
@@ -128,14 +131,14 @@ final class FundReturnsTests: XCTestCase {
         let readout = item("fund.returns.readout", in: app)
         reveal(chart, in: app)
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
-        waitUntil(readout, "label CONTAINS ' · '", "先选一天", timeout: 6)
+        XCTAssertTrue(readout.waitForExistence(timeout: 6), "先选一天")
 
-        // 区间选择在图的上面：滑回去点它，再看读数一行。
+        // 区间选择在图的下方：滑下去点它，再看读数气泡收起来。
         let range = item("fund.returns.range", in: app)
         reveal(range, in: app)
         tapWhenSettled(range.buttons["近90天"])
         waitUntil(item("fund.returns.periodReturn", in: app), "label == '区间收益（元） +2,633.60'", "区间换了")
-        XCTAssertEqual(readout.label, "按住拖动曲线查看每日明细", "换了区间，下标指的不是同一天，选中的要放掉")
+        waitUntilGone(readout, "换了区间，下标指的不是同一天，选中的要放掉", timeout: 6)
     }
 
     @MainActor
@@ -217,8 +220,8 @@ final class FundReturnsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(previous.frame.width, 44, "点击范围不小于 44 pt")
 
         tapWhenSettled(cell("2026-12-07", in: app))
-        let detail = item("fund.calendar.detail.title", in: app)
-        XCTAssertTrue(detail.label.contains("当日收益 +"), detail.label)
+        XCTAssertTrue(cell("2026-12-07", in: app).isSelected)
+        XCTAssertFalse(item("fund.calendar.detail.title", in: app).exists, "日历上不再有明细卡")
         attachScreenshot("fund-calendar-large-light-standard-month")
 
         tapWhenSettled(item("fund.calendar.mode", in: app).buttons["年"])
@@ -246,41 +249,35 @@ final class FundReturnsTests: XCTestCase {
     }
 
     @MainActor
-    func testTappingADayShowsItsDetail() {
+    func testTappingADaySelectsItWithoutADetailCard() {
         let app = launch(.light, .standard)
         openCalendar(in: app)
-        XCTAssertEqual(
-            item("fund.calendar.detail.title", in: app).label,
-            "2026-12-08 周二 · 净值还没公布", "打开日历默认选中今天")
+        XCTAssertTrue(cell("2026-12-08", in: app).isSelected, "打开日历默认选中今天")
+        XCTAssertFalse(item("fund.calendar.detail.title", in: app).exists, "没有明细卡")
 
         tapWhenSettled(cell("2026-12-07", in: app))
-        XCTAssertEqual(
-            item("fund.calendar.detail.title", in: app).label, "2026-12-07 周一 · 当日收益 +210.49")
-        XCTAssertEqual(
-            item("fund.calendar.detail.more", in: app).label, "累计收益 +2,162.23　市值 30,042.23")
         XCTAssertTrue(cell("2026-12-07", in: app).isSelected)
+        XCTAssertFalse(cell("2026-12-08", in: app).isSelected)
         attachScreenshot("fund-calendar-light-standard-detail")
 
         // 将来的日子整格变淡、点不了：圣诞节是提前标出的休息日，点了也选不上，选中的仍是 7 号。
         // 25 号在日历的第四行，标准屏幕上落在折叠线以下，要先慢慢拖进屏幕中间再点。
         scrollToMiddle(cell("2026-12-25", in: app), in: app)
         tapWhenSettled(cell("2026-12-25", in: app))
-        XCTAssertEqual(
-            item("fund.calendar.detail.title", in: app).label, "2026-12-07 周一 · 当日收益 +210.49", "将来的日子点不了")
-        XCTAssertTrue(cell("2026-12-07", in: app).isSelected)
+        XCTAssertTrue(cell("2026-12-07", in: app).isSelected, "将来的日子点不了")
+        XCTAssertFalse(cell("2026-12-25", in: app).isSelected)
 
-        // 休息日没有第二行：往前翻到十一月，选感恩节。
+        // 往前翻到十一月，选感恩节；休息日也能选中，再点同一格仍保持。
         let previous = app.buttons["fund.calendar.previous"]
         reveal(previous, in: app)
         tapWhenSettled(previous)
         waitUntil(item("fund.calendar.title", in: app), "label == '2026年11月'", "往前翻一个月")
         scrollToMiddle(cell("2026-11-26", in: app), in: app)
         tapWhenSettled(cell("2026-11-26", in: app))
-        XCTAssertEqual(item("fund.calendar.detail.title", in: app).label, "2026-11-26 周四 · 休息日")
-        XCTAssertFalse(item("fund.calendar.detail.more", in: app).exists, "休息日没有第二行")
+        XCTAssertTrue(cell("2026-11-26", in: app).isSelected)
 
         tapWhenSettled(cell("2026-11-26", in: app))
-        XCTAssertEqual(item("fund.calendar.detail.title", in: app).label, "2026-11-26 周四 · 休息日", "再点同一格仍保持选中")
+        XCTAssertTrue(cell("2026-11-26", in: app).isSelected, "再点同一格仍保持选中")
     }
 
     @MainActor
@@ -332,7 +329,7 @@ final class FundReturnsTests: XCTestCase {
         attachScreenshot("fund-calendar-light-standard-year")
 
         tapWhenSettled(item("fund.calendar.month.11", in: app))
-        XCTAssertFalse(item("fund.calendar.detail.title", in: app).exists, "年视图不展示明细卡")
+        XCTAssertTrue(item("fund.calendar.month.11", in: app).isSelected)
 
         tapWhenSettled(mode.buttons["月"])
         waitUntil(item("fund.calendar.title", in: app), "label == '2026年12月'", "回到月视图，仍是今天所在的月")
@@ -377,7 +374,8 @@ final class FundReturnsTests: XCTestCase {
         XCTAssertLessThanOrEqual(next.frame.maxX, app.frame.width, "右箭头没被挤出屏幕")
         attachScreenshot("fund-calendar-light-xl")
         tapWhenSettled(cell("2026-12-03", in: app))
-        XCTAssertEqual(item("fund.calendar.detail.title", in: app).label, "2026-12-03 周四 · 当日收益 -35.40")
+        XCTAssertTrue(cell("2026-12-03", in: app).isSelected)
+        XCTAssertFalse(item("fund.calendar.detail.title", in: app).exists)
         attachScreenshot("fund-calendar-light-xl-detail")
     }
 

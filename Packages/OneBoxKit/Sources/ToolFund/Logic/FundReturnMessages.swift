@@ -35,17 +35,15 @@ public enum FundReturnMessages {
 
     /// loadFailureTitle 是读不到收益曲线时提示的标题。iOS 独有：Web 只写失败原因本身。
     public static let loadFailureTitle = "无法读取收益"
-    /// scrubHint 是曲线提示条上的操作说明，与 Web 一致。
-    public static let scrubHint = "按住拖动曲线查看每日明细"
     public static let monthPeriodReturn = "本月盈亏（元）"
     public static let yearPeriodReturn = "本年盈亏（元）"
     /// monthStepperTitle 是月历翻页器中间的「2026年12月」。
     public static func monthStepperTitle(year: Int, month: Int) -> String { "\(year)年\(month)月" }
-    /// restDay 是点一个休息日之后的说明。iOS 独有：Web 的格子没有明细，只有格子里的字。
+    /// restDay 是读屏软件读休息日那一格的说明。iOS 独有：Web 的格子只有「休」字与位置。
     public static let restDay = "休息日"
-    /// pendingNav 是点一个净值还没公布的日子之后的说明。iOS 独有：理由同 `restDay`。
+    /// pendingNav 是读屏软件读净值还没公布的工作日那一格的说明。iOS 独有：理由同 `restDay`。
     public static let pendingNav = "净值还没公布"
-    /// noRecord 是点一个没有记录的日子或月份之后的说明。iOS 独有：理由同 `restDay`。
+    /// noRecord 是读屏软件读没有记录的日子或月份时的说明。iOS 独有：理由同 `restDay`。
     public static let noRecord = "没有记录"
     /// iOS 独有：读屏软件读一格时说明哪天是周几，Web 的格子靠位置表达。
     public static let weekdayNames = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"]

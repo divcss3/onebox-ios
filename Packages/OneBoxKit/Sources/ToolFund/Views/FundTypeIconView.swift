@@ -47,12 +47,16 @@ private struct IndexBadgeView: View {
         } label: {
             Text(verbatim: text)
                 .font(.caption.weight(.semibold).monospacedDigit())
+                .lineLimit(1)
+                .fixedSize()
                 .frame(minWidth: 20)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.mini)
         .tint(fill)
+        // 类型徽标只是装饰，不跟着辅助功能字号放到挤占名字的宽度。
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

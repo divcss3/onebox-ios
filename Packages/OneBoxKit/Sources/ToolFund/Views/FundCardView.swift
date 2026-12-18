@@ -2,7 +2,8 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// FundCardView 是一只基金的一行：图标、名字、定投与待确认的徽标，代码与净值日，以及市值、日收益、总收益三个数。
+/// FundCardView 是一只基金的一行：图标、名字，右上角是带涨跌色的日涨跌幅胶囊；第二行是代码与净值日、
+/// 定投与待确认的徽标；下面是市值、日收益、总收益三个数（后两列靠右）。
 /// 排版对应 Web 的 `FundCard.vue` 收起时的样子。持仓列表里它是分组中的一行，整行是进详情页的入口，右边有箭头；
 /// 详情页顶上是同一行（放在自己的分组里），没有箭头。
 /// `idPrefix` 让两处各部分的无障碍标识不重名（列表 `fund.card`，详情 `fund.detail`）；
@@ -41,16 +42,19 @@ struct FundCardView: View {
 
     // MARK: 名字一行
 
-    /// titleRow 是图标、名字与徽标：放得下排成一行，放不下徽标换到名字下面（图标跟着名字走，不会单独留在上一行）。
-    private var titleRow: some View {
-        ViewThatFits(in: .horizontal) {
+    /// titleRow 是图标、名字与右边的日涨跌幅胶囊；普通字号下胶囊留在右上角，
+    /// 辅助功能字号下放到名字下面，名字不被挤成一两个字一行。
+    @ViewBuilder private var titleRow: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                nameWithIcon
+                changeBadge
+            }
+        } else {
             HStack(alignment: .center, spacing: Spacing.sm) {
                 nameWithIcon
-                badges
-            }
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                nameWithIcon
-                badges
+                Spacer(minLength: Spacing.xs)
+                changeBadge
             }
         }
     }
@@ -66,31 +70,42 @@ struct FundCardView: View {
         }
     }
 
-    private var badges: some View {
-        HStack(spacing: Spacing.sm) {
-            if let dca = FundPresentation.dcaBadge(fund) {
-                Chip(dca, tone: .accent)
-                    .accessibilityIdentifier("\(key).dca")
-            }
-            if let pending = FundPresentation.pendingBadge(fund) {
-                Chip(pending, tone: .warning)
-                    .accessibilityIdentifier("\(key).pending")
-            }
+    @ViewBuilder private var changeBadge: some View {
+        if let change = FundPresentation.changeText(fund) {
+            Text(verbatim: change)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(changeTone.style)
+                .lineLimit(1)
+                .padding(.horizontal, Spacing.sm)
+                .padding(.vertical, 2)
+                .background(changeBackground, in: .capsule)
+                .fixedSize()
+                .accessibilityIdentifier("\(key).change")
         }
     }
 
-    // MARK: 代码与净值日
+    private var changeTone: FundTone { FundFormat.tone(fund.changePct ?? 0) }
 
-    /// codeRow 是「代码 · 净值日」和涨跌幅：放得下排一行，放不下涨跌幅换到下面，免得日期被拦腰折成两截。
+    private var changeBackground: Color {
+        switch changeTone {
+        case .rise, .fall: changeTone.style.opacity(0.12)
+        case .neutral: Token.shade.opacity(0.08)
+        }
+    }
+
+    // MARK: 代码、净值日与徽标
+
+    /// codeRow 是「代码 · 净值日」与定投、待确认的徽标：放得下一行排完，放不下徽标换到下一行，免得日期被拦腰折成两截。
     private var codeRow: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.xs) {
+            HStack(alignment: .center, spacing: Spacing.sm) {
                 codeText
-                changeText
+                badges
+                Spacer(minLength: 0)
             }
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 codeText
-                changeText
+                badges
             }
         }
         .font(.subheadline.monospacedDigit())
@@ -104,12 +119,21 @@ struct FundCardView: View {
             .accessibilityIdentifier("\(key).code")
     }
 
-    @ViewBuilder
-    private var changeText: some View {
-        if let change = FundPresentation.changeText(fund) {
-            Text(verbatim: change)
-                .foregroundStyle(FundFormat.tone(fund.changePct ?? 0).style)
-                .accessibilityIdentifier("\(key).change")
+    private var dcaBadge: String? { FundPresentation.dcaBadge(fund) }
+    private var pendingBadge: String? { FundPresentation.pendingBadge(fund) }
+
+    @ViewBuilder private var badges: some View {
+        if dcaBadge != nil || pendingBadge != nil {
+            HStack(spacing: Spacing.sm) {
+                if let dca = dcaBadge {
+                    Chip(dca, tone: .accent)
+                        .accessibilityIdentifier("\(key).dca")
+                }
+                if let pending = pendingBadge {
+                    Chip(pending, tone: .warning)
+                        .accessibilityIdentifier("\(key).pending")
+                }
+            }
         }
     }
 
@@ -117,25 +141,37 @@ struct FundCardView: View {
 
     private var figures: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: Spacing.sm) { figureColumns }
-            VStack(alignment: .leading, spacing: Spacing.sm) { figureColumns }
+            HStack(alignment: .top, spacing: Spacing.sm) {
+                figure(
+                    FundMessages.valueLabel, FundFormat.money(fund.value), tone: .neutral, part: "value",
+                    alignment: .leading)
+                figure(
+                    FundMessages.dailyShort, FundFormat.money(fund.daily, sign: true),
+                    tone: FundFormat.tone(fund.daily),
+                    part: "daily", alignment: .trailing)
+                figure(
+                    FundMessages.totalShort, FundFormat.money(fund.totalReturn, sign: true),
+                    tone: FundFormat.tone(fund.totalReturn), part: "total", alignment: .trailing)
+            }
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                figure(
+                    FundMessages.valueLabel, FundFormat.money(fund.value), tone: .neutral, part: "value",
+                    alignment: .leading)
+                figure(
+                    FundMessages.dailyShort, FundFormat.money(fund.daily, sign: true),
+                    tone: FundFormat.tone(fund.daily),
+                    part: "daily", alignment: .leading)
+                figure(
+                    FundMessages.totalShort, FundFormat.money(fund.totalReturn, sign: true),
+                    tone: FundFormat.tone(fund.totalReturn), part: "total", alignment: .leading)
+            }
         }
     }
 
-    @ViewBuilder
-    private var figureColumns: some View {
-        figure(
-            FundMessages.valueLabel, FundFormat.money(fund.value), tone: .neutral, part: "value")
-        figure(
-            FundMessages.dailyShort, FundFormat.money(fund.daily, sign: true), tone: FundFormat.tone(fund.daily),
-            part: "daily")
-        figure(
-            FundMessages.totalShort, FundFormat.money(fund.totalReturn, sign: true),
-            tone: FundFormat.tone(fund.totalReturn), part: "total")
-    }
-
-    private func figure(_ label: String, _ value: String, tone: FundTone, part: String) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
+    private func figure(
+        _ label: String, _ value: String, tone: FundTone, part: String, alignment: HorizontalAlignment
+    ) -> some View {
+        VStack(alignment: alignment, spacing: Spacing.xs) {
             Text(label)
                 .font(.subheadline)
                 .foregroundStyle(.inkSoft)
@@ -143,7 +179,7 @@ struct FundCardView: View {
                 .font(.body.weight(.medium).monospacedDigit())
                 .foregroundStyle(tone.style)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
         // 名称与数值读成一句：「日收益 +243.06」。
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("\(key).\(part)")

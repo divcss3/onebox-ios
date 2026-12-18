@@ -31,6 +31,9 @@ public enum Token {
     // 涨红跌绿（只用于盈亏）
     public static let rise = Color.token(light: 0xcf1322, dark: 0xff5a52)
     public static let fall = Color.token(light: 0x137333, dark: 0x30d158)
+    // 反色读数气泡（ink 底）上的涨跌字：浅色下气泡是深色，用亮一档的两种色；深色下气泡变浅，用深一档。
+    public static let riseOnInk = Color.token(light: 0xff5a52, dark: 0xcf1322)
+    public static let fallOnInk = Color.token(light: 0x30d158, dark: 0x137333)
     // 要放白字的实心底色，两种主题同值
     public static let dangerSolid = Color.token(light: 0xd70015)
     public static let riseSolid = Color.token(light: 0xcf1322)
@@ -66,6 +69,8 @@ extension ShapeStyle where Self == Color {
     public static var warning: Color { Token.warning }
     public static var rise: Color { Token.rise }
     public static var fall: Color { Token.fall }
+    public static var riseOnInk: Color { Token.riseOnInk }
+    public static var fallOnInk: Color { Token.fallOnInk }
     public static var dangerSolid: Color { Token.dangerSolid }
     public static var riseSolid: Color { Token.riseSolid }
     public static var riseSolidHover: Color { Token.riseSolidHover }
