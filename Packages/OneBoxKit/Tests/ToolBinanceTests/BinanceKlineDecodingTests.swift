@@ -98,16 +98,18 @@ struct BinanceKlineDecodingTests {
         #expect(fifteen == BinanceCrossSubscription(interval: "15m"))
     }
 
-    @Test("改订阅的请求体只有 interval，空串也要写出来（后端漏写回 400）")
+    @Test("改订阅的请求体带 symbol 与 interval，空串也要写出来（后端漏写回 400）")
     func encodesTheSubscriptionRequest() throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         #expect(
-            String(decoding: try encoder.encode(BinanceCrossRequest(interval: "")), as: UTF8.self)
-                == #"{"interval":""}"#)
+            String(decoding: try encoder.encode(BinanceCrossRequest(symbol: "BTCUSDT", interval: "")), as: UTF8.self)
+                == #"{"interval":"","symbol":"BTCUSDT"}"#)
         #expect(
-            String(decoding: try encoder.encode(BinanceCrossRequest(interval: "15m")), as: UTF8.self)
-                == #"{"interval":"15m"}"#)
+            String(
+                decoding: try encoder.encode(BinanceCrossRequest(symbol: "BTCUSDT", interval: "15m")),
+                as: UTF8.self
+            ) == #"{"interval":"15m","symbol":"BTCUSDT"}"#)
     }
 
     @Test("周期：四个，由短到长，写法与币安一致，选择器上的字与 Web 一致")

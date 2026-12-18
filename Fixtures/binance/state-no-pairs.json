@@ -1,0 +1,17 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "link": { "status": "ok", "message": "" },
+    "pairs": [],
+    "state": {
+      "server_time": 1766077200123,
+      "observed_at": 1766077199800,
+      "stale": false,
+      "problem": null,
+      "positions": [],
+      "orders": []
+    },
+    "stats": null
+  }
+}

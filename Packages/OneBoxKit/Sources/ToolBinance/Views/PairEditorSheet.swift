@@ -1,0 +1,155 @@
+import OneBoxDesign
+import SwiftUI
+
+/// PairEditorDraft 是编辑或添加交易对的表单草稿。
+@MainActor @Observable
+final class PairEditorDraft {
+    var symbol: String
+    var qty: String
+    var offset: String
+    var spread: String
+    var failure = ""
+    var deleteArmed = false
+
+    let editing: Bool
+
+    init(pair: BinancePair?) {
+        if let pair {
+            editing = true
+            symbol = pair.symbol
+            qty = Self.text(pair.qty)
+            offset = Self.text(pair.offset)
+            spread = Self.text(pair.spread)
+        } else {
+            editing = false
+            symbol = ""
+            qty = "10"
+            offset = "1"
+            spread = "10"
+        }
+    }
+
+    func writeBody() -> BinancePairWrite? {
+        guard let qty = Double(qty), let offset = Double(offset), let spread = Double(spread) else {
+            failure = "请填写有效的数字"
+            return nil
+        }
+        let sym = symbol.trimmingCharacters(in: .whitespaces).uppercased()
+        guard !sym.isEmpty else {
+            failure = "请填写交易对名称"
+            return nil
+        }
+        return BinancePairWrite(symbol: sym, qty: qty, offset: offset, spread: spread)
+    }
+
+    func patchBody() -> BinancePairPatch? {
+        guard let qty = Double(qty), let offset = Double(offset), let spread = Double(spread) else {
+            failure = "请填写有效的数字"
+            return nil
+        }
+        return BinancePairPatch(qty: qty, offset: offset, spread: spread)
+    }
+
+    private static func text(_ value: Double) -> String {
+        value == value.rounded() ? String(Int(value)) : "\(value)"
+    }
+}
+
+/// PairEditorSheet 是编辑或添加交易对的弹层。
+struct PairEditorSheet: View {
+    @Bindable var draft: PairEditorDraft
+    let busy: Bool
+    let onCancel: () -> Void
+    let onSave: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.lg) {
+                    if !draft.failure.isEmpty {
+                        Text(draft.failure)
+                            .font(Typography.rowDetail)
+                            .foregroundStyle(.danger)
+                            .accessibilityIdentifier("binance.pair.editor.error")
+                    }
+                    field(
+                        BinanceMessages.pairSymbol, hint: nil, text: $draft.symbol,
+                        unit: nil, disabled: draft.editing, id: "symbol")
+                    field(
+                        BinanceMessages.defaultQty, hint: BinanceMessages.defaultQtyHint, text: $draft.qty,
+                        unit: BinanceMessages.lots, id: "qty")
+                    field(
+                        BinanceMessages.closeOffset, hint: BinanceMessages.closeOffsetHint, text: $draft.offset,
+                        unit: BinanceMessages.usdt, id: "offset")
+                    field(
+                        BinanceMessages.targetSpread, hint: BinanceMessages.targetSpreadHint, text: $draft.spread,
+                        unit: BinanceMessages.usdt, id: "spread")
+                    actions
+                }
+                .padding(Spacing.lg)
+            }
+            .background(Token.canvas)
+            .navigationTitle(
+                draft.editing ? BinanceMessages.editPairTitle(draft.symbol) : BinanceMessages.addPair
+            )
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if !draft.editing {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(BinanceMessages.cancel, action: onCancel)
+                    }
+                }
+            }
+        }
+        .sheetDetents()
+    }
+
+    @ViewBuilder private var actions: some View {
+        if draft.editing {
+            HStack(spacing: Spacing.md) {
+                OneBoxButton(
+                    draft.deleteArmed ? BinanceMessages.confirmDelete : BinanceMessages.deletePair,
+                    variant: .danger, isLoading: busy
+                ) {
+                    if draft.deleteArmed { onDelete() } else { draft.deleteArmed = true }
+                }
+                OneBoxButton(BinanceMessages.savePair, variant: .primary, isLoading: busy, fullWidth: true) {
+                    onSave()
+                }
+            }
+        } else {
+            HStack(spacing: Spacing.md) {
+                OneBoxButton(BinanceMessages.cancel, variant: .secondary, fullWidth: true, action: onCancel)
+                OneBoxButton(BinanceMessages.add, variant: .primary, isLoading: busy, fullWidth: true) {
+                    onSave()
+                }
+            }
+        }
+    }
+
+    private func field(
+        _ label: String, hint: String?, text: Binding<String>, unit: String?, disabled: Bool = false,
+        id: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack {
+                Text(label).font(Typography.rowTitle)
+                Spacer()
+                if let hint {
+                    Text(hint).font(Typography.caption).foregroundStyle(.inkSoft)
+                }
+            }
+            OneBoxTextField(
+                label, text: text, keyboard: .decimalPad, showsLabel: false, identifier: "binance.pair.editor.\(id)"
+            ) { EmptyView() }
+            .disabled(disabled)
+            if let unit {
+                Text(unit)
+                    .font(Typography.caption)
+                    .foregroundStyle(.inkSoft)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+}

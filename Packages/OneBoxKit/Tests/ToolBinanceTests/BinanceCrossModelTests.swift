@@ -13,8 +13,8 @@ struct BinanceCrossModelTests {
     private struct ThrowingCrossAPI: BinanceCrossAPI {
         let error: any Error
 
-        func cross() async throws -> BinanceCrossSubscription { throw error }
-        func setCross(_ interval: String) async throws -> BinanceCrossSubscription { throw error }
+        func cross(symbol: String) async throws -> BinanceCrossSubscription { throw error }
+        func setCross(symbol: String, interval: String) async throws -> BinanceCrossSubscription { throw error }
     }
 
     /// shown 是读完之后的订阅：服务器那边订阅的是 `subscribed`（空串是没有订阅）。
@@ -22,6 +22,7 @@ struct BinanceCrossModelTests {
         let api = ScriptedCrossAPI()
         api.readAnswer = .success(BinanceCrossSubscription(interval: subscribed))
         let model = BinanceCrossModel(api: api)
+        model.bind(symbol: "BTCUSDT")
         await model.load()
         return (model, api)
     }
@@ -88,6 +89,7 @@ struct BinanceCrossModelTests {
         let api = ScriptedCrossAPI()
         api.readAnswer = .failure(ApiError(status: 0, message: "连不上服务器"))
         let model = BinanceCrossModel(api: api)
+        model.bind(symbol: "BTCUSDT")
         await model.load()
         #expect(model.failure == "连不上服务器")
         #expect(model.subscribed == nil)
@@ -114,6 +116,7 @@ struct BinanceCrossModelTests {
         let api = ScriptedCrossAPI()
         api.readAnswer = .success(BinanceCrossSubscription(interval: "3m"))
         let model = BinanceCrossModel(api: api)
+        model.bind(symbol: "BTCUSDT")
         await model.load()
         #expect(model.isOn(for: .minutes3))
 
@@ -283,6 +286,7 @@ struct BinanceCrossModelTests {
         let api = ScriptedCrossAPI()
         api.readAnswer = .failure(ApiError(status: 0, message: "连不上服务器"))
         let model = BinanceCrossModel(api: api)
+        model.bind(symbol: "BTCUSDT")
         await model.load()
         api.saveAnswer = .failure(ApiError(status: 500, message: "服务器出错了"))
         await save(model, "3m")
