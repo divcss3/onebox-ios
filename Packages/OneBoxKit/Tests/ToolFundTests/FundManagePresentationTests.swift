@@ -121,7 +121,7 @@ extension FundManagePresentationTests {
             totalReturn: 2004.23, dcaAmount: 100, pending: pending)
         #expect(
             FundPresentation.cardSummary(full)
-                == "示例基金，000001 · 2026-12-07，+1.23%，市值 20,004.23，日收益 +243.06，总收益 +2,004.23，定 100，待确认 1 笔")
+                == "示例基金，000001 · 12-07，+1.23%，市值 20,004.23，日收益 +243.06，总收益 +2,004.23，定 100，待确认 1 笔")
         let bare = sampleFund(name: "", nav: nil, navDate: nil, changePct: nil, value: 0, daily: 0, totalReturn: 0)
         #expect(FundPresentation.cardSummary(bare) == "000001，000001 · —，市值 0.00，日收益 0.00，总收益 0.00")
     }

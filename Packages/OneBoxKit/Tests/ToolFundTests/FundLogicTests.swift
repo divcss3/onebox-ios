@@ -179,9 +179,9 @@ struct FundPresentationTests {
         #expect(FundPresentation.displayName(sampleFund(code: "000004", name: "  \n ")) == "000004")
     }
 
-    @Test("代码行是「代码 · 净值日」；还没有净值日写破折号")
+    @Test("代码行是「代码 · 净值日（月-日，不显示年份）」；还没有净值日写破折号")
     func codeLine() {
-        #expect(FundPresentation.codeLine(sampleFund(code: "000001", navDate: "2026-12-07")) == "000001 · 2026-12-07")
+        #expect(FundPresentation.codeLine(sampleFund(code: "000001", navDate: "2026-12-07")) == "000001 · 12-07")
         #expect(FundPresentation.codeLine(sampleFund(code: "000004", navDate: nil)) == "000004 · —")
     }
 

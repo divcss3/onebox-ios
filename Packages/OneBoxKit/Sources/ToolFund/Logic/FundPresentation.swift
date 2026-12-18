@@ -9,9 +9,15 @@ public enum FundPresentation {
         return name.isEmpty ? fund.code : name
     }
 
-    /// codeLine 是名字下面那一行的前半截「000001 · 2026-12-05」；还没有净值时日期写破折号。
+    /// codeLine 是名字下面那一行「021000 · 12-14」：净值日只写月份和日期，不显示年份；还没有净值时写破折号。
     public static func codeLine(_ fund: Fund) -> String {
-        "\(fund.code) · \(fund.navDate ?? Format.noFigure)"
+        let date = fund.navDate.map(monthDay) ?? Format.noFigure
+        return "\(fund.code) · \(date)"
+    }
+
+    /// monthDay 把接口的 `YYYY-MM-DD` 净值日截成「MM-DD」；不是长日期的原样返回，免得越界。
+    private static func monthDay(_ iso: String) -> String {
+        iso.count >= 10 ? String(iso.dropFirst(5)) : iso
     }
 
     /// changeText 是日涨跌幅「+1.23%」；基金公司还没公布时没有。

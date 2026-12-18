@@ -2,7 +2,7 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// FundDetailView 是一只基金的详情页：顶上是与列表里同一行（没有箭头）、份额与成本、待确认的流水（可撤销），
+/// FundDetailView 是一只基金的详情页：顶上是与列表里同一行、份额与成本、待确认的流水（可撤销），
 /// 下面是两组操作：校准持仓、买入·卖出、定投、流水；改名、归档。对应 Web 把卡片点开之后的样子；手机上做成推入的二级页，
 /// 六个操作与待确认列表放在卡片里会把整页持仓挤得很长。
 /// 页面内容从视图模型里按编号取：写操作之后重读到的新数据直接显示；归档之后这只基金不在持仓里了，页面随之退回。
@@ -23,7 +23,7 @@ struct FundDetailView: View {
         PageScaffold {
             if let fund {
                 GroupedSection {
-                    FundCardView(fund: fund, idPrefix: "fund.detail", showsChevron: false)
+                    FundCardView(fund: fund, idPrefix: "fund.detail")
                 }
                 holdingsGroup(fund)
                 if !fund.pending.isEmpty {
