@@ -14,7 +14,17 @@ struct BinanceKlineStoreTests {
     private let api = ScriptedKlineAPI()
 
     private func load(_ interval: BinanceKlineInterval = .minutes3) async throws -> [BinanceCandle] {
-        try await store.load(interval, using: api)
+        try await store.load(symbol: "BTCUSDT", interval, using: api)
+    }
+
+    @Test("换合约后不再用上一份合约留在内存里的 K 线")
+    func switchingSymbolClearsTheCache() async throws {
+        api.answer(candles(0, 5))
+        _ = try await store.load(symbol: "QQQUSDT", .minutes3, using: api)
+        api.answer((0...5).map { candle($0, close: 96_500 + Double($0)) })
+        let btc = try await store.load(symbol: "BTCUSDT", .minutes3, using: api)
+        #expect(btc.last?.close == 96_505)
+        #expect(store.candles(for: .minutes3).last?.close == 96_505)
     }
 
     @Test("第一次读整段，并留在内存里")

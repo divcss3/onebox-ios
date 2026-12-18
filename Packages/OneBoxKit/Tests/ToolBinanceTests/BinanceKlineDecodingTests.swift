@@ -13,6 +13,12 @@ struct BinanceKlineDecodingTests {
         try Fixture.decode(Envelope<BinanceKlines>.self, from: "binance/\(file)").data
     }
 
+    @Test("QQQ 的 15 分钟夹具最后一根收在 505")
+    func decodesTheQqqFifteenMinuteSeries() throws {
+        let reply = try klines("klines-qqq-15m.json")
+        #expect(reply.candles.last?.close == 505)
+    }
+
     @Test("15 分钟夹具：周期名、140 根、最后一根的每个字段")
     func decodesTheFifteenMinuteSeries() throws {
         let reply = try klines("klines-15m.json")
@@ -20,15 +26,15 @@ struct BinanceKlineDecodingTests {
         #expect(reply.candles.count == 140)
         let last = try #require(reply.candles.last)
         #expect(last.openTime == 1_796_725_800_000)
-        #expect(last.open == 612.03)
-        #expect(last.high == 612.6)
-        #expect(last.low == 611.92)
-        #expect(last.close == 612.34)
+        #expect(last.open == 96451.146422)
+        #expect(last.high == 96540.973969)
+        #expect(last.low == 96433.811281)
+        #expect(last.close == 96500)
         #expect(last.volume == 216.6)
         #expect(last.isRising)
     }
 
-    @Test("四个周期的夹具都按开盘时间升序、间隔等于周期，最后一根收在现价 612.34")
+    @Test("四个周期的 BTC 夹具都按开盘时间升序、间隔等于周期，最后一根收在 96500")
     func everyIntervalIsAscendingAndEndsAtTheLastPrice() throws {
         let steps: [(String, Int64)] = [
             ("3m", 180_000), ("15m", 900_000), ("4h", 14_400_000), ("1d", 86_400_000),
@@ -40,7 +46,7 @@ struct BinanceKlineDecodingTests {
             for pair in zip(reply.candles, reply.candles.dropFirst()) {
                 #expect(pair.1.openTime - pair.0.openTime == step, "\(name) 的间隔不对")
             }
-            #expect(reply.candles.last?.close == 612.34)
+            #expect(reply.candles.last?.close == 96500)
             for candle in reply.candles {
                 #expect(candle.high >= max(candle.open, candle.close))
                 #expect(candle.low <= min(candle.open, candle.close))
@@ -98,16 +104,18 @@ struct BinanceKlineDecodingTests {
         #expect(fifteen == BinanceCrossSubscription(interval: "15m"))
     }
 
-    @Test("改订阅的请求体只有 interval，空串也要写出来（后端漏写回 400）")
+    @Test("改订阅的请求体带 symbol 与 interval，空串也要写出来（后端漏写回 400）")
     func encodesTheSubscriptionRequest() throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         #expect(
-            String(decoding: try encoder.encode(BinanceCrossRequest(interval: "")), as: UTF8.self)
-                == #"{"interval":""}"#)
+            String(decoding: try encoder.encode(BinanceCrossRequest(symbol: "BTCUSDT", interval: "")), as: UTF8.self)
+                == #"{"interval":"","symbol":"BTCUSDT"}"#)
         #expect(
-            String(decoding: try encoder.encode(BinanceCrossRequest(interval: "15m")), as: UTF8.self)
-                == #"{"interval":"15m"}"#)
+            String(
+                decoding: try encoder.encode(BinanceCrossRequest(symbol: "BTCUSDT", interval: "15m")),
+                as: UTF8.self
+            ) == #"{"interval":"15m","symbol":"BTCUSDT"}"#)
     }
 
     @Test("周期：四个，由短到长，写法与币安一致，选择器上的字与 Web 一致")

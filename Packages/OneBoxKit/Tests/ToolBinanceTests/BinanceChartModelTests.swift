@@ -13,13 +13,15 @@ struct BinanceChartModelTests {
     private struct ThrowingKlineAPI: BinanceKlineAPI {
         let error: any Error
 
-        func klines(interval: BinanceKlineInterval, from: Int64?) async throws -> BinanceKlines {
+        func klines(symbol: String, interval: BinanceKlineInterval, from: Int64?) async throws -> BinanceKlines {
             throw error
         }
     }
 
     private func make(_ api: ScriptedKlineAPI, clock: ManualClock = ManualClock()) -> BinanceChartModel {
-        BinanceChartModel(api: api, clock: clock)
+        let model = BinanceChartModel(api: api, clock: clock)
+        model.bind(symbol: "BTCUSDT")
+        return model
     }
 
     /// opened 是展开并读完第一次之后的图，手上是序号 `0...last` 的 K 线。
@@ -401,6 +403,7 @@ struct BinanceChartModelTests {
     func unknownErrorsUseTheFallback() async {
         struct Boom: Error {}
         let model = BinanceChartModel(api: ThrowingKlineAPI(error: Boom()), clock: ManualClock())
+        model.bind(symbol: "BTCUSDT")
         model.setOpen(true)
         #expect(await eventually { !model.failure.isEmpty })
         #expect(model.failure == BinanceMessages.klineReadFailed)
@@ -416,6 +419,23 @@ struct BinanceChartModelTests {
         #expect(await clock.waitForSleepers(1))
         #expect(model.failure.isEmpty)
         #expect(model.failureText == nil)
+        model.setOpen(false)
+    }
+
+    @Test("换合约之后，上一份合约慢到的读取不会画进新合约")
+    func staleSymbolReadIsIgnored() async {
+        let api = ScriptedKlineAPI()
+        api.answer(candles(0, 99))
+        let hold = api.hold(call: 1)
+        let model = BinanceChartModel(api: api, clock: ManualClock())
+        model.bind(symbol: "QQQUSDT")
+        model.setOpen(true)
+        #expect(await eventually { hold.count == 1 })
+        model.bind(symbol: "BTCUSDT")
+        api.answer((0...49).map { candle($0, close: 96_500 + Double($0)) })
+        hold.release()
+        await model.load()
+        #expect(model.candles.last?.close ?? 0 > 90_000)
         model.setOpen(false)
     }
 

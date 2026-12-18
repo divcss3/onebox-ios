@@ -31,9 +31,11 @@ public final class BinanceChartModel {
     /// selectedOpenTime 是点中的那一根的开盘时间；没点中是 nil，读数回到最新一根。
     public private(set) var selectedOpenTime: Int64?
 
+    public private(set) var symbol = ""
+
     private let api: any BinanceKlineAPI
     private let clock: any Clock<Duration>
-    private let store = BinanceKlineStore()
+    private var store = BinanceKlineStore()
     private let gate = LatestGate()
     @ObservationIgnored private var polling: PollingLoop?
     /// fetched 是读到的 K 线，不含顶部价格的叠加；`live` 是页面交进来的顶部价格。两样一变都要重算 `candles` 与 `averages`。
@@ -82,6 +84,19 @@ public final class BinanceChartModel {
     // MARK: 展开与周期
 
     /// setOpen 展开或收起图。展开时先用内存里读过的画，并立刻读一次；收起就停止轮询，在路上的读取结果也不再采用。
+    public func bind(symbol: String) {
+        guard symbol != self.symbol else { return }
+        self.symbol = symbol
+        store.reset(symbol: symbol)
+        fetched = []
+        candles = []
+        averages = BinanceEMALine.allCases.map { _ in [] }
+        isLoaded = false
+        offset = 0
+        selectedOpenTime = nil
+        failure = ""
+    }
+
     public func setOpen(_ open: Bool) {
         guard open != isOpen else { return }
         isOpen = open
@@ -173,17 +188,19 @@ public final class BinanceChartModel {
     /// 晚于更新的一次发出的读取（收起时让它作废）、或已经换了周期的，结果直接丢掉（读到的 K 线仍在缓存里，下次展开时有用）；
     /// 取消本身不是失败。
     func load() async {
+        let sym = symbol
+        guard !sym.isEmpty else { return }
         let target = interval
         let ticket = gate.begin()
         let result: Result<[BinanceCandle], any Error>
         do {
-            result = .success(try await store.load(target, using: api))
+            result = .success(try await store.load(symbol: sym, target, using: api))
         } catch is CancellationError {
             return
         } catch {
             result = .failure(error)
         }
-        guard gate.isCurrent(ticket), target == interval else { return }
+        guard gate.isCurrent(ticket), target == interval, sym == symbol else { return }
         switch result {
         case .success(let next):
             adopt(next)
