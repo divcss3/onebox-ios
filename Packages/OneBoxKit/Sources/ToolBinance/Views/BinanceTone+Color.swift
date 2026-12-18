@@ -2,7 +2,6 @@ import OneBoxDesign
 import SwiftUI
 
 extension BinanceTone {
-    /// color 是盈亏数的颜色：涨红跌绿，零用正文色。
     var color: Color {
         switch self {
         case .rise: Token.rise
@@ -10,13 +9,12 @@ extension BinanceTone {
         case .neutral: Token.ink
         }
     }
-}
 
-extension BinanceGauge.Tone {
-    var color: Color {
+    var chipBackground: Color {
         switch self {
-        case .rise: Token.rise
-        case .fall: Token.fall
+        case .rise: Token.rise.opacity(0.12)
+        case .fall: Token.fall.opacity(0.12)
+        case .neutral: Token.shade.opacity(0.06)
         }
     }
 }

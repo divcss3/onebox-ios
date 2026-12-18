@@ -219,8 +219,8 @@ final class BinanceHistoryTests: XCTestCase {
     @MainActor
     func testReadingTheCalendarFailsQuietly() {
         let app = launch(.light, .standard, scenario: "calendar-error")
-        XCTAssertTrue(item("binance.market.last", in: app).waitForExistence(timeout: 12), "页面其余部分不受影响")
-        XCTAssertEqual(item("binance.market.last", in: app).label, "612.34")
+        XCTAssertTrue(item("binance.pair.QQQUSDT.price", in: app).waitForExistence(timeout: 12), "页面其余部分不受影响")
+        XCTAssertEqual(item("binance.pair.QQQUSDT.price", in: app).label, "505.00")
         let loading = item("binance.calendar.loading", in: app)
         reveal(loading, in: app)
         XCTAssertEqual(loading.label, "日历正在读取；读不到时会自动重试。")

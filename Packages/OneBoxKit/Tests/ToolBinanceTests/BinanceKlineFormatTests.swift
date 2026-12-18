@@ -58,7 +58,7 @@ struct BinanceKlineFormatTests {
     @Test("均线的读数：有值写价格，没有写破折号")
     func average() {
         #expect(BinanceKlineFormat.average(612.3) == "612.30")
-        #expect(BinanceKlineFormat.average(1234.5) == "1,234.50")
+        #expect(BinanceKlineFormat.average(1234.5) == "1234.50")
         #expect(BinanceKlineFormat.average(nil) == "—")
     }
 }

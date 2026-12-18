@@ -59,7 +59,7 @@ final class ScriptedKlineAPI: BinanceKlineAPI {
         return hold
     }
 
-    func klines(interval: BinanceKlineInterval, from: Int64?) async throws -> BinanceKlines {
+    func klines(symbol: String, interval: BinanceKlineInterval, from: Int64?) async throws -> BinanceKlines {
         calls.append(Call(interval: interval, from: from))
         let number = calls.count
         let result: Result<BinanceKlines, ApiError> =
@@ -82,14 +82,14 @@ final class ScriptedCrossAPI: BinanceCrossAPI {
     /// saves 是收到的每次改动，按先后。
     private(set) var saves: [String] = []
 
-    func cross() async throws -> BinanceCrossSubscription {
+    func cross(symbol: String) async throws -> BinanceCrossSubscription {
         reads += 1
         let result = readAnswer
         await readHold.wait()
         return try result.get()
     }
 
-    func setCross(_ interval: String) async throws -> BinanceCrossSubscription {
+    func setCross(symbol: String, interval: String) async throws -> BinanceCrossSubscription {
         saves.append(interval)
         let result = saveAnswer ?? .success(BinanceCrossSubscription(interval: interval))
         await saveHold.wait()

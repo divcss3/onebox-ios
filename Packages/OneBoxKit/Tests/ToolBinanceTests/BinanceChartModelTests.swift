@@ -13,13 +13,15 @@ struct BinanceChartModelTests {
     private struct ThrowingKlineAPI: BinanceKlineAPI {
         let error: any Error
 
-        func klines(interval: BinanceKlineInterval, from: Int64?) async throws -> BinanceKlines {
+        func klines(symbol: String, interval: BinanceKlineInterval, from: Int64?) async throws -> BinanceKlines {
             throw error
         }
     }
 
     private func make(_ api: ScriptedKlineAPI, clock: ManualClock = ManualClock()) -> BinanceChartModel {
-        BinanceChartModel(api: api, clock: clock)
+        let model = BinanceChartModel(api: api, clock: clock)
+        model.bind(symbol: "BTCUSDT")
+        return model
     }
 
     /// opened 是展开并读完第一次之后的图，手上是序号 `0...last` 的 K 线。
@@ -401,6 +403,7 @@ struct BinanceChartModelTests {
     func unknownErrorsUseTheFallback() async {
         struct Boom: Error {}
         let model = BinanceChartModel(api: ThrowingKlineAPI(error: Boom()), clock: ManualClock())
+        model.bind(symbol: "BTCUSDT")
         model.setOpen(true)
         #expect(await eventually { !model.failure.isEmpty })
         #expect(model.failure == BinanceMessages.klineReadFailed)

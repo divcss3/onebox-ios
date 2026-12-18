@@ -71,12 +71,14 @@ struct BinanceDoubtTests {
 
     @Test("代号不是字符串、是空串或没有 data：按没有代号处理")
     func oddCodesAreIgnored() {
-        #expect(BinanceDoubt.message(for: ApiError(status: 409, message: "被拒绝了", data: ["code": 5])) == "")
         #expect(
-            BinanceDoubt.message(for: ApiError(status: 502, message: "坏网关", data: ["code": ""]))
+            BinanceDoubt.message(for: ApiError(status: 409, message: "被拒绝了", data: ["code": JSONValue.number(5)]))
+                == "")
+        #expect(
+            BinanceDoubt.message(for: ApiError(status: 502, message: "坏网关", data: ["code": JSONValue.string("")]))
                 == BinanceMessages.noAnswer)
         #expect(
-            BinanceDoubt.message(for: ApiError(status: 502, message: "坏网关", data: ["other": "x"]))
+            BinanceDoubt.message(for: ApiError(status: 502, message: "坏网关", data: ["other": JSONValue.string("x")]))
                 == BinanceMessages.noAnswer)
         #expect(BinanceDoubt.message(for: ApiError(status: 409, message: "被拒绝了", data: nil)) == "")
     }
