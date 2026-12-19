@@ -37,7 +37,7 @@ struct BinanceKlineReadoutTests {
         let closes = list.map(\.close)
         for (index, line) in BinanceEMALine.allCases.enumerated() {
             let value = try #require(BinanceEMA.series(closes, period: line.period)[99])
-            #expect(shown.averages[index].text == BinanceFormat.price(value), "\(line.name)")
+            #expect(shown.averages[index].text == BinanceFormat.price(value, decimals: 2), "\(line.name)")
         }
     }
 
@@ -47,7 +47,7 @@ struct BinanceKlineReadoutTests {
         let shown = try #require(readout(list, selected: list[10].openTime))
         #expect(shown.bar == "11-24 08:30 · 开 604.75 · 高 606.00 · 低 604.00 · 收 605.00")
         let value = try #require(BinanceEMA.series(list.map(\.close), period: 5)[10])
-        #expect(shown.averages[0].text == BinanceFormat.price(value))
+        #expect(shown.averages[0].text == BinanceFormat.price(value, decimals: 2))
     }
 
     @Test("点中的那一根不在了：回到最新的一根")

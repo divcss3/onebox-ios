@@ -3,7 +3,7 @@ import Testing
 
 @testable import OneBoxDesign
 
-/// 状态机对应 Web 下单表单的「点一下挂单、再点一下确认」（`OrderForm.vue`）：
+/// 状态机对应 Web 币安页的「点一下进入确认、再点一下执行」（`twoStep.ts`）：
 /// 第一次点击只是进入确认态，十秒不确认就当作没点过，确认态里再点一下才真的去做。
 @MainActor
 struct TwoStepControllerTests {

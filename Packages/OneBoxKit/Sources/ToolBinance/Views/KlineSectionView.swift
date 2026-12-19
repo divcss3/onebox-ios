@@ -1,8 +1,8 @@
 import OneBoxDesign
 import SwiftUI
 
-/// KlineSectionView 是行情卡里展开后的 K 线图一节：周期选择、三条均线的读数、图（或一句说明）、读失败的原因、金叉死叉订阅。
-/// 对应 Web 的 `MarketCard.vue` 里 `chartOpen` 之内的部分。
+/// KlineSectionView 是下单弹层里的 K 线图一节：周期选择、三条均线的读数、图（或一句说明）、读失败的原因、金叉死叉订阅。
+/// 对应 Web 的 `OrderDialog.vue` 里的 K 线部分。
 struct KlineSectionView: View {
     let chart: BinanceChartModel
     let cross: BinanceCrossModel

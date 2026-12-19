@@ -40,37 +40,9 @@ struct CandleChartView: View {
     var body: some View {
         let ticks = ChartGeometry.tickIndices(count: frame.bars.count, limit: tickLimit)
         Chart {
-            ForEach(frame.bars) { bar in
-                let tone = bar.candle.isRising ? Token.rise : Token.fall
-                let center = Double(bar.slot) + 0.5
-                RuleMark(
-                    x: .value("时间", center), yStart: .value("最低", bar.candle.low),
-                    yEnd: .value("最高", bar.candle.high)
-                )
-                .lineStyle(StrokeStyle(lineWidth: 1))
-                .foregroundStyle(tone)
-                RectangleMark(
-                    xStart: .value("开盘", Double(bar.slot) + Self.bodyInset),
-                    xEnd: .value("收盘", Double(bar.slot + 1) - Self.bodyInset),
-                    yStart: .value("实体下沿", bar.bodyLow), yEnd: .value("实体上沿", bar.bodyHigh)
-                )
-                .foregroundStyle(tone)
-            }
-            ForEach(Array(BinanceEMALine.allCases.enumerated()), id: \.offset) { index, line in
-                ForEach(frame.averages[index]) { dot in
-                    LineMark(
-                        x: .value("时间", Double(dot.slot) + 0.5), y: .value("均线", dot.value),
-                        series: .value("均线", line.name)
-                    )
-                    .foregroundStyle(Self.color(of: line))
-                    .lineStyle(StrokeStyle(lineWidth: line.width, lineCap: .round, lineJoin: .round))
-                }
-            }
-            if let selection {
-                RuleMark(x: .value("时间", Double(selection) + 0.5))
-                    .foregroundStyle(Token.shade.opacity(0.25))
-                    .lineStyle(StrokeStyle(lineWidth: 1))
-            }
+            candleContent
+            emaContent
+            selectionContent
         }
         .chartXScale(domain: 0...Double(max(frame.slots, 1)))
         .chartYScale(domain: frame.yDomain)
@@ -88,7 +60,7 @@ struct CandleChartView: View {
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Token.line.opacity(0.7))
                 if let price = mark.as(Double.self) {
                     AxisValueLabel {
-                        Text(BinanceFormat.price(price))
+                        Text(BinanceFormat.price(price, decimals: 2))
                             .font(.caption2)
                             .monospacedDigit()
                             .foregroundStyle(.inkSoft)
@@ -120,6 +92,46 @@ struct CandleChartView: View {
             case .decrement: onPan(offset + Self.adjustStep)
             @unknown default: break
             }
+        }
+    }
+
+    @ChartContentBuilder private var candleContent: some ChartContent {
+        ForEach(frame.bars) { bar in
+            let tone = bar.candle.isRising ? Token.rise : Token.fall
+            let center = Double(bar.slot) + 0.5
+            RuleMark(
+                x: .value("时间", center), yStart: .value("最低", bar.candle.low),
+                yEnd: .value("最高", bar.candle.high)
+            )
+            .lineStyle(StrokeStyle(lineWidth: 1))
+            .foregroundStyle(tone)
+            RectangleMark(
+                xStart: .value("开盘", Double(bar.slot) + Self.bodyInset),
+                xEnd: .value("收盘", Double(bar.slot + 1) - Self.bodyInset),
+                yStart: .value("实体下沿", bar.bodyLow), yEnd: .value("实体上沿", bar.bodyHigh)
+            )
+            .foregroundStyle(tone)
+        }
+    }
+
+    @ChartContentBuilder private var emaContent: some ChartContent {
+        ForEach(Array(BinanceEMALine.allCases.enumerated()), id: \.offset) { index, line in
+            ForEach(frame.averages[index]) { dot in
+                LineMark(
+                    x: .value("时间", Double(dot.slot) + 0.5), y: .value("均线", dot.value),
+                    series: .value("均线", line.name)
+                )
+                .foregroundStyle(Self.color(of: line))
+                .lineStyle(StrokeStyle(lineWidth: line.width, lineCap: .round, lineJoin: .round))
+            }
+        }
+    }
+
+    @ChartContentBuilder private var selectionContent: some ChartContent {
+        if let selection {
+            RuleMark(x: .value("时间", Double(selection) + 0.5))
+                .foregroundStyle(Token.shade.opacity(0.25))
+                .lineStyle(StrokeStyle(lineWidth: 1))
         }
     }
 

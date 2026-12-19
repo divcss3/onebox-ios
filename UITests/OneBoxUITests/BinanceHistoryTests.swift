@@ -219,8 +219,8 @@ final class BinanceHistoryTests: XCTestCase {
     @MainActor
     func testReadingTheCalendarFailsQuietly() {
         let app = launch(.light, .standard, scenario: "calendar-error")
-        XCTAssertTrue(item("binance.market.last", in: app).waitForExistence(timeout: 12), "页面其余部分不受影响")
-        XCTAssertEqual(item("binance.market.last", in: app).label, "612.34")
+        XCTAssertTrue(item("binance.pair.QQQUSDT.price", in: app).waitForExistence(timeout: 12), "页面其余部分不受影响")
+        XCTAssertEqual(item("binance.pair.QQQUSDT.price", in: app).label, "505.00")
         let loading = item("binance.calendar.loading", in: app)
         reveal(loading, in: app)
         XCTAssertEqual(loading.label, "日历正在读取；读不到时会自动重试。")
@@ -317,7 +317,7 @@ final class BinanceHistoryTests: XCTestCase {
         }
     }
 
-    /// scrollPage 在屏幕最左边的空白处拖一段：空仓的页面里有两排滑块，从屏幕中间起拖会落在滑块上，页面纹丝不动。
+    /// scrollPage 在屏幕最左边的空白处拖一段：从屏幕中间起拖可能落在可点的卡片与按钮上，页面纹丝不动。
     @MainActor
     private func scrollPage(_ app: XCUIApplication, towardsTop: Bool) {
         let from = CGVector(dx: 0.02, dy: towardsTop ? 0.3 : 0.8)

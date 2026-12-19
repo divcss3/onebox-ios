@@ -3,7 +3,7 @@ import Testing
 
 @testable import ToolBinance
 
-/// 行情卡顶部的价格叠到最后一根 K 线上的规则对齐 Web 的 `klines.ts` 里的 `withLivePrice`（与它的 `klines.test.ts` 同一批用例）：
+/// 弹层顶部的价格叠到最后一根 K 线上的规则对齐 Web 的 `klines.ts` 里的 `withLivePrice`（与它的 `klines.test.ts` 同一批用例）：
 /// 云服务读到这个价格的时刻要落在最后一根的时间窗里，否则不叠；叠的时候只动收盘、最高、最低。
 struct BinanceLivePriceTests {
     private let interval = BinanceKlineInterval.minutes3

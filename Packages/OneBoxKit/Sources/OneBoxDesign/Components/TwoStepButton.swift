@@ -1,7 +1,7 @@
 import Observation
 import SwiftUI
 
-/// TwoStepController 是两步确认的状态机，对应 Web 下单表单的「点一下挂单、再点一下确认」（`OrderForm.vue`）：
+/// TwoStepController 是两步确认的状态机，对应 Web 币安页的「点一下进入确认、再点一下执行」（`twoStep.ts`）：
 /// 第一次点击只进入确认态，十秒内不确认就当作没点过（确认键不该一直挂在那里，等着被下一次不经意的点击碰到），
 /// 确认态里再点一下才真的去做。和界面分开，所以能脱离界面、用手动时钟单测。
 @MainActor @Observable

@@ -1,6 +1,6 @@
 import Foundation
 
-/// BinanceLiveQuote 是行情卡顶部的最新成交价，连同云服务读到它的时刻（毫秒）。
+/// BinanceLiveQuote 是下单弹层顶部的最新成交价，连同云服务读到它的时刻（毫秒）。
 public struct BinanceLiveQuote: Sendable, Equatable {
     public let last: Double
     public let observedAt: Int64
@@ -11,7 +11,7 @@ public struct BinanceLiveQuote: Sendable, Equatable {
     }
 }
 
-/// BinanceLivePrice 把行情卡顶部的最新成交价叠到还没收盘的最后一根 K 线上，口径逐条对应 Web 的 `klines.ts` 里的 `withLivePrice`。
+/// BinanceLivePrice 把弹层顶部的最新成交价叠到还没收盘的最后一根 K 线上，口径逐条对应 Web 的 `klines.ts` 里的 `withLivePrice`。
 /// K 线是隔几秒轮询来的，比状态晚，不叠的话图上的价格会一直落后顶部那个数。
 enum BinanceLivePrice {
     /// span 是一根 K 线占多久（毫秒）：币安的 K 线按周期对齐地一根接一根排下去。
