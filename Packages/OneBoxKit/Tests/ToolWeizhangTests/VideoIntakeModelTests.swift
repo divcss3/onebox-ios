@@ -62,6 +62,27 @@ struct VideoIntakeModelTests {
         #expect(rig.model.frameResult == nil)
     }
 
+    @Test("在当前进度重新识别：用给定的画面，不再取首帧")
+    func recognizingAGivenFrameUsesItDirectly() async throws {
+        let rig = IntakeRig()
+        try await rig.chooseAndSettle()
+        let firstFrameCalls = await rig.grabber.calls.count
+        let current = CapturedFrame(jpeg: Data("current".utf8), time: 12.5, width: 3840, height: 2160)
+        let next = sampleFrameResult(time: "2026-12-06 08:11:35")
+        await rig.recognizer.script([.result(next)])
+
+        rig.model.recognizeFrame(jpeg: current.jpeg)
+        #expect(rig.model.recognition.phase == .working)
+        #expect(rig.model.frameResult == nil)
+        await rig.model.waitForRecognition()
+
+        #expect(await rig.grabber.calls.count == firstFrameCalls)
+        #expect(await rig.recognizer.frames.last == current.jpeg)
+        #expect(rig.model.frameResult == next)
+        #expect(rig.recognized.last == next)
+        #expect(rig.model.recognition == .init(phase: .done, message: "已识别时间和位置，请核对"))
+    }
+
     @Test("画面读不出来时没有读数，上传不受牵连，可以重试")
     func keepsGoingWhenTheFrameCannotBeRead() async throws {
         let unreadable = FrameError(WeizhangMessages.videoUnreadable)
@@ -171,6 +192,7 @@ struct VideoIntakeModelTests {
 
         rig.model.retryUpload()
         rig.model.retryRecognition()
+        rig.model.recognizeFrame(jpeg: Data("current".utf8))
         await settle()
 
         #expect(await server.created.count == 1)

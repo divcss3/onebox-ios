@@ -34,11 +34,16 @@ public protocol BinanceHistoryAPI: Sendable {
     func history() async throws -> BinanceHistoryReply
 }
 
-public typealias BinanceAPI = BinanceStateAPI & BinanceTradeAPI
+/// BinanceBalanceAPI 读账户钱包总余额。
+public protocol BinanceBalanceAPI: Sendable {
+    func balance() async throws -> BinanceBalanceReply
+}
+
+public typealias BinanceAPI = BinanceStateAPI & BinanceTradeAPI & BinanceBalanceAPI
 
 /// LiveBinanceAPI 走 `APIClient` 调后端。
 public struct LiveBinanceAPI: BinanceStateAPI, BinanceTradeAPI, BinanceKlineAPI, BinanceCrossAPI,
-    BinanceHistoryAPI
+    BinanceHistoryAPI, BinanceBalanceAPI
 {
     public static let actionTimeout: Duration = .seconds(45)
 
@@ -52,6 +57,10 @@ public struct LiveBinanceAPI: BinanceStateAPI, BinanceTradeAPI, BinanceKlineAPI,
 
     public func history() async throws -> BinanceHistoryReply {
         try await client.get("/binance/history")
+    }
+
+    public func balance() async throws -> BinanceBalanceReply {
+        try await client.get("/binance/balance")
     }
 
     public func addPair(_ body: BinancePairWrite) async throws -> BinanceReply {

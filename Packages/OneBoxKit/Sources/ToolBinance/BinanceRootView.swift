@@ -42,6 +42,7 @@ private struct BinancePage: View {
     @State private var chart: BinanceChartModel
     @State private var cross: BinanceCrossModel
     @State private var history: BinanceHistoryModel
+    @State private var balance: BinanceBalanceModel
     @State private var sheet: BinanceSheet?
     @State private var expandedPositions: Set<String> = []
     @State private var closeStep = TwoStepController()
@@ -53,11 +54,13 @@ private struct BinancePage: View {
         _chart = State(initialValue: BinanceChartModel(api: api))
         _cross = State(initialValue: BinanceCrossModel(api: api))
         _history = State(initialValue: BinanceHistoryModel(api: api))
+        _balance = State(initialValue: BinanceBalanceModel(api: api))
     }
 
     var body: some View {
         PageScaffold {
             banners
+            BalanceCardView(balance: balance.balance, error: balance.error)
             if model.isLoading { BinancePlaceholder() }
             if !model.pairs.isEmpty {
                 pairGrid
@@ -83,15 +86,18 @@ private struct BinancePage: View {
             start: {
                 model.start()
                 history.start()
+                balance.start()
             },
             pause: {
                 model.pause()
                 history.pause()
+                balance.pause()
                 chart.pause()
             },
             resume: {
                 model.resume()
                 history.resume()
+                balance.resume()
                 chart.resume()
             }
         )
@@ -236,7 +242,8 @@ private struct BinancePage: View {
     private func refreshAll() async {
         async let s: Void = model.refresh()
         async let h: Void = history.refresh()
-        _ = await (s, h)
+        async let b: Void = balance.refresh()
+        _ = await (s, h, b)
     }
 
     private func openAddPair() {

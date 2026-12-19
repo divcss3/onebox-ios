@@ -166,6 +166,16 @@ public final class VideoIntakeModel {
         recognize(video)
     }
 
+    /// recognizeFrame 用用户在播放器里选中的当前画面重新识别时间和位置，不重新取首帧；还在识别的时候点了没有用。
+    public func recognizeFrame(jpeg: Data) {
+        guard recognition.phase != .working, video != nil else { return }
+        let ticket = beginRecognition()
+        recognizeTask = Task { [weak self] in
+            guard let self else { return }
+            await submitRecognition(jpeg: jpeg, ticket: ticket)
+        }
+    }
+
     /// foregrounded 在 App 回到前台时调用：上传时进了后台，进行中的请求会随 App 一起被挂起，回来多半已经断了；
     /// 是没连上服务器造成的失败就自动接着传（会话还在，已经收到的分片不会重传），别的失败要用户看过原因再点「重试」。
     public func foregrounded() {
@@ -229,10 +239,15 @@ public final class VideoIntakeModel {
 
     // MARK: 识别
 
-    private func recognize(_ picked: PickedVideo) {
+    private func beginRecognition() -> LatestGate.Ticket {
         let ticket = recognizeGate.begin()
         recognition = RecognitionState(phase: .working, message: "")
         frameResult = nil
+        return ticket
+    }
+
+    private func recognize(_ picked: PickedVideo) {
+        let ticket = beginRecognition()
         recognizeTask = Task { [weak self] in
             guard let self else { return }
             await runRecognition(picked, ticket: ticket)
@@ -243,16 +258,28 @@ public final class VideoIntakeModel {
         do {
             let frame = try await grabber.firstFrame(of: picked.url)
             guard recognizeGate.isCurrent(ticket) else { return }
-            let result = try await recognizeAPI.recognizeFrame(jpeg: frame.jpeg)
+            await submitRecognition(jpeg: frame.jpeg, ticket: ticket)
+        } catch {
+            finishRecognition(error: error, ticket: ticket)
+        }
+    }
+
+    private func submitRecognition(jpeg: Data, ticket: LatestGate.Ticket) async {
+        do {
+            let result = try await recognizeAPI.recognizeFrame(jpeg: jpeg)
             guard recognizeGate.isCurrent(ticket) else { return }
             frameResult = result
             recognition = RecognitionState(phase: .done, message: WeizhangPresentation.recognitionSummary(result))
             onRecognized?(result)
         } catch {
-            guard recognizeGate.isCurrent(ticket), !(error is CancellationError) else { return }
-            recognition = RecognitionState(
-                phase: .failed,
-                message: weizhangUserMessage(error, fallback: WeizhangMessages.recognitionFailed))
+            finishRecognition(error: error, ticket: ticket)
         }
+    }
+
+    private func finishRecognition(error: any Error, ticket: LatestGate.Ticket) {
+        guard recognizeGate.isCurrent(ticket), !(error is CancellationError) else { return }
+        recognition = RecognitionState(
+            phase: .failed,
+            message: weizhangUserMessage(error, fallback: WeizhangMessages.recognitionFailed))
     }
 }

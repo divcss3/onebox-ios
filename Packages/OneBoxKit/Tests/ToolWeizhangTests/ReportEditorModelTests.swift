@@ -338,6 +338,40 @@ struct ReportEditorModelTests {
         #expect(rig.model.shots.isEmpty)
     }
 
+    @Test("按当前进度重新识别：用播放器停的那一刻取帧，读到的时间和位置更新表单")
+    func recognizesCurrentFrameAtPlaybackProgress() async throws {
+        let rig = EditorRig()
+        let video = try await rig.chooseAndSettle()
+        let firstFrameCalls = await rig.grabber.calls.count
+        let next = sampleFrameResult(time: "2026-11-20 10:05:00", lat: 22.6, lng: 114.1)
+        await rig.recognizer.script([.result(next)])
+
+        await rig.model.recognizeCurrent(at: 12.5)
+        await rig.intake.waitForRecognition()
+        await rig.model.waitForLocate()
+
+        #expect(await rig.grabber.calls.count == firstFrameCalls)
+        #expect(await rig.grabber.captures.last?.url == video.url)
+        #expect(await rig.grabber.captures.last?.time == 12.5)
+        #expect(rig.intake.frameResult == next)
+        #expect(rig.model.form.illegalTime == "2026-11-20 10:05:00")
+        #expect(await rig.geo.calls.last?.point.lat == 22.6)
+        #expect(await rig.geo.calls.last?.point.lng == 114.1)
+    }
+
+    @Test("取不到当前画面时不发识别请求，并说明原因")
+    func saysWhyTheCurrentFrameCouldNotBeTaken() async throws {
+        let rig = EditorRig()
+        try await rig.chooseAndSettle()
+        let callsBefore = await rig.recognizer.calls
+        await rig.grabber.scriptCaptures([.failure(FrameError.seekFailed)])
+
+        await rig.model.recognizeCurrent(at: 5)
+
+        #expect(await rig.recognizer.calls == callsBefore)
+        #expect(toastMessages(rig.toasts, .error) == ["视频定位失败，请重试"])
+    }
+
     @Test("没有视频、或已经截满，截取就什么也不做")
     func doesNotCaptureWithoutAVideoOrWhenFull() async throws {
         let rig = EditorRig()

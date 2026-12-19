@@ -33,7 +33,7 @@ final class BinanceTradeTests: XCTestCase {
     @MainActor
     func testCancelOrder() {
         let app = launchTool("binance", .light, .standard)
-        tapWhenSettled(app.descendants(matching: .any)["binance.tab.orders"])
+        selectOrders(app)
         let cancel = app.buttons["撤单"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 8))
         tapWhenSettled(cancel)
@@ -43,7 +43,7 @@ final class BinanceTradeTests: XCTestCase {
     @MainActor
     func testOrdersTabLight() {
         let app = launchTool("binance", .light, .standard)
-        tapWhenSettled(app.descendants(matching: .any)["binance.tab.orders"])
+        selectOrders(app)
         XCTAssertTrue(app.buttons["撤单"].firstMatch.waitForExistence(timeout: 8))
         attachScreenshot("binance-orders-light-standard")
     }
@@ -97,6 +97,7 @@ final class BinanceTradeTests: XCTestCase {
         reveal(manual, in: app)
         tapWhenSettled(manual)
         XCTAssertTrue(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].waitForExistence(timeout: 8))
+        XCTAssertEqual(app.descendants(matching: .any)["binance.manualClose.mark"].label, "505.00")
         tapWhenSettled(app.buttons["挂单平仓"])
         let confirm = app.buttons["确认挂单平仓"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 2))
@@ -107,7 +108,7 @@ final class BinanceTradeTests: XCTestCase {
     @MainActor
     func testModifyOrderPrice() {
         let app = launchTool("binance", .light, .standard)
-        tapWhenSettled(app.descendants(matching: .any)["binance.tab.orders"])
+        selectOrders(app)
         let price = app.descendants(matching: .any)["binance.order.o123456.editPrice"]
         reveal(price, in: app)
         tapWhenSettled(price)
@@ -126,6 +127,13 @@ final class BinanceTradeTests: XCTestCase {
         let cancel = app.buttons["撤单"].firstMatch
         reveal(cancel, in: app)
         attachScreenshot("binance-orders-light-xl")
+    }
+
+    @MainActor
+    private func selectOrders(_ app: XCUIApplication) {
+        let button = app.segmentedControls["binance.tab"].buttons["当前委托 2"]
+        XCTAssertTrue(button.waitForExistence(timeout: 8))
+        tapWhenSettled(button)
     }
 
     @MainActor

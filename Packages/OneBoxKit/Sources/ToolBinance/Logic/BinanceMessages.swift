@@ -5,6 +5,8 @@ public enum BinanceMessages {
     // MARK: 导航与分段
 
     public static let addPair = "添加交易对"
+    public static let totalBalance = "账户总余额"
+    public static let tabsLabel = "持仓与委托"
     public static let tabPositions = "持有仓位"
     public static let tabOrders = "当前委托"
     public static let noPositions = "暂无持仓"

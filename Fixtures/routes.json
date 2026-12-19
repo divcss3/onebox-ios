@@ -188,6 +188,8 @@
     { "method": "GET", "path": "/api/binance/state", "scenario": "flat-refused", "file": "binance/state-flat.json" },
     { "method": "GET", "path": "/api/binance/state", "scenario": "flat-lost", "file": "binance/state-flat.json" },
     { "method": "GET", "path": "/api/binance/state", "file": "binance/state.json" },
+    { "method": "GET", "path": "/api/binance/balance", "scenario": "loading", "delay_ms": 600000, "file": "binance/balance.json" },
+    { "method": "GET", "path": "/api/binance/balance", "file": "binance/balance.json" },
     { "method": "GET", "path": "/api/binance/history", "scenario": "loading", "delay_ms": 600000, "file": "binance/history.json" },
     { "method": "GET", "path": "/api/binance/history", "scenario": "flat", "file": "binance/history-empty.json" },
     { "method": "GET", "path": "/api/binance/history", "scenario": "calendar-error", "status": 500, "file": "binance/history-error.json" },

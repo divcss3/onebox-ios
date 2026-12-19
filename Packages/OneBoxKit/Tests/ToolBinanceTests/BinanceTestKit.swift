@@ -19,6 +19,8 @@ struct FixtureEnvelope<T: Decodable>: Decodable {
 @MainActor
 final class ScriptedBinanceAPI: BinanceAPI {
     var stateReply: Result<BinanceReply, Error> = .failure(URLError(.unknown))
+    var balanceReply: Result<BinanceBalanceReply, Error> = .failure(URLError(.unknown))
+    var balanceCalls = 0
     var lastOrder: BinanceOrderRequest?
     var lastClose: BinanceCloseRequest?
     var lastCloseLimit: BinanceCloseLimitRequest?
@@ -26,6 +28,10 @@ final class ScriptedBinanceAPI: BinanceAPI {
     var lastCancel: BinanceCancelRequest?
 
     func state() async throws -> BinanceReply { try stateReply.get() }
+    func balance() async throws -> BinanceBalanceReply {
+        balanceCalls += 1
+        return try balanceReply.get()
+    }
     func addPair(_ body: BinancePairWrite) async throws -> BinanceReply { try stateReply.get() }
     func updatePair(symbol: String, body: BinancePairPatch) async throws -> BinanceReply { try stateReply.get() }
     func deletePair(symbol: String) async throws -> BinanceReply { try stateReply.get() }

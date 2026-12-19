@@ -19,6 +19,7 @@ import Testing
         let reply = try decodeReply("state.json")
         let position = try #require(reply.state?.positions.first)
         let close = ManualCloseDraft(position: position)
+        #expect(close.mark == 505)
         let closeBody = try #require(close.body())
         #expect(closeBody.price == "506.51")
         #expect(closeBody.qty == "10")

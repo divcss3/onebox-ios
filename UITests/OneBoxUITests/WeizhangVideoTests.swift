@@ -39,6 +39,7 @@ final class WeizhangVideoTests: XCTestCase {
         XCTAssertTrue(item("weizhang.new.player", in: app).exists, "选好视频就有播放器")
         XCTAssertTrue(waitForLabel(item("weizhang.new.readout.time", in: app), contains: "2026-12-06 08:11:30"))
         XCTAssertTrue(item("weizhang.new.readout.place", in: app).label.contains("经度 113.5，纬度 22.5"))
+        XCTAssertTrue(app.buttons["weizhang.new.recognizeCurrent"].exists, "可以在当前进度重新识别")
         XCTAssertEqual(item("weizhang.new.readout.place.raw", in: app).label, "OCR 读到：E113.5000 N22.5000")
         XCTAssertFalse(app.buttons["weizhang.pick"].exists, "选了视频，选择按钮就收起：要换先放弃")
         XCTAssertFalse(item("weizhang.new.hint", in: app).exists)

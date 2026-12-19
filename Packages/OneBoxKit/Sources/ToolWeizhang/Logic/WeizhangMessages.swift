@@ -225,6 +225,7 @@ public enum WeizhangMessages {
     public static let uploaded = "已上传"
     public static let recognitionLabel = "识别"
     public static let recognizing = "正在识别画面里的时间和位置…"
+    public static let recognizeCurrent = "重新识别当前画面"
     public static let readoutTime = "识别时间"
     public static let readoutPlace = "识别位置"
     public static let notRecognized = "没有识别出"

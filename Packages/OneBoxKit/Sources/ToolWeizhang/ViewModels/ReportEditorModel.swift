@@ -174,6 +174,21 @@ public final class ReportEditorModel {
         shots.removeAll { $0.id == id }
     }
 
+    /// recognizeCurrent 取视频在 `time` 秒的那一帧交给服务器重新识别时间和位置；还在识别时点了没有用。
+    public func recognizeCurrent(at time: Double) async {
+        guard let video = intake.video, intake.recognition.phase != .working else { return }
+        do {
+            let frame = try await grabber.frame(of: video.url, at: time)
+            // 取帧期间视频被换掉或放弃了：这一帧不属于现在这份举报。
+            guard intake.video == video else { return }
+            intake.recognizeFrame(jpeg: frame.jpeg)
+        } catch is CancellationError {
+            return
+        } catch {
+            toasts.error(weizhangUserMessage(error, fallback: WeizhangMessages.captureFailed))
+        }
+    }
+
     /// capture 截下视频在 `time` 秒的那一帧：失败时说明原因，已有的截图不受影响。
     public func capture(at time: Double) async {
         guard !capturing, let video = intake.video, shots.count < shotCount else { return }

@@ -39,11 +39,32 @@ private struct PanelContent: View {
     let toasts: ToastCenter
 
     @State private var viewing: ReportShot?
+    @State private var recognizingCurrent = false
+
+    private var recognizing: Bool {
+        recognizingCurrent || editor.intake.recognition.phase == .working
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             screen
             if let result = editor.intake.frameResult { ReadoutsView(result: result) }
+            HStack {
+                Spacer(minLength: 0)
+                OneBoxButton(
+                    WeizhangMessages.recognizeCurrent, systemImage: "arrow.clockwise", variant: .secondary,
+                    size: .small, isLoading: recognizing
+                ) {
+                    player.pause()
+                    recognizingCurrent = true
+                    Task {
+                        await editor.recognizeCurrent(at: player.current)
+                        recognizingCurrent = false
+                    }
+                }
+                .disabled(!player.ready || recognizing)
+                .accessibilityIdentifier("weizhang.new.recognizeCurrent")
+            }
             if !player.failure.isEmpty { failure }
             scrubber
             controls

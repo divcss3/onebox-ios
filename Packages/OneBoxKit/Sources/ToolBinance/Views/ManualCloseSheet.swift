@@ -8,6 +8,7 @@ final class ManualCloseDraft: Identifiable {
     nonisolated let id = UUID()
     let symbol: String
     let side: BinanceSide
+    let mark: Double
     let priceDecimals: Int
     let qtyDecimals: Int
     let maxQty: Double
@@ -18,6 +19,7 @@ final class ManualCloseDraft: Identifiable {
     init(position: BinancePosition) {
         symbol = position.symbol
         side = position.side
+        mark = position.mark
         priceDecimals = position.priceDecimals
         qtyDecimals = position.qtyDecimals
         maxQty = position.qty
@@ -62,6 +64,21 @@ struct ManualCloseSheet: View {
                     Text(BinanceMessages.manualCloseHint)
                         .font(Typography.caption)
                         .foregroundStyle(.inkSoft)
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                        Text(BinanceMessages.markLabel)
+                            .font(Typography.caption)
+                            .foregroundStyle(.inkSoft)
+                        Spacer(minLength: Spacing.sm)
+                        Text(verbatim: BinanceFormat.price(draft.mark, decimals: draft.priceDecimals))
+                            .font(Typography.rowDetail.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(.ink)
+                            .accessibilityIdentifier("binance.manualClose.mark")
+                    }
+                    .padding(.horizontal, Spacing.md)
+                    .padding(.vertical, Spacing.sm)
+                    .background(Token.shade.opacity(0.04))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.control))
                     if !draft.failure.isEmpty {
                         Text(draft.failure)
                             .font(Typography.rowDetail)

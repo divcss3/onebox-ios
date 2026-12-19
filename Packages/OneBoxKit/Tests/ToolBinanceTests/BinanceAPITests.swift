@@ -15,6 +15,15 @@ import Testing
         #expect(reply.state?.positions.count == 2)
     }
 
+    @Test func readsBalance() async throws {
+        let h = APIHarness()
+        let body = String(decoding: try Fixture.data("binance/balance.json"), as: UTF8.self)
+        h.transport.stub("GET", "/api/binance/balance", .json(body))
+        let reply = try await LiveBinanceAPI(client: h.api).balance()
+        #expect(reply.balance?.total == "125.5")
+        #expect(reply.error == "")
+    }
+
     @Test func postsOrder() async throws {
         let h = APIHarness()
         let body = String(decoding: try Fixture.data("binance/reply-order-long.json"), as: UTF8.self)
