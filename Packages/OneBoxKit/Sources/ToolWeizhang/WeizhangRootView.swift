@@ -116,10 +116,6 @@ private struct WeizhangPage: View {
         .onChange(of: intake.hasVideo) { _, has in
             context.leaveGuard.isDirty = has
         }
-        // 地图跟着举报的位置走。这两条放在整页上而不是地图卡片上：视频被放弃时卡片先消失，位置清空的消息就没人收了，
-        // 下一个视频的地图还停在上一个的位置。
-        .onChange(of: editor.place?.gcj02) { _, point in map.pointChanged(to: point) }
-        .onChange(of: editor.locating) { _, busy in map.busyChanged(to: busy) }
     }
 
     @ViewBuilder

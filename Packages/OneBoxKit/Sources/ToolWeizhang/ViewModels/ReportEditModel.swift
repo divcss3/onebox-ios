@@ -8,7 +8,7 @@ import OneBoxDesign
 public final class ReportEditModel: Identifiable {
     /// ErrorKey 是校验错误属于哪一项（没有视频、起止点与截图）。
     public enum ErrorKey: Int, CaseIterable, Sendable {
-        case illegalTime, place, carNum, illegalAddr, description
+        case illegalTime, carNum, illegalAddr, description
     }
 
     public let reportID: Int
@@ -55,6 +55,7 @@ public final class ReportEditModel: Identifiable {
     }
 
     private func bootstrapPlace(lat: Double, lng: Double) async {
+        guard lat != 0 || lng != 0 else { return }
         await locate(WeizhangLatLng(lat: lat, lng: lng), from: .wgs84)
     }
 
@@ -95,7 +96,6 @@ public final class ReportEditModel: Identifiable {
         } else if !WeizhangFormat.isIllegalTime(time) {
             found[.illegalTime] = WeizhangMessages.errorIllegalTimeFormat
         }
-        if place == nil { found[.place] = WeizhangMessages.errorPlace }
         if PlateValidation.validate(form.carNum) == nil { found[.carNum] = WeizhangMessages.errorCarNum }
         if trimmed(form.illegalAddr).isEmpty { found[.illegalAddr] = WeizhangMessages.errorIllegalAddr }
         if ReportEditorModel.runeCount(trimmed(form.description)) > ReportEditorModel.maxDescriptionCharacters {
@@ -134,12 +134,12 @@ public final class ReportEditModel: Identifiable {
     }
 
     func buildUpdate() -> WeizhangReportUpdate? {
-        guard let place, let carNum = PlateValidation.validate(form.carNum) else { return nil }
+        guard let carNum = PlateValidation.validate(form.carNum) else { return nil }
         return WeizhangReportUpdate(
             carNum: carNum, carType: form.carType, reportType: form.reportType,
             illegalAddr: trimmed(form.illegalAddr), locateAddr: trimmed(form.locateAddr),
             description: trimmed(form.description), illegalTime: trimmed(form.illegalTime),
-            lat: place.wgs84.lat, lng: place.wgs84.lng)
+            lat: place?.wgs84.lat ?? 0, lng: place?.wgs84.lng ?? 0)
     }
 
     /// formState 从一条举报填出表单的七个字段（单元测试用）。

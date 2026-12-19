@@ -82,9 +82,9 @@ struct VideoIntakeModelTests {
         "说明没读出什么，用户才知道该填什么",
         arguments: [
             (sampleFrameResult(), "已识别时间和位置，请核对"),
-            (sampleFrameResult(hasGPS: false), "已识别时间，没有识别出位置，请在地图上点选"),
+            (sampleFrameResult(hasGPS: false), "已识别时间，没有识别出位置，可在地图上点选"),
             (sampleFrameResult(time: ""), "已识别位置，没有识别出时间，请手动填写"),
-            (sampleFrameResult(time: "", hasGPS: false), "没有识别出时间和位置，请手动填写并在地图上点选"),
+            (sampleFrameResult(time: "", hasGPS: false), "没有识别出时间和位置，请手动填写，也可在地图上点选"),
         ])
     func saysWhatItCouldNotRead(result: WeizhangFrameResult, message: String) async throws {
         let rig = IntakeRig(recognizer: ScriptedRecognizer([.result(result)]))

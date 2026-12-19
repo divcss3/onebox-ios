@@ -80,7 +80,7 @@ struct MapPickerView: View {
         Image(systemName: "mappin")
             .resizable()
             .scaledToFit()
-            .frame(height: Self.pinHeight)
+            .frame(width: Self.pinHeight, height: Self.pinHeight)
             .foregroundStyle(.danger)
             .offset(x: marker.x, y: marker.y - Self.pinHeight / 2)
             .allowsHitTesting(false)

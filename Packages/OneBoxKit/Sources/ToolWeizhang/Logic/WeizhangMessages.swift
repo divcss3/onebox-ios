@@ -233,9 +233,9 @@ public enum WeizhangMessages {
     public static let uploadIncomplete = "视频没有传完整，请重新选择视频再试"
     public static let recognitionFailed = "识别失败，请手动填写"
     public static let recognizedBoth = "已识别时间和位置，请核对"
-    public static let recognizedTimeOnly = "已识别时间，没有识别出位置，请在地图上点选"
+    public static let recognizedTimeOnly = "已识别时间，没有识别出位置，可在地图上点选"
     public static let recognizedPlaceOnly = "已识别位置，没有识别出时间，请手动填写"
-    public static let recognizedNothing = "没有识别出时间和位置，请手动填写并在地图上点选"
+    public static let recognizedNothing = "没有识别出时间和位置，请手动填写，也可在地图上点选"
 
     public static func videoTooLarge(gigabytes: Int) -> String {
         "视频太大了，最大 \(gigabytes) GB"
@@ -290,7 +290,7 @@ public enum WeizhangMessages {
     public static let mapFailed = "地图加载失败"
     public static let locating = "正在定位…"
     public static let relocate = "定位"
-    public static let pickLocation = "点击地图，选择违法发生的位置"
+    public static let pickLocation = "点击地图，选择违法发生的位置（可选）"
     public static let addressUnknown = "没有查到这个位置的地址"
     public static let locateFailed = "定位失败，请重试"
 
@@ -349,7 +349,6 @@ public enum WeizhangMessages {
     public static let errorVideo = "请先选择视频"
     public static let errorIllegalTime = "请填写违法时间"
     public static let errorIllegalTimeFormat = "时间格式应为 2026-11-20 10:00:00"
-    public static let errorPlace = "请先确定违法位置：识别画面里的经纬度，或在地图上点选"
     public static let errorClip = "结束点要在开始点之后"
     public static let errorCarNum = PlateValidation.errorMessage
     public static let errorIllegalAddr = "请填写违法地址"

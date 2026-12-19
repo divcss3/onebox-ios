@@ -65,12 +65,13 @@ func samplePreset(_ id: Int, _ address: String = "") -> WeizhangPreset {
 
 func sampleReport(
     id: Int = 1, status: WeizhangReportStatus = .scheduled, carNum: String = "粤B11111",
-    submitAt: String = "2026-12-09T02:00:00Z", nextTryAt: String? = nil, attempts: Int = 0, lastError: String = ""
+    submitAt: String = "2026-12-09T02:00:00Z", nextTryAt: String? = nil, attempts: Int = 0, lastError: String = "",
+    lat: Double = 22.5431, lng: Double = 114.0579
 ) -> WeizhangReport {
     WeizhangReport(
         id: id, status: status, carNum: carNum, carType: "01", carTypeLabel: "蓝牌", reportType: 8,
         reportTypeLabel: "变道不打灯", illegalAddr: "示例大道与示例路交叉口", locateAddr: "示例大道与示例路交叉口附近",
-        description: "", illegalTime: "2026-12-07 08:15:30", lat: 22.5431, lng: 114.0579, clipStart: 3.5, clipEnd: 12,
+        description: "", illegalTime: "2026-12-07 08:15:30", lat: lat, lng: lng, clipStart: 3.5, clipEnd: 12,
         videoName: "fixture-clip-\(id).mp4", videoSize: 23_456_789, submitAt: submitAt, nextTryAt: nextTryAt,
         attempts: attempts, lastError: lastError, createdAt: "2026-12-07T10:00:00Z", shots: [])
 }
@@ -79,13 +80,14 @@ func sampleReport(
 func detailReport(
     id: Int = 1, status: WeizhangReportStatus = .scheduled, attempts: Int = 0, lastError: String = "",
     nextTryAt: String? = nil, submitAt: String = "2026-11-22T22:00:00Z", submittedAt: String? = nil,
-    expiresAt: String? = nil, description: String = "变道没有打灯", locateAddr: String = "广东省深圳市福田区深南大道"
+    expiresAt: String? = nil, description: String = "变道没有打灯", locateAddr: String = "广东省深圳市福田区深南大道",
+    lat: Double = 22.5431, lng: Double = 114.0579
 ) -> WeizhangReport {
     let megabyte: Int64 = 1_048_576
     return WeizhangReport(
         id: id, status: status, carNum: "粤B11111", carType: "02", carTypeLabel: "小型汽车号牌", reportType: 8,
         reportTypeLabel: "变道不打灯", illegalAddr: "深南大道与益田路交叉口", locateAddr: locateAddr,
-        description: description, illegalTime: "2026-11-20 10:00:00", lat: 22.5431, lng: 114.0579, clipStart: 3,
+        description: description, illegalTime: "2026-11-20 10:00:00", lat: lat, lng: lng, clipStart: 3,
         clipEnd: 14.5, videoName: "DRIVE0001.MP4", videoSize: 5 * megabyte, submitAt: submitAt, nextTryAt: nextTryAt,
         attempts: attempts, lastError: lastError, submittedAt: submittedAt, expiresAt: expiresAt,
         createdAt: "2026-11-20T04:30:00Z",

@@ -175,8 +175,9 @@ public final class MapPickerModel {
     }
 
     /// markerOffset 是标记相对取景框中心的偏移：标记属于地点而不是屏幕，位置按眼前的视图算，拖动和缩放时它跟着地图走，大小不变。
+    /// 底图还没取回来（或取失败）时也算：位置已经定了，不能等底图。
     public var markerOffset: MapPixel? {
-        guard let target = selected, shown != nil else { return nil }
+        guard let target = selected else { return nil }
         return Mercator.offset(from: center, to: target, zoom: zoom)
     }
 

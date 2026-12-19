@@ -204,5 +204,6 @@ struct WeizhangFormatTests {
     @Test("坐标写六位小数")
     func coordinatesWithSixDecimals() {
         #expect(WeizhangFormat.coordinates(lat: 22.5431, lng: 114.0579) == "22.543100, 114.057900")
+        #expect(WeizhangFormat.coordinates(lat: 0, lng: 0) == "")
     }
 }

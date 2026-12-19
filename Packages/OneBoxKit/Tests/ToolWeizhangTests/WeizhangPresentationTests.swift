@@ -143,7 +143,7 @@ struct WeizhangPresentationTests {
                 == .init(text: "正在定位…", isMuted: false))
         #expect(
             WeizhangPresentation.locationCaption(place: nil, locating: false)
-                == .init(text: "点击地图，选择违法发生的位置", isMuted: true))
+                == .init(text: "点击地图，选择违法发生的位置（可选）", isMuted: true))
         #expect(
             WeizhangPresentation.locationCaption(place: place(address: "示例大道 靠近示例路约 30 米"), locating: false)
                 == .init(text: "示例大道 靠近示例路约 30 米", isMuted: false))

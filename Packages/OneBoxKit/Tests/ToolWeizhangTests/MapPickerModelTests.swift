@@ -167,8 +167,8 @@ struct MapPickerModelTests {
         #expect(close(marker.x, 0, 6) && close(marker.y, 0, 6))
     }
 
-    @Test("第一张图到之前显示「正在加载」，没有标记")
-    func loadingBeforeTheFirstMap() async {
+    @Test("第一张图到之前显示「正在加载」，但标记已经落在位置上")
+    func loadingBeforeTheFirstMap() async throws {
         let latch = Latch()
         let rig = MapLoaderRig([.gated(latch, MapLoaderRig.picture)])
         let model = MapPickerModel(point: shenzhen, loader: rig.loader)
@@ -176,7 +176,9 @@ struct MapPickerModelTests {
         await settle()
 
         #expect(model.showsLoading)
-        #expect(model.markerOffset == nil)
+        // 位置已经定了，不能等底图：标记先画在取景框正中。
+        let marker = try #require(model.markerOffset)
+        #expect(close(marker.x, 0, 6) && close(marker.y, 0, 6))
         #expect(model.imagePlacement == nil)
 
         await latch.open()

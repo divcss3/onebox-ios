@@ -25,6 +25,13 @@ struct MapLocationSection: View {
                         AccessibilityNotification.Announcement(text).post()
                     }
             }
+            // 地图跟着位置走：识别出来的位置晚于地图出现（编辑时也一样），用 task(id:) 一出现或一换就同步。
+            .task(id: place?.gcj02) {
+                map.pointChanged(to: place?.gcj02)
+            }
+            .onChange(of: locating, initial: true) { _, busy in
+                map.busyChanged(to: busy)
+            }
         } else {
             Text(WeizhangMessages.mapUnavailable)
                 .font(Typography.rowDetail)

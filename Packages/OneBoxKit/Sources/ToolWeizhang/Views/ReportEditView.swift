@@ -37,8 +37,6 @@ struct ReportEditView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("weizhang.edit")
-        .onChange(of: model.place?.gcj02) { _, point in map.pointChanged(to: point) }
-        .onChange(of: model.locating) { _, busy in map.busyChanged(to: busy) }
     }
 
     private var locationSection: some View {

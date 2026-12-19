@@ -57,6 +57,8 @@ struct WeizhangDetailRowsTests {
         let list = rows(detailReport(description: "", locateAddr: ""))
         #expect(value(list, .description) == nil)
         #expect(value(list, .locate) == nil)
+        let noPosition = rows(detailReport(lat: 0, lng: 0))
+        #expect(value(noPosition, .coordinates) == nil)
         let blank = rows(detailReport(description: "   ", locateAddr: " \n"))
         #expect(value(blank, .description) == nil, "只有空白也算没填")
         #expect(value(blank, .locate) == nil)

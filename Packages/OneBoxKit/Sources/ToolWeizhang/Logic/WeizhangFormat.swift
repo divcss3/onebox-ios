@@ -140,9 +140,11 @@ public enum WeizhangFormat {
         return back.year == year && back.month == month && back.day == day
     }
 
-    /// coordinates 写 `22.543100, 114.057900`：六位小数约 0.1 米。对应 Web 的 `formatCoordinates`。
+    /// coordinates 写 `22.543100, 114.057900`：六位小数约 0.1 米。对应 Web 的 `formatCoordinates`；
+    /// (0, 0) 表示没有定位置，返回空串，详情里不占一行。
     public static func coordinates(lat: Double, lng: Double) -> String {
-        String(format: "%.6f, %.6f", lat, lng)
+        if lat == 0 && lng == 0 { return "" }
+        return String(format: "%.6f, %.6f", lat, lng)
     }
 
     /// markTime 把一个 UTC 毫秒时刻写成北京时间 `2026-11-20 10:00:00`，毫秒舍去，与设备所在的时区无关。

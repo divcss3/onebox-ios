@@ -523,15 +523,14 @@ struct ReportEditorModelTests {
 
         await rig.model.save()
 
-        // 车牌默认只有「粤B」，不是一个完整的车牌，和别的必填项一样要提示。
-        #expect(
-            Set(rig.model.visibleErrors.keys) == [.illegalAddr, .illegalTime, .place, .shots, .video, .clip, .carNum])
+        // 车牌默认只有「粤B」，不是一个完整的车牌，和别的必填项一样要提示；位置是选填的，不在这里。
+        #expect(Set(rig.model.visibleErrors.keys) == [.illegalAddr, .illegalTime, .shots, .video, .clip, .carNum])
         #expect(rig.model.visibleErrors[.shots] == "需要截取 3 张图片（已有 0 张）")
-        // 列出来的顺序固定：视频、时间、位置、起止点、截图、车牌、地址、描述。
+        // 列出来的顺序固定：视频、时间、起止点、截图、车牌、地址、描述。
         #expect(
             rig.model.problems == [
-                "请先选择视频", "请填写违法时间", "请先确定违法位置：识别画面里的经纬度，或在地图上点选", "结束点要在开始点之后",
-                "需要截取 3 张图片（已有 0 张）", PlateValidation.errorMessage, "请填写违法地址",
+                "请先选择视频", "请填写违法时间", "结束点要在开始点之后", "需要截取 3 张图片（已有 0 张）",
+                PlateValidation.errorMessage, "请填写违法地址",
             ])
         #expect(await rig.writer.created.isEmpty)
     }
@@ -615,6 +614,23 @@ struct ReportEditorModelTests {
                     illegalTime: "2026-11-20 10:00:00", lat: 22.5431, lng: 114.0579, shotTimes: [14, 18.5, 22.25]))
         // 三张图的内容各不相同，才分得出顺序。
         #expect(sent.shots == [14.0, 18.5, 22.25].map { shotFrame($0).jpeg })
+    }
+
+    @Test("没有识别到位置也没在地图上点选时照样能保存，位置按 0 提交")
+    func savesWithoutAPositionWhenNoneWasRecognizedOrPicked() async throws {
+        let rig = EditorRig(
+            recognizer: ScriptedRecognizer([.result(sampleFrameResult(time: "2026-11-20 10:00:00", hasGPS: false))]))
+        try await rig.chooseAndSettle()
+        rig.fillRest()
+        #expect(rig.model.place == nil)
+        #expect(await rig.geo.calls.isEmpty)
+
+        let report = await rig.model.save()
+
+        #expect(report != nil)
+        let sent = try #require(await rig.writer.created.first?.meta)
+        #expect(sent.lat == 0)
+        #expect(sent.lng == 0)
     }
 
     @Test("提交的是 WGS-84 的位置，不是地图用的那一套")

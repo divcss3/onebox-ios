@@ -107,7 +107,7 @@ final class WeizhangVideoTests: XCTestCase {
 
         let summary = item("weizhang.new.recognition.message", in: app)
         XCTAssertTrue(summary.waitForExistence(timeout: 15))
-        XCTAssertEqual(summary.label, "已识别时间，没有识别出位置，请在地图上点选")
+        XCTAssertEqual(summary.label, "已识别时间，没有识别出位置，可在地图上点选")
         XCTAssertTrue(item("weizhang.new.readout.place", in: app).label.contains("没有识别出"))
         attachScreenshot("weizhang-new-partial-light-standard")
     }
@@ -119,7 +119,7 @@ final class WeizhangVideoTests: XCTestCase {
 
         let summary = item("weizhang.new.recognition.message", in: app)
         XCTAssertTrue(summary.waitForExistence(timeout: 15))
-        XCTAssertEqual(summary.label, "没有识别出时间和位置，请手动填写并在地图上点选")
+        XCTAssertEqual(summary.label, "没有识别出时间和位置，请手动填写，也可在地图上点选")
         XCTAssertTrue(item("weizhang.new.readout.time", in: app).label.contains("没有识别出"))
         XCTAssertTrue(item("weizhang.new.readout.place", in: app).label.contains("没有识别出"))
         XCTAssertFalse(item("weizhang.new.readout.time.raw", in: app).exists, "原文是空的就不多占一行")

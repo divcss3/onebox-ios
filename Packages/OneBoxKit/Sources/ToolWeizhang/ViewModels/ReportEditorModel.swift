@@ -36,7 +36,7 @@ public struct ReportShot: Identifiable, Equatable, Sendable {
 public final class ReportEditorModel {
     /// ErrorKey 是校验错误属于哪一项。声明的顺序就是「还有几项没有完成」里的顺序。
     public enum ErrorKey: Int, CaseIterable, Sendable {
-        case video, illegalTime, place, clip, shots, carNum, illegalAddr, description
+        case video, illegalTime, clip, shots, carNum, illegalAddr, description
     }
 
     /// PlateNote 是粘贴车牌图识别的进展；没有识别过时 `message` 为空。
@@ -229,7 +229,6 @@ public final class ReportEditorModel {
         } else if !WeizhangFormat.isIllegalTime(time) {
             found[.illegalTime] = WeizhangMessages.errorIllegalTimeFormat
         }
-        if place == nil { found[.place] = WeizhangMessages.errorPlace }
         if !(clip.end > clip.start) { found[.clip] = WeizhangMessages.errorClip }
         if shots.count != shotCount {
             found[.shots] = WeizhangMessages.errorShots(need: shotCount, have: shots.count)
@@ -292,14 +291,15 @@ public final class ReportEditorModel {
     }
 
     private func buildMeta() -> WeizhangReportMeta? {
-        guard let place, let carNum = PlateValidation.validate(form.carNum) else { return nil }
+        guard let carNum = PlateValidation.validate(form.carNum) else { return nil }
+        // 位置是选填的：没定位置时两套坐标都按 0 提交。
         return WeizhangReportMeta(
             uploadID: intake.upload.sessionID, clipStart: Self.round2(clip.start), clipEnd: Self.round2(clip.end),
             carNum: carNum, carType: form.carType, reportType: form.reportType,
             illegalAddr: Self.trimmed(form.illegalAddr), locateAddr: Self.trimmed(form.locateAddr),
             description: Self.trimmed(form.description), illegalTime: Self.trimmed(form.illegalTime),
             // 提交与照片的 EXIF 都用 WGS-84（行车记录仪和手机给的就是它）。
-            lat: place.wgs84.lat, lng: place.wgs84.lng, shotTimes: shots.map { Self.round2($0.time) })
+            lat: place?.wgs84.lat ?? 0, lng: place?.wgs84.lng ?? 0, shotTimes: shots.map { Self.round2($0.time) })
     }
 
     // MARK: 清理
