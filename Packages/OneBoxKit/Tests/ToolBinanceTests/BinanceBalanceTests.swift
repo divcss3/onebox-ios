@@ -6,7 +6,12 @@ import Testing
 @Suite @MainActor struct BinanceBalanceTests {
     @Test func formatsDecimalStringsWithoutFloat() {
         #expect(BinanceBalanceFormat.usdt("125.5") == "125.50")
-        #expect(BinanceBalanceFormat.usdt("1000000.12345678") == "1,000,000.12345678")
+        #expect(BinanceBalanceFormat.usdt("1000000.12345678") == "1,000,000.12")
+        #expect(BinanceBalanceFormat.usdt("1201.31566697") == "1,201.32")
+        #expect(BinanceBalanceFormat.usdt("999.995") == "1,000.00")
+        #expect(BinanceBalanceFormat.usdt("1.005") == "1.01")
+        #expect(BinanceBalanceFormat.usdt("-0.004") == "0.00")
+        #expect(BinanceBalanceFormat.usdt("-1.235") == "-1.24")
         #expect(BinanceBalanceFormat.usdt("0") == "0.00")
         #expect(BinanceBalanceFormat.usdt("") == "—")
     }

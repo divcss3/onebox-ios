@@ -2,14 +2,10 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// BalanceCardView 是页面顶部的账户总余额：USDT 计价的钱包余额汇总与已开通钱包明细，不包含合约未实现盈亏。
+/// BalanceCardView 是页面顶部的账户总余额：USDT 计价的钱包余额汇总，不包含合约未实现盈亏。
 struct BalanceCardView: View {
     let balance: BinanceAccountBalance?
     let error: String
-
-    private var activeWallets: [BinanceWalletBalance] {
-        (balance?.wallets ?? []).filter { $0.activate }
-    }
 
     var body: some View {
         OneBoxCard {
@@ -32,16 +28,6 @@ struct BalanceCardView: View {
                             .foregroundStyle(.ink)
                             .accessibilityIdentifier("binance.balance.total")
                     }
-                }
-                if let balance, !activeWallets.isEmpty {
-                    Text(
-                        verbatim: activeWallets.map {
-                            "\($0.walletName) \(BinanceBalanceFormat.usdt($0.balance)) \(balance.quoteAsset)"
-                        }.joined(separator: " · ")
-                    )
-                    .font(Typography.caption)
-                    .foregroundStyle(.inkSoft)
-                    .accessibilityIdentifier("binance.balance.wallets")
                 }
                 if !error.isEmpty {
                     Text(error)

@@ -1,7 +1,7 @@
 import Foundation
 import OneBoxCore
 
-/// BinanceBalanceFormat 是钱包余额的显示格式：按十进制字符串分组、至少两位小数，不转 float；口径对齐 Web `formatBalance`。
+/// BinanceBalanceFormat 是钱包余额的显示格式：按十进制字符串四舍五入到两位小数并加千分位，不转 float；口径对齐 Web `formatBalance`。
 public enum BinanceBalanceFormat {
     public static func usdt(_ text: String) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -18,11 +18,27 @@ public enum BinanceBalanceFormat {
         }
         var whole = String(wholePart)
         while whole.count > 1 && whole.hasPrefix("0") { whole.removeFirst() }
-        let grouped = groupThousands(whole)
-        var fraction = fractionPart
-        while fraction.hasSuffix("0") { fraction.removeLast() }
-        while fraction.count < 2 { fraction += "0" }
-        return (negative ? "-" : "") + grouped + "." + fraction
+        let padded = fractionPart + "000"
+        let thirdIndex = padded.index(padded.startIndex, offsetBy: 2)
+        var digits = Array(whole + String(padded.prefix(2)))
+        if (padded[thirdIndex].wholeNumberValue ?? 0) >= 5 {
+            var i = digits.count - 1
+            while i >= 0 {
+                let value = digits[i].wholeNumberValue ?? 0
+                if value < 9 {
+                    digits[i] = String(value + 1)
+                    break
+                }
+                digits[i] = "0"
+                i -= 1
+            }
+            if i < 0 { digits.insert("1", at: 0) }
+        }
+        let rounded = String(digits)
+        let roundedWhole = String(rounded.prefix(rounded.count - 2))
+        let fraction = String(rounded.suffix(2))
+        if roundedWhole == "0" && fraction == "00" { return "0.00" }
+        return (negative ? "-" : "") + groupThousands(roundedWhole) + "." + fraction
     }
 
     private static func groupThousands(_ digits: String) -> String {
