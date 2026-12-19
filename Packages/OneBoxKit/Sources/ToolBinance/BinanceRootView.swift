@@ -23,11 +23,15 @@ public struct BinanceRootView: View {
 private enum BinanceSheet: Identifiable {
     case pair(PairEditorDraft)
     case order(BinancePair)
+    case manualClose(ManualCloseDraft)
+    case modify(ModifyOrderDraft)
 
     var id: String {
         switch self {
         case .pair(let draft): "pair-\(draft.id)"
         case .order(let p): "order-\(p.symbol)"
+        case .manualClose(let draft): "manualClose-\(draft.id)"
+        case .modify(let draft): "modify-\(draft.id)"
         }
     }
 }
@@ -114,6 +118,16 @@ private struct BinancePage: View {
                     observedAt: model.state?.observedAt,
                     onBuy: { Task { await order(pair, side: .long) } },
                     onSell: { Task { await order(pair, side: .short) } })
+            case .manualClose(let draft):
+                ManualCloseSheet(
+                    draft: draft, busy: model.busy == .close,
+                    onCancel: { sheet = nil },
+                    onSubmit: { Task { await submitManualClose(draft) } })
+            case .modify(let draft):
+                ModifyOrderSheet(
+                    draft: draft, busy: model.busy == .modify,
+                    onCancel: { sheet = nil },
+                    onSubmit: { Task { await submitModify(draft) } })
             }
         }
     }
@@ -156,7 +170,8 @@ private struct BinancePage: View {
                             onToggleDetails: { toggleDetails(position.id) },
                             detailsOpen: expandedPositions.contains(position.id),
                             onCloseTap: { handleCloseTap(position) },
-                            onCloseConfirm: { confirmClose(position) })
+                            onCloseConfirm: { confirmClose(position) },
+                            onManualClose: { sheet = .manualClose(ManualCloseDraft(position: position)) })
                     }
                 }
             }
@@ -174,7 +189,8 @@ private struct BinancePage: View {
                                     await model.cancel(
                                         BinanceCancelRequest(symbol: order.symbol, id: order.id))
                                 }
-                            })
+                            },
+                            onEdit: { field in openModify(order, field: field) })
                     }
                 }
             }
@@ -259,6 +275,32 @@ private struct BinancePage: View {
 
     private func orderResetKey(_ pair: BinancePair) -> AnyHashable {
         "\(pair.symbol)|\(model.writesBlocked)|\(model.state?.observedAt ?? 0)"
+    }
+
+    private func openModify(_ order: BinanceOrder, field: BinanceOrderEditField) {
+        let maxQty: Double? =
+            BinanceOrderEdit.closes(order)
+            ? (model.positions.first { $0.symbol == order.symbol && $0.side == order.positionSide }?.qty ?? 0)
+            : nil
+        sheet = .modify(ModifyOrderDraft(order: order, field: field, maxQty: maxQty))
+    }
+
+    private func submitManualClose(_ draft: ManualCloseDraft) async {
+        guard let body = draft.body() else { return }
+        if let err = await model.closeLimit(body) {
+            draft.failure = err
+            return
+        }
+        sheet = nil
+    }
+
+    private func submitModify(_ draft: ModifyOrderDraft) async {
+        guard let body = draft.body() else { return }
+        if let err = await model.modify(body) {
+            draft.failure = err
+            return
+        }
+        sheet = nil
     }
 
     private func toggleDetails(_ id: String) {

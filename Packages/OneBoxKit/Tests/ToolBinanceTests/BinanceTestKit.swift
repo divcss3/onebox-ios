@@ -21,6 +21,8 @@ final class ScriptedBinanceAPI: BinanceAPI {
     var stateReply: Result<BinanceReply, Error> = .failure(URLError(.unknown))
     var lastOrder: BinanceOrderRequest?
     var lastClose: BinanceCloseRequest?
+    var lastCloseLimit: BinanceCloseLimitRequest?
+    var lastModify: BinanceModifyOrderRequest?
     var lastCancel: BinanceCancelRequest?
 
     func state() async throws -> BinanceReply { try stateReply.get() }
@@ -33,6 +35,14 @@ final class ScriptedBinanceAPI: BinanceAPI {
     }
     func close(_ request: BinanceCloseRequest) async throws -> BinanceReply {
         lastClose = request
+        return try stateReply.get()
+    }
+    func closeLimit(_ request: BinanceCloseLimitRequest) async throws -> BinanceReply {
+        lastCloseLimit = request
+        return try stateReply.get()
+    }
+    func modify(_ request: BinanceModifyOrderRequest) async throws -> BinanceReply {
+        lastModify = request
         return try stateReply.get()
     }
     func cancel(_ request: BinanceCancelRequest) async throws -> BinanceReply {

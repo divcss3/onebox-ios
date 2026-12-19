@@ -15,6 +15,7 @@ struct PositionCardView: View {
     let detailsOpen: Bool
     let onCloseTap: () -> Void
     let onCloseConfirm: () -> Void
+    let onManualClose: () -> Void
 
     private var gauge: BinanceGauge { BinanceGauge.make(position: position) }
     private var idKey: String { position.id }
@@ -27,23 +28,13 @@ struct PositionCardView: View {
                 GaugeBarView(gauge: gauge)
                     .accessibilityIdentifier("binance.position.\(idKey).gauge")
                 actionRow
+                if writesBlocked {
+                    Text(blockReason)
+                        .font(Typography.caption)
+                        .foregroundStyle(.inkSoft)
+                }
                 if detailsOpen {
                     detailsGrid
-                    OneBoxButton(
-                        closeArmed ? BinanceMessages.confirmCloseMaker : BinanceMessages.closeMaker,
-                        variant: .primary,
-                        isLoading: busy == .close,
-                        fullWidth: true
-                    ) {
-                        if closeArmed { onCloseConfirm() } else { onCloseTap() }
-                    }
-                    .disabled(writesBlocked || busy != nil)
-                    .accessibilityIdentifier("binance.position.\(idKey).close.full")
-                    if writesBlocked {
-                        Text(blockReason)
-                            .font(Typography.caption)
-                            .foregroundStyle(.inkSoft)
-                    }
                 }
             }
         }
@@ -96,8 +87,19 @@ struct PositionCardView: View {
                 action: onToggleDetails
             )
             if !stacked { Spacer(minLength: 0) }
-            outlineClose
+            HStack(spacing: Spacing.sm) {
+                manualClose
+                outlineClose
+            }
         }
+    }
+
+    private var manualClose: some View {
+        OneBoxButton(BinanceMessages.manualClose, variant: .secondary, size: .small) {
+            onManualClose()
+        }
+        .disabled(writesBlocked || busy != nil)
+        .accessibilityIdentifier("binance.position.\(idKey).manualClose")
     }
 
     private var outlineClose: some View {
@@ -123,25 +125,30 @@ struct PositionCardView: View {
             )
             metric(BinanceMessages.entryLabel, BinanceFormat.price(position.entry, decimals: d))
             metric(BinanceMessages.markLabel, BinanceFormat.price(position.mark, decimals: d))
-            metric(BinanceMessages.roeLabel, BinanceFormat.percent(position.roe, sign: true))
+            metric(
+                BinanceMessages.roeLabel, BinanceFormat.percent(position.roe, sign: true),
+                tone: position.roe.map(BinanceFormat.tone))
             metric(
                 BinanceMessages.targetLabel,
                 position.target > 0 ? BinanceFormat.price(position.target, decimals: d) : Format.noFigure)
             metric(
-                BinanceMessages.estCloseLabel,
-                position.closePrice > 0 ? BinanceFormat.price(position.closePrice, decimals: d) : Format.noFigure,
-                accent: position.closePrice > 0)
+                BinanceMessages.liquidationPrice,
+                BinanceFormat.liquidationPrice(position.liquidation, decimals: d),
+                identifier: "binance.position.\(idKey).liquidation")
         }
     }
 
-    private func metric(_ title: String, _ value: String, accent: Bool = false) -> some View {
+    private func metric(
+        _ title: String, _ value: String, tone: BinanceTone? = nil, accent: Bool = false, identifier: String? = nil
+    ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(title)
                 .font(Typography.caption)
                 .foregroundStyle(.inkSoft)
             Text(value)
                 .font(Typography.rowDetail.weight(.semibold))
-                .foregroundStyle(accent ? Token.link : Token.ink)
+                .foregroundStyle(tone?.color ?? (accent ? Token.link : Token.ink))
+                .accessibilityIdentifier(identifier ?? "")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

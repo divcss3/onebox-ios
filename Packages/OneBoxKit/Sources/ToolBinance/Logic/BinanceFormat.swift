@@ -18,6 +18,12 @@ public enum BinanceFormat {
         return value < 0 ? "-" + body : body
     }
 
+    /// liquidationPrice 强平价格：大于 10 万说明价格永远碰不到（写 `--`），没有给（0）写 `—`。
+    public static func liquidationPrice(_ value: Double, decimals: Int) -> String {
+        if value > 100_000 { return "--" }
+        return value > 0 ? price(value, decimals: decimals) : Format.noFigure
+    }
+
     /// qty 最多 `decimals` 位并去掉多余的 0；金额类仍带千分位。
     public static func qty(_ value: Double, decimals: Int) -> String {
         signed(value, minFraction: 0, maxFraction: decimals)

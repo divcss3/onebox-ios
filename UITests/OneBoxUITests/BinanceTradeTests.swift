@@ -55,7 +55,7 @@ final class BinanceTradeTests: XCTestCase {
         reveal(toggle, in: app)
         tapWhenSettled(toggle)
         XCTAssertTrue(
-            app.descendants(matching: .any)["binance.position.QQQUSDT-long.close.full"].waitForExistence(timeout: 8))
+            app.descendants(matching: .any)["binance.position.QQQUSDT-long.liquidation"].waitForExistence(timeout: 8))
         attachScreenshot("binance-position-expanded-light-standard")
     }
 
@@ -66,7 +66,7 @@ final class BinanceTradeTests: XCTestCase {
         reveal(toggle, in: app)
         tapWhenSettled(toggle)
         XCTAssertTrue(
-            app.descendants(matching: .any)["binance.position.QQQUSDT-long.close.full"].waitForExistence(timeout: 8))
+            app.descendants(matching: .any)["binance.position.QQQUSDT-long.liquidation"].waitForExistence(timeout: 8))
         attachScreenshot("binance-position-expanded-dark-standard")
     }
 
@@ -76,10 +76,44 @@ final class BinanceTradeTests: XCTestCase {
         let toggle = app.descendants(matching: .any)["binance.position.QQQUSDT-long.details.toggle"]
         reveal(toggle, in: app)
         tapWhenSettled(toggle)
-        let full = app.descendants(matching: .any)["binance.position.QQQUSDT-long.close.full"]
-        XCTAssertTrue(full.waitForExistence(timeout: 8))
-        reveal(full, in: app)
+        let liquidation = app.descendants(matching: .any)["binance.position.QQQUSDT-long.liquidation"]
+        // 最大字号下详情是单列，最后一格在惰性网格里还没有进无障碍树，往下滚到它出现。
+        for _ in 0..<8 where !liquidation.exists {
+            scrollPage(app, towardsTop: false)
+        }
+        XCTAssertTrue(liquidation.waitForExistence(timeout: 8))
+        if !liquidation.isHittable {
+            reveal(liquidation, in: app)
+        }
         attachScreenshot("binance-position-expanded-light-xl")
+    }
+
+    @MainActor
+    func testManualCloseTwoStep() {
+        let app = launchTool("binance", .light, .standard)
+        let card = app.descendants(matching: .any)["binance.position.QQQUSDT-long"]
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        let manual = app.descendants(matching: .any)["binance.position.QQQUSDT-long.manualClose"]
+        reveal(manual, in: app)
+        tapWhenSettled(manual)
+        XCTAssertTrue(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].waitForExistence(timeout: 8))
+        tapWhenSettled(app.buttons["挂单平仓"])
+        let confirm = app.buttons["确认挂单平仓"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 2))
+        tapWhenSettled(confirm)
+        XCTAssertTrue(waitForToast("success", containing: "已挂出平仓委托", in: app))
+    }
+
+    @MainActor
+    func testModifyOrderPrice() {
+        let app = launchTool("binance", .light, .standard)
+        tapWhenSettled(app.descendants(matching: .any)["binance.tab.orders"])
+        let price = app.descendants(matching: .any)["binance.order.o123456.editPrice"]
+        reveal(price, in: app)
+        tapWhenSettled(price)
+        XCTAssertTrue(app.navigationBars["修改委托价格"].waitForExistence(timeout: 8))
+        tapWhenSettled(app.buttons["保存修改"])
+        XCTAssertTrue(waitForToast("success", containing: "已修改委托", in: app))
     }
 
     @MainActor

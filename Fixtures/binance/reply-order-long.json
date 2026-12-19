@@ -27,6 +27,7 @@
           "symbol": "QQQUSDT",
           "side": "BUY",
           "tag": "买入做多",
+          "position_side": "long",
           "price": 504.9,
           "qty": 10,
           "filled": 0,

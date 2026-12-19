@@ -9,6 +9,7 @@ struct OrderCardView: View {
     let writesBlocked: Bool
     let busy: BinanceBusy?
     let onCancel: () -> Void
+    let onEdit: (BinanceOrderEditField) -> Void
 
     private var tagTone: BinanceTone {
         order.side == .buy ? .rise : .fall
@@ -18,7 +19,9 @@ struct OrderCardView: View {
         OneBoxCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 header
-                OrderCardMetrics(order: order)
+                OrderCardMetrics(
+                    order: order, editable: BinanceOrderEdit.isEditable(order),
+                    canEdit: !writesBlocked && busy == nil, onEdit: onEdit)
                 OneBoxButton(BinanceMessages.cancelOrder, variant: .secondary, isLoading: busy == .cancel) {
                     onCancel()
                 }
@@ -59,11 +62,14 @@ struct OrderCardView: View {
     }
 }
 
-/// OrderCardMetrics 是委托卡中间的三列读数区。
+/// OrderCardMetrics 是委托卡中间的三列读数区；普通限价单的价格与数量可点开修改。
 private struct OrderCardMetrics: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     let order: BinanceOrder
+    let editable: Bool
+    let canEdit: Bool
+    let onEdit: (BinanceOrderEditField) -> Void
 
     var body: some View {
         metricsGrid
@@ -78,17 +84,65 @@ private struct OrderCardMetrics: View {
                 repeating: GridItem(.flexible(), spacing: Spacing.md), count: typeSize.isAccessibilitySize ? 1 : 3),
             spacing: Spacing.md
         ) {
-            metric(
-                BinanceMessages.orderPrice,
-                BinanceFormat.price(order.price, decimals: order.priceDecimals), accent: true)
+            priceMetric
             metric(
                 BinanceMessages.markLabel,
                 BinanceFormat.price(order.mark, decimals: order.priceDecimals))
+            qtyMetric
+        }
+    }
+
+    @ViewBuilder private var priceMetric: some View {
+        if editable {
+            editMetric(
+                BinanceMessages.orderPrice, BinanceFormat.price(order.price, decimals: order.priceDecimals),
+                accent: true, id: "binance.order.\(order.id).editPrice", field: .price)
+        } else {
+            metric(
+                BinanceMessages.orderPrice,
+                BinanceFormat.price(order.price, decimals: order.priceDecimals), accent: true)
+        }
+    }
+
+    @ViewBuilder private var qtyMetric: some View {
+        if editable {
+            editMetric(
+                BinanceMessages.orderQty,
+                BinancePresentation.orderQtyText(
+                    qty: order.qty, filled: order.filled, decimals: order.qtyDecimals),
+                accent: false, id: "binance.order.\(order.id).editQty", field: .qty)
+        } else {
             metric(
                 BinanceMessages.orderQty,
                 BinancePresentation.orderQtyText(
                     qty: order.qty, filled: order.filled, decimals: order.qtyDecimals))
         }
+    }
+
+    private func editMetric(
+        _ title: String, _ value: String, accent: Bool, id: String, field: BinanceOrderEditField
+    ) -> some View {
+        Button {
+            onEdit(field)
+        } label: {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                HStack(spacing: Spacing.xs) {
+                    Text(title).font(Typography.caption).foregroundStyle(.inkSoft)
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.inkSoft)
+                }
+                Text(value)
+                    .font(Typography.rowDetail.weight(.semibold))
+                    .foregroundStyle(accent ? Token.link : Token.ink)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!canEdit)
+        .opacity(canEdit ? 1 : 0.6)
+        .accessibilityIdentifier(id)
     }
 
     private func metric(_ title: String, _ value: String, accent: Bool = false) -> some View {

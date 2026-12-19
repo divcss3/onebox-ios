@@ -26,20 +26,39 @@ public enum BinanceMessages {
     public static let positionDetails = "仓位详情"
     public static let closePosition = "一键平仓"
     public static let confirmClose = "确认平仓"
+    public static let manualClose = "平仓"
     public static let quantityLabel = "持仓数量"
     public static let entryLabel = "开仓均价"
     public static let markLabel = "当前标记价"
     public static let roeLabel = "收益率 (ROE)"
     public static let targetLabel = "目标止盈价"
-    public static let estCloseLabel = "预计平仓挂单价"
-    public static let closeMaker = "一键平仓 (挂Maker单)"
-    public static let confirmCloseMaker = "确认平仓 (挂Maker单)"
+    public static let liquidationPrice = "强平价格"
+
+    // MARK: 平仓弹层
+
+    public static let manualCloseHint = "只挂 Maker 限价单，不会立即成交。"
+    public static let manualCloseAction = "挂单平仓"
+    public static let confirmManualClose = "确认挂单平仓"
+    public static func manualCloseTitle(_ symbol: String) -> String { "平仓 · \(symbol)" }
 
     // MARK: 委托
 
     public static let orderPrice = "委托价格"
     public static let orderQty = "委托数量"
     public static let cancelOrder = "撤单"
+    public static let editOrderPrice = "修改委托价格"
+    public static let editOrderQty = "修改委托数量"
+    public static let saveEdit = "保存修改"
+    public static let orderModified = "已修改委托"
+
+    // MARK: 改单校验
+
+    public static let invalidNumber = "请输入有效的数字"
+    public static let priceMustBePositive = "价格要大于 0"
+    public static let qtyMustBePositive = "数量要大于 0"
+    public static let qtyExceedsPosition = "委托数量不能超过当前持仓数量"
+    public static func priceTooPrecise(_ decimals: Int) -> String { "价格最多 \(decimals) 位小数" }
+    public static func qtyTooPrecise(_ decimals: Int) -> String { "数量最多 \(decimals) 位小数" }
 
     // MARK: 下单弹窗
 

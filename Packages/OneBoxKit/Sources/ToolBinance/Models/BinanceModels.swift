@@ -89,6 +89,7 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
     public let unrealized: Double
     public let roe: Double?
     public let closePrice: Double
+    public let liquidation: Double
     public let target: Double
     public let progress: Double
     public let configured: Bool
@@ -104,6 +105,7 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
         case unrealized
         case roe
         case closePrice = "close_price"
+        case liquidation
         case target
         case progress
         case configured
@@ -121,6 +123,7 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
         unrealized = try c.decode(Double.self, forKey: .unrealized)
         roe = try c.decodeIfPresent(Double.self, forKey: .roe)
         closePrice = try c.decodeIfPresent(Double.self, forKey: .closePrice) ?? 0
+        liquidation = try c.decodeIfPresent(Double.self, forKey: .liquidation) ?? 0
         target = try c.decodeIfPresent(Double.self, forKey: .target) ?? 0
         progress = try c.decodeIfPresent(Double.self, forKey: .progress) ?? 0
         configured = try c.decodeIfPresent(Bool.self, forKey: .configured) ?? false
@@ -134,6 +137,7 @@ public struct BinanceOrder: Sendable, Equatable, Decodable, Identifiable {
     public let id: String
     public let symbol: String
     public let side: BinanceOrderSide
+    public let positionSide: BinanceSide
     public let tag: String
     public let price: Double
     public let qty: Double
@@ -147,6 +151,7 @@ public struct BinanceOrder: Sendable, Equatable, Decodable, Identifiable {
         case id
         case symbol
         case side
+        case positionSide = "position_side"
         case tag
         case price
         case qty
@@ -162,6 +167,7 @@ public struct BinanceOrder: Sendable, Equatable, Decodable, Identifiable {
         id = try c.decode(String.self, forKey: .id)
         symbol = try c.decode(String.self, forKey: .symbol)
         side = try c.decode(BinanceOrderSide.self, forKey: .side)
+        positionSide = try c.decodeIfPresent(BinanceSide.self, forKey: .positionSide) ?? .long
         tag = try c.decode(String.self, forKey: .tag)
         price = try c.decode(Double.self, forKey: .price)
         qty = try c.decode(Double.self, forKey: .qty)

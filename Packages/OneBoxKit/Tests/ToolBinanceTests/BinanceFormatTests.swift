@@ -18,4 +18,11 @@ struct BinanceFormatTests {
         #expect(BinanceFormat.dollar(50) == "+$50.00")
         #expect(BinanceFormat.dollar(-12.65) == "-$12.65")
     }
+
+    @Test func liquidationPrice() {
+        #expect(BinanceFormat.liquidationPrice(495.2, decimals: 2) == "495.20")
+        #expect(BinanceFormat.liquidationPrice(100_000, decimals: 2) == "100000.00")
+        #expect(BinanceFormat.liquidationPrice(100_000.01, decimals: 2) == "--")
+        #expect(BinanceFormat.liquidationPrice(0, decimals: 2) == "—")
+    }
 }

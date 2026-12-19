@@ -9,6 +9,7 @@ public enum BinanceBusy: String, Sendable, Equatable {
     case close
     case cancel
     case pair
+    case modify
 }
 
 /// BinanceMainTab 是「持有仓位 / 当前委托」分段。
@@ -119,15 +120,23 @@ public final class BinanceViewModel {
     }
 
     public func order(_ request: BinanceOrderRequest, done: String) async {
-        await perform(.order, done: done) { try await $0.order(request) }
+        _ = await perform(.order, done: done) { try await $0.order(request) }
     }
 
     public func close(_ request: BinanceCloseRequest) async {
-        await perform(.close, done: BinanceMessages.closed) { try await $0.close(request) }
+        _ = await perform(.close, done: BinanceMessages.closed) { try await $0.close(request) }
+    }
+
+    public func closeLimit(_ request: BinanceCloseLimitRequest) async -> String? {
+        await perform(.close, done: BinanceMessages.closed) { try await $0.closeLimit(request) }
+    }
+
+    public func modify(_ request: BinanceModifyOrderRequest) async -> String? {
+        await perform(.modify, done: BinanceMessages.orderModified) { try await $0.modify(request) }
     }
 
     public func cancel(_ request: BinanceCancelRequest) async {
-        await perform(.cancel, done: BinanceMessages.cancelled) { try await $0.cancel(request) }
+        _ = await perform(.cancel, done: BinanceMessages.cancelled) { try await $0.cancel(request) }
     }
 
     public func addPair(_ body: BinancePairWrite) async -> String? {
@@ -144,10 +153,11 @@ public final class BinanceViewModel {
 
     public func dismissUncertainty() { uncertain = "" }
 
+    @discardableResult
     private func perform(
         _ kind: BinanceBusy, done: String, task: (any BinanceTradeAPI) async throws -> BinanceReply
-    ) async {
-        guard busy == nil else { return }
+    ) async -> String? {
+        guard busy == nil else { return nil }
         busy = kind
         defer { busy = nil }
         do {
@@ -156,13 +166,16 @@ public final class BinanceViewModel {
             apply(reply)
             uncertain = ""
             toasts.success(done)
+            return nil
         } catch {
+            let message = describeError(error)
             if !(error is CancellationError), !isGateRefusal(error) {
-                toasts.error(describeError(error))
+                toasts.error(message)
             }
             let doubt = BinanceDoubt.message(for: error)
             if !doubt.isEmpty { uncertain = doubt }
             await load()
+            return message
         }
     }
 

@@ -34,6 +34,50 @@ public struct BinanceCloseRequest: Sendable, Equatable, Encodable {
     }
 }
 
+/// BinanceCloseLimitRequest 是 `POST /api/binance/close-limit`。
+public struct BinanceCloseLimitRequest: Sendable, Equatable, Encodable {
+    public let symbol: String
+    public let side: BinanceSide
+    public let price: String
+    public let qty: String
+
+    public init(symbol: String, side: BinanceSide, price: String, qty: String) {
+        self.symbol = symbol
+        self.side = side
+        self.price = price
+        self.qty = qty
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case symbol
+        case side
+        case price
+        case qty
+    }
+}
+
+/// BinanceModifyOrderRequest 是 `POST /api/binance/modify`。
+public struct BinanceModifyOrderRequest: Sendable, Equatable, Encodable {
+    public let symbol: String
+    public let id: String
+    public let price: String
+    public let qty: String
+
+    public init(symbol: String, id: String, price: String, qty: String) {
+        self.symbol = symbol
+        self.id = id
+        self.price = price
+        self.qty = qty
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case symbol
+        case id
+        case price
+        case qty
+    }
+}
+
 /// BinanceCancelRequest 是 `POST /api/binance/cancel`。
 public struct BinanceCancelRequest: Sendable, Equatable, Encodable {
     public let symbol: String

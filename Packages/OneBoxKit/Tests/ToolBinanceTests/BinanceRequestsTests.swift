@@ -13,6 +13,22 @@ import Testing
         let body = try JSONEncoder.sorted().encode(BinanceCloseRequest(symbol: "QQQUSDT", side: .short))
         #expect(String(data: body, encoding: .utf8) == "{\"side\":\"short\",\"symbol\":\"QQQUSDT\"}")
     }
+
+    @Test func closeLimitEncodesPriceAndQty() throws {
+        let body = try JSONEncoder.sorted().encode(
+            BinanceCloseLimitRequest(symbol: "QQQUSDT", side: .long, price: "506.51", qty: "10"))
+        #expect(
+            String(data: body, encoding: .utf8)
+                == "{\"price\":\"506.51\",\"qty\":\"10\",\"side\":\"long\",\"symbol\":\"QQQUSDT\"}")
+    }
+
+    @Test func modifyEncodesIdPriceAndQty() throws {
+        let body = try JSONEncoder.sorted().encode(
+            BinanceModifyOrderRequest(symbol: "QQQUSDT", id: "o123456", price: "507.00", qty: "8"))
+        #expect(
+            String(data: body, encoding: .utf8)
+                == "{\"id\":\"o123456\",\"price\":\"507.00\",\"qty\":\"8\",\"symbol\":\"QQQUSDT\"}")
+    }
 }
 
 extension JSONEncoder {

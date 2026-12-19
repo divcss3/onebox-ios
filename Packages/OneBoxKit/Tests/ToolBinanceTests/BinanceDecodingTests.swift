@@ -14,6 +14,9 @@ import Testing
         #expect(account.orders.count == 2)
         #expect(account.positions[0].target == 510)
         #expect(account.positions[0].progress == 0.5)
+        #expect(account.positions[0].liquidation == 495.2)
+        #expect(account.positions[1].liquidation == 9.1)
+        #expect(account.orders[0].positionSide == .long)
     }
 
     @Test func decodesFlatState() throws {

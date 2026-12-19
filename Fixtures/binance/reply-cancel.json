@@ -30,6 +30,7 @@
           "unrealized": 50.0,
           "roe": 0.2,
           "close_price": 506.51,
+          "liquidation": 495.2,
           "target": 510.0,
           "progress": 0.5,
           "configured": true,

@@ -22,6 +22,20 @@ import Testing
         #expect(vm.writesBlocked == true)
     }
 
+    @Test func closeLimitAndModifyForwardRequests() async throws {
+        let api = ScriptedBinanceAPI()
+        api.stateReply = .success(try decodeReply("state.json"))
+        let vm = BinanceViewModel(api: api)
+        let closeError = await vm.closeLimit(
+            BinanceCloseLimitRequest(symbol: "QQQUSDT", side: .long, price: "507.00", qty: "5"))
+        #expect(closeError == nil)
+        #expect(api.lastCloseLimit?.qty == "5")
+        let modifyError = await vm.modify(
+            BinanceModifyOrderRequest(symbol: "QQQUSDT", id: "o123456", price: "508.00", qty: "8"))
+        #expect(modifyError == nil)
+        #expect(api.lastModify?.id == "o123456")
+    }
+
     @Test func unreachableKeepsPairs() async throws {
         let api = ScriptedBinanceAPI()
         api.stateReply = .success(try decodeReply("state-unreachable.json"))
