@@ -26,7 +26,7 @@ public enum BinanceBalanceFormat {
             while i >= 0 {
                 let value = digits[i].wholeNumberValue ?? 0
                 if value < 9 {
-                    digits[i] = String(value + 1)
+                    digits[i] = Character(String(value + 1))
                     break
                 }
                 digits[i] = "0"
