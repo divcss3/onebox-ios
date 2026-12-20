@@ -1,0 +1,19 @@
+# 冒烟层界面测试：每个应用只留默认页或一条最短的关键流程，改完先跑它确认没有整页崩掉。
+# 格式与 fast.txt 相同：OneBoxUITests/<测试类>/<test 方法>；空行与 # 开头的行会被忽略。
+# 这里刻意不放菜单、地图搜索、上传识别这类慢场景——那些由快层（fast.txt）与全量覆盖。
+
+OneBoxUITests/SmokeTests/testLaunchShowsTheConnectScreen
+OneBoxUITests/AuthFlowTests/testSignedInLaunchCanOpenAToolDirectly
+OneBoxUITests/ShellTests/testTabBarShowsTheThreeToolsAndMore
+
+OneBoxUITests/FilesTests/testDefaultListLight
+OneBoxUITests/BackupTests/testHealthyLight
+OneBoxUITests/ClashTests/testDefaultLight
+OneBoxUITests/SystemTests/testGroupListLight
+OneBoxUITests/RewardsTests/testDefaultLight
+OneBoxUITests/MonitorTests/testDefaultLight
+OneBoxUITests/FundTests/testDefaultLight
+OneBoxUITests/BinanceTests/testDefaultLight
+OneBoxUITests/AgentTests/testTheThreadListShowsEveryThread
+OneBoxUITests/WeizhangTests/testDefaultLight
+OneBoxUITests/PlacesTests/testMapShowsThreeBubblesAndTheFourButtons

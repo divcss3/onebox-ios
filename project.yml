@@ -169,3 +169,29 @@ schemes:
       config: Debug
     archive:
       config: Release
+
+  # 宿主测试与界面测试分开的方案：`xcodebuild test` 会构建方案里的所有测试目标，
+  # ios.mjs 的 hosted-test / ui-test 各用自己那个，避免编另一个测试目标。
+  OneBoxHosted:
+    build:
+      targets:
+        OneBox: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: OneBoxHostedTests
+          parallelizable: false
+
+  OneBoxUI:
+    build:
+      targets:
+        OneBox: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: OneBoxUITests
+          parallelizable: true

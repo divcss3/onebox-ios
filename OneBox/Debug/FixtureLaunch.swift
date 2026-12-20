@@ -2,6 +2,7 @@
     import Foundation
     import OneBoxCore
     import OneBoxShell
+    import UIKit
 
     /// FixtureLaunch 是夹具模式的装配：App 带着 `-OneBoxFixtureMode YES` 启动时，用夹具文件代替真实网络、
     /// 用内存代替钥匙串与 `UserDefaults`，让整个 App 在没有服务器的模拟器里原样跑起来。只在 Debug 构建里存在。
@@ -31,6 +32,9 @@
         /// 这是开发用的工具，静悄悄地退回真实网络比崩溃更危险。
         static func make(defaults: UserDefaults = .standard) -> FixtureLaunch? {
             guard defaults.bool(forKey: "OneBoxFixtureMode") else { return nil }
+            // 夹具模式只给界面测试与截图用：系统菜单的动画在模拟器上不会发出「动画完成」通知，
+            // XCUITest 每次点开菜单都要空等 60 秒；这里直接关掉 UIKit 动画，截图也就停在最终状态。
+            UIView.setAnimationsEnabled(false)
             guard let root = Bundle.main.url(forResource: "Fixtures", withExtension: nil) else {
                 preconditionFailure("App 包里没有 Fixtures 目录")
             }

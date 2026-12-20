@@ -21,6 +21,10 @@ const SCHEME = 'OneBox'
 const PROJECT = 'OneBox.xcodeproj'
 // 有多个产品的包，SwiftPM 会自动生成一个 `<包名>-Package` 方案，包含全部目标与测试目标。
 const KIT_SCHEME = 'OneBoxKit-Package'
+// 两个分开的测试方案各自只挂一个测试目标：`xcodebuild test` 会把方案里所有测试目标都编一遍，
+// 只跑宿主测试或只跑界面测试时，不必把另一个也编出来。
+const HOSTED_SCHEME = 'OneBoxHosted'
+const UI_SCHEME = 'OneBoxUI'
 const UI_TEST_TARGET = 'OneBoxUITests'
 const HOSTED_TEST_TARGET = 'OneBoxHostedTests'
 // lint 与 format 的范围；以点开头的目录（.build 等）不是我们的源码，遍历时跳过。
@@ -40,13 +44,13 @@ const USAGE = `用法：node scripts/ios.mjs <命令> [选项] [-- <透传参数
   build [--release]     构建 App（默认 Debug）；版本号取自 scripts/version.mjs
   test                  跑 OneBoxKit 的全部单元测试（在包里跑，不需要宿主 App，最快）
   hosted-test           跑宿主在 App 进程里的单元测试（只放必须有宿主才能做的事，如真实读写钥匙串）
-  ui-test [--fast|--changed|--full] [--workers N]
-                        跑界面测试（XCUITest）；默认快层，--full 跑全量，--changed 按改动选类
-  screenshots [--keep] [--fast|--changed|--full]
+  ui-test [--changed|--smoke|--fast|--full] [--workers N]
+                        跑界面测试（XCUITest）；默认快层，--smoke 只跑 smoke.txt，--full 跑全量，--changed 按改动选类
+  screenshots [--keep] [--changed|--smoke|--fast|--full]
                         跑界面测试，把附件里的截图导出到 frontend/iOS/.artifacts/screenshots/（默认先清空；--keep 保留已有的）
   run [--release]       构建、装进模拟器、启动并截一张图；-- 之后的参数原样作为启动参数
   clean                 删除生成的工程、构建产物与截图
-  ci [--fast|--changed|--full] [--workers N]
+  ci [--changed|--smoke|--fast|--full] [--workers N]
                         doctor → lint → generate → build → test → hosted-test → ui-test；默认快层，--full 跑全量
 
 透传：build、test、hosted-test、ui-test、screenshots 把 -- 之后的参数交给 xcodebuild（如 -- -only-testing:OneBoxCoreTests）。
@@ -194,6 +198,7 @@ export function parseArgs(argv) {
     keep: false,
     fast: false,
     changed: false,
+    smoke: false,
     full: false,
     workers: undefined,
     help: false,
@@ -211,6 +216,8 @@ export function parseArgs(argv) {
       options.fast = true
     else if (arg === '--changed')
       options.changed = true
+    else if (arg === '--smoke')
+      options.smoke = true
     else if (arg === '--full')
       options.full = true
     else if (arg === '--workers' || arg.startsWith('--workers=')) {
@@ -230,7 +237,7 @@ export function parseArgs(argv) {
   }
   if (options.help)
     return options
-  if (options.command === undefined && (options.release || options.keep || options.fast || options.changed || options.full || options.workers !== undefined || options.passthrough.length > 0))
+  if (options.command === undefined && (options.release || options.keep || options.fast || options.changed || options.smoke || options.full || options.workers !== undefined || options.passthrough.length > 0))
     throw new Error('缺少命令')
   if (options.command === undefined)
     return options
@@ -238,12 +245,12 @@ export function parseArgs(argv) {
     throw new Error('--release 只用于 build 与 run')
   if (options.keep && options.command !== 'screenshots')
     throw new Error('--keep 只用于 screenshots')
-  if ((options.fast || options.changed || options.full) && !TIER_COMMANDS.has(options.command))
-    throw new Error('--fast、--changed 与 --full 只用于 ui-test、screenshots 与 ci')
+  if ((options.fast || options.changed || options.smoke || options.full) && !TIER_COMMANDS.has(options.command))
+    throw new Error('--fast、--changed、--smoke 与 --full 只用于 ui-test、screenshots 与 ci')
   if (options.workers !== undefined && !WORKER_COMMANDS.has(options.command))
     throw new Error('--workers 只用于 ui-test 与 ci')
-  if ([options.fast, options.changed, options.full].filter(Boolean).length > 1)
-    throw new Error('--fast、--changed 与 --full 一次只能选一个')
+  if ([options.fast, options.changed, options.smoke, options.full].filter(Boolean).length > 1)
+    throw new Error('--fast、--changed、--smoke 与 --full 一次只能选一个')
   if (options.passthrough.length > 0 && !PASSTHROUGH_COMMANDS.has(options.command))
     throw new Error(`${options.command} 不接受 -- 之后的参数`)
   return options
@@ -256,6 +263,8 @@ export function parseArgs(argv) {
 export function testTier(command, options = {}) {
   if (options.changed)
     return 'changed'
+  if (options.smoke)
+    return 'smoke'
   if (options.fast)
     return 'fast'
   if (options.full)
@@ -423,13 +432,13 @@ const TEST_IDENTIFIER = /^OneBoxUITests\/[A-Za-z][A-Za-z0-9_]*\/test[A-Za-z0-9_]
  * 读快层清单：空行与 `#` 开头的行跳过，其余原样去掉首尾空白。
  * 格式不对时抛错，免得 xcodebuild 把写错的标识符当成"没匹配到"而一条都不跑。
  */
-export function parseTestList(text) {
+export function parseTestList(text, label = '快层') {
   const identifiers = text.split(/\r?\n/u).map(line => line.trim()).filter(line => line && !line.startsWith('#'))
   if (identifiers.length === 0)
-    throw new Error('快层清单是空的')
+    throw new Error(`${label}清单是空的`)
   for (const identifier of identifiers) {
     if (!TEST_IDENTIFIER.test(identifier))
-      throw new Error(`快层清单里有一行不是 OneBoxUITests/<类>/<test 方法>：${identifier}`)
+      throw new Error(`${label}清单里有一行不是 OneBoxUITests/<类>/<test 方法>：${identifier}`)
   }
   return identifiers
 }
@@ -776,18 +785,23 @@ function build(release, extra) {
   return { simulator, app }
 }
 
-/** 快层清单：挑每个工具的关键流程，十几分钟能跑完；全量留给夜间与发版前。 */
-function fastTests() {
-  const file = join(paths.ios, 'UITests', 'fast.txt')
+/** 读一份界面测试清单（fast.txt / smoke.txt）；清单随仓库提交，缺了或写错就失败。 */
+function testList(fileName, label) {
+  const file = join(paths.ios, 'UITests', fileName)
   if (!existsSync(file))
-    fail(`找不到快层清单：${file}。它随仓库提交，不能缺。`)
+    fail(`找不到${label}清单：${file}。它随仓库提交，不能缺。`)
   try {
-    return parseTestList(readFileSync(file, 'utf8'))
+    return parseTestList(readFileSync(file, 'utf8'), label)
   }
   catch (error) {
     fail(error.message)
   }
 }
+
+/** 快层清单：挑每个工具的关键流程；全量留给夜间与发版前。 */
+const fastTests = () => testList('fast.txt', '快层')
+/** 冒烟清单：每个应用只留默认页与一条核心流程，日常改完先跑它。 */
+const smokeTests = () => testList('smoke.txt', '冒烟')
 
 /** 工作区里相对 HEAD 的改动，加上未跟踪的新文件（排除 .gitignore 里的东西）。 */
 function gitChangedPaths() {
@@ -805,6 +819,8 @@ function gitChangedPaths() {
 function uiSelection(base, tier) {
   if (tier === 'full' || tier === 'filtered')
     return { name: base, tests: [], label: tier === 'filtered' ? '透传的测试过滤' : '全量' }
+  if (tier === 'smoke')
+    return { name: `${base}-smoke`, tests: smokeTests(), label: '冒烟层' }
   if (tier === 'fast')
     return { name: `${base}-fast`, tests: fastTests(), label: '快层' }
   const selected = selectChangedTests(gitChangedPaths())
@@ -864,18 +880,18 @@ function unitTest(extra) {
   finishTests(runTests({ name: 'test', simulator, scheme: KIT_SCHEME, cwd: paths.kit, derivedData: paths.kitDerivedData, only: [], extra, settings: [] }))
 }
 
-/** 跑 App 工程里的某个测试目标（宿主测试与界面测试都在 OneBox 方案下，要先生成工程）。 */
-function runProjectTests(name, target, extra, workers) {
+/** 跑 App 工程里的某个测试目标（宿主测试与界面测试各有一个只挂自己的方案，要先生成工程）。 */
+function runProjectTests(name, scheme, target, extra, workers) {
   ensureProject()
   const simulator = selectSimulator()
   ensureBooted(simulator)
-  return runTests({ name, simulator, project: PROJECT, scheme: SCHEME, cwd: paths.ios, derivedData: paths.derivedData, only: [target], extra, settings: versionSettings(), workers })
+  return runTests({ name, simulator, project: PROJECT, scheme, cwd: paths.ios, derivedData: paths.derivedData, only: [target], extra, settings: versionSettings(), workers })
 }
 
-const runUITests = (name, extra, workers) => runProjectTests(name, UI_TEST_TARGET, extra, workers)
+const runUITests = (name, extra, workers) => runProjectTests(name, UI_SCHEME, UI_TEST_TARGET, extra, workers)
 
 function uiTest(options, tier = testTier('ui-test', options)) {
-  const filtered = hasOnlyTestingFilter(options.passthrough) && !options.fast && !options.changed && !options.full
+  const filtered = hasOnlyTestingFilter(options.passthrough) && !options.fast && !options.changed && !options.smoke && !options.full
   const selection = uiSelection('ui-test', filtered ? 'filtered' : tier)
   if (selection.tests.length > 0)
     console.log(`==> 选择：${selection.label}，${selection.tests.length} 条`)
@@ -883,7 +899,7 @@ function uiTest(options, tier = testTier('ui-test', options)) {
   finishTests(runUITests(selection.name, extra, options.workers))
 }
 
-const hostedTest = extra => finishTests(runProjectTests('hosted-test', HOSTED_TEST_TARGET, extra))
+const hostedTest = extra => finishTests(runProjectTests('hosted-test', HOSTED_SCHEME, HOSTED_TEST_TARGET, extra))
 
 /** 把结果包里的 PNG 附件复制成以测试里起的名字命名的文件，返回写出的路径。 */
 function exportScreenshots(resultBundle, keep) {
