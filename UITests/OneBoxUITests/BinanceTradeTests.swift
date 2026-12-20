@@ -114,7 +114,8 @@ final class BinanceTradeTests: XCTestCase {
         reveal(manual, in: app)
         tapWhenSettled(manual)
         XCTAssertTrue(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].waitForExistence(timeout: 8))
-        XCTAssertEqual(app.descendants(matching: .any)["binance.manualClose.mark"].label, "505.00")
+        XCTAssertEqual(app.textFields["binance.manualClose.price"].value as? String, "506.51")
+        XCTAssertFalse(app.staticTexts["当前标记价"].exists)
         tapWhenSettled(app.buttons["挂单平仓"])
         let confirm = app.buttons["确认挂单平仓"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 2))

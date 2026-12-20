@@ -31,17 +31,27 @@ struct OrderSheetView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     @Bindable var draft: OrderDraft
+    let model: BinanceViewModel
     let writesBlocked: Bool
     let blockReason: String
     let busy: BinanceBusy?
     let chart: BinanceChartModel
     let cross: BinanceCrossModel
     let onDismiss: () -> Void
-    let observedAt: Int64?
     let onBuy: () -> Void
     let onSell: () -> Void
 
-    private var pair: BinancePair { draft.pair }
+    private var pair: BinancePair {
+        model.pairs.first { $0.symbol == draft.pair.symbol } ?? draft.pair
+    }
+
+    private var observedAt: Int64? { model.state?.observedAt }
+
+    private var liveQuote: BinanceLiveQuote? {
+        guard let last = pair.last, let observedAt else { return nil }
+        return BinanceLiveQuote(last: last, observedAt: observedAt)
+    }
+
     private var quote: BinancePairQuote { BinancePresentation.pairQuote(pair) }
     private var resetKey: AnyHashable {
         "\(pair.symbol)|\(writesBlocked)|\(observedAt ?? 0)|\(draft.qtyText)"
@@ -80,9 +90,7 @@ struct OrderSheetView: View {
         .onAppear {
             chart.bind(symbol: pair.symbol)
             cross.bind(symbol: pair.symbol)
-            if let last = pair.last, let observedAt {
-                chart.setLive(BinanceLiveQuote(last: last, observedAt: observedAt))
-            }
+            chart.setLive(liveQuote)
             chart.setOpen(true)
         }
         .onDisappear {
@@ -91,6 +99,9 @@ struct OrderSheetView: View {
         .onChange(of: pair.symbol) { _, sym in
             chart.bind(symbol: sym)
             cross.bind(symbol: sym)
+        }
+        .onChange(of: liveQuote) { _, quote in
+            chart.setLive(quote)
         }
     }
 

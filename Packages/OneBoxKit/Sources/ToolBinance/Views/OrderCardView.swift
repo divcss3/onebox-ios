@@ -62,7 +62,7 @@ struct OrderCardView: View {
     }
 }
 
-/// OrderCardMetrics 是委托卡中间的三列读数区；普通限价单的价格与数量可点开修改。
+/// OrderCardMetrics 是委托卡中间的两列读数区；普通限价单的价格与数量可点开修改。
 private struct OrderCardMetrics: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -81,13 +81,10 @@ private struct OrderCardMetrics: View {
     private var metricsGrid: some View {
         LazyVGrid(
             columns: Array(
-                repeating: GridItem(.flexible(), spacing: Spacing.md), count: typeSize.isAccessibilitySize ? 1 : 3),
+                repeating: GridItem(.flexible(), spacing: Spacing.md), count: typeSize.isAccessibilitySize ? 1 : 2),
             spacing: Spacing.md
         ) {
             priceMetric
-            metric(
-                BinanceMessages.markLabel,
-                BinanceFormat.price(order.mark, decimals: order.priceDecimals))
             qtyMetric
         }
     }

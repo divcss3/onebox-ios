@@ -119,9 +119,8 @@ private struct BinancePage: View {
                     onDelete: { Task { await deletePair(draft) } })
             case .order(let draft):
                 OrderSheetView(
-                    draft: draft, writesBlocked: model.writesBlocked, blockReason: model.blockReason,
+                    draft: draft, model: model, writesBlocked: model.writesBlocked, blockReason: model.blockReason,
                     busy: model.busy, chart: chart, cross: cross, onDismiss: { sheet = nil },
-                    observedAt: model.state?.observedAt,
                     onBuy: { Task { await order(draft, side: .long) } },
                     onSell: { Task { await order(draft, side: .short) } })
             case .manualClose(let draft):
@@ -288,7 +287,7 @@ private struct BinancePage: View {
         guard let position = positions.first(where: { $0.symbol == draft.symbol && $0.side == draft.side }) else {
             return
         }
-        draft.update(mark: position.mark, maxQty: position.qty)
+        draft.update(maxQty: position.qty)
     }
 
     private func openModify(_ order: BinanceOrder, field: BinanceOrderEditField) {

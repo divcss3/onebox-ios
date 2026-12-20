@@ -31,7 +31,7 @@ public enum BinanceMessages {
     public static let manualClose = "平仓"
     public static let quantityLabel = "持仓数量"
     public static let entryLabel = "开仓均价"
-    public static let markLabel = "当前标记价"
+    public static let markLabel = "标记价"
     public static let targetLabel = "目标止盈价"
     public static let liquidationPrice = "强平价格"
 
