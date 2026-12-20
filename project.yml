@@ -94,7 +94,8 @@ targets:
         # 背景色与 Web 的 canvas 一致（浅 #f5f5f7、深 #000000），避免启动时闪一下白。
         UILaunchScreen:
           UIColorName: LaunchBackground
-        # MeshRemote 的远程桌面与 SSH 终端需要横屏；OneBox 其余页面仍以竖屏为主。
+        # 运行时只能把支持方向缩小、不能扩大，所以这里要保留三个方向；默认由 OrientationController 锁竖屏，
+        # 只有 MeshRemote 的远程桌面页在屏幕上时才放开横屏。
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

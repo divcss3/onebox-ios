@@ -74,6 +74,8 @@ public struct ShellView: View {
         .onChange(of: showsLeaveDialog) { _, shown in
             if !shown { leaveDialogDismissed() }
         }
+        // 退出登录或换人时整座外壳会消失；把任何页面临时放开的横屏收回，登录页始终保持竖屏。
+        .onDisappear { runtime.context.orientation.reset() }
     }
 
     /// leaveDialogDismissed 在确认框被收起后补一刀：alert 只能经按钮收起，但系统不保证按钮的动作先于绑定复位，所以等一拍再看；

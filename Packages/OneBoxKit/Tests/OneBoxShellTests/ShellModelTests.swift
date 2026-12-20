@@ -120,6 +120,7 @@ struct ShellTabsTests {
 
         #expect(context.leaveGuard === guardian)
         #expect(context.toasts === toasts)
+        #expect(context.orientation === OrientationController.shared)
         #expect(context.tools == registry)
         #expect(context.identity == superAdmin)
         #expect(context.server == server)

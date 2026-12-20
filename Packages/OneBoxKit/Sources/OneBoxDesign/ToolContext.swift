@@ -34,11 +34,13 @@ public struct ToolContext {
     public let leaveGuard: LeaveGuard
     /// images 是这次登录里取过的图的内存缓存，`RemoteImage` 用它。
     public let images: RemoteImageCache
+    /// orientation 用来报告当前页面要不要放开横屏（目前只有 MeshRemote 的远程桌面页用），默认锁竖屏。
+    public let orientation: OrientationController
 
     public init(
         api: APIClient, identity: Identity, server: ServerInfo, tools: [ToolMeta],
         toasts: ToastCenter = ToastCenter(), leaveGuard: LeaveGuard = LeaveGuard(),
-        images: RemoteImageCache = RemoteImageCache()
+        images: RemoteImageCache = RemoteImageCache(), orientation: OrientationController? = nil
     ) {
         self.api = api
         self.identity = identity
@@ -47,6 +49,7 @@ public struct ToolContext {
         self.toasts = toasts
         self.leaveGuard = leaveGuard
         self.images = images
+        self.orientation = orientation ?? .shared
     }
 
     /// perform 做一件会改动数据的事：成功交回结果；失败弹一条错误提示（服务器的原话，没有就是兜底文案）并交回 nil。

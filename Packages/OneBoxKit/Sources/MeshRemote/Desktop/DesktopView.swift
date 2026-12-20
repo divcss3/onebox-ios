@@ -236,6 +236,7 @@ struct DesktopView: View {
     @State private var bridge = DesktopViewBridge()
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.remoteDesktopVisibility) private var remoteDesktopVisibility
 
     var body: some View {
         ZStack {
@@ -293,7 +294,11 @@ struct DesktopView: View {
             session = newSession
             await newSession.start()
         }
+        .onAppear {
+            remoteDesktopVisibility(true)
+        }
         .onDisappear {
+            remoteDesktopVisibility(false)
             session?.stop()
         }
         .onChange(of: scenePhase) { _, phase in
