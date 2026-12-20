@@ -1,6 +1,6 @@
 import Foundation
 
-/// FakeMarksFirmware 是按固件 `esp32/weizhang/src/main.cpp` 的 `handleCommand` 写的假设备：一行命令进、若干行回应出，
+/// FakeMarksFirmware 是按固件 `extrnal/weizhang/src/main.cpp` 的 `handleCommand` 写的假设备：一行命令进、若干行回应出，
 /// 外面再包一层「20 字节一包」的通知，所以经蓝牙传输的整条链路（切包、拼行、命令与回应）都能在没有硬件的地方走一遍。
 /// 它与 `scripts/weizhang-minapp-fakes.mjs` 里的 `createFakeFirmware` 是同一份行为的两种写法。
 ///

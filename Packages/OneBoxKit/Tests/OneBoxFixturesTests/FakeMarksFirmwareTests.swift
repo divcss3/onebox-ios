@@ -4,7 +4,7 @@ import Testing
 @testable import OneBoxFixtures
 
 /// 假固件是测手机端蓝牙流程的「对面」：它自己要先跟固件的真实行为对得上，手机端的测试才有意义。
-/// 这里的写法一条条对着 `esp32/weizhang/src/main.cpp` 的 `handleCommand` 与 `scripts/weizhang-minapp-fakes.mjs`。
+/// 这里的写法一条条对着 `extrnal/weizhang/src/main.cpp` 的 `handleCommand` 与 `scripts/weizhang-minapp-fakes.mjs`。
 @MainActor
 struct FakeMarksFirmwareTests {
     private let base = 1_796_695_200_000
