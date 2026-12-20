@@ -10,22 +10,23 @@ final class FundReturnsTests: XCTestCase {
     // MARK: 统计与曲线
 
     @MainActor
-    func testDefaultRangeShowsThirtyDays() {
+    func testDefaultRangeShowsOneYear() {
         let app = launch(.light, .standard)
         XCTAssertTrue(item("fund.returns.periodReturn", in: app).waitForExistence(timeout: 12))
-        XCTAssertEqual(item("fund.returns.periodReturn", in: app).label, "区间收益（元） +1,193.76")
-        XCTAssertEqual(item("fund.returns.winLoss", in: app).label, "盈/亏天数 13 / 6", "当日收益是 0 的那天不算盈也不算亏")
-        XCTAssertEqual(item("fund.returns.rateCapsule", in: app).label, "收益率 4.26%")
+        XCTAssertEqual(item("fund.returns.periodReturn", in: app).label, "区间收益（元） +2,162.23")
+        XCTAssertEqual(item("fund.returns.winLoss", in: app).label, "盈/亏天数 48 / 25", "当日收益是 0 的那天不算盈也不算亏")
+        XCTAssertEqual(item("fund.returns.rateCapsule", in: app).label, "收益率 7.72%")
         XCTAssertFalse(item("fund.returns.readout", in: app).exists, "没选日之前没有读数气泡")
         XCTAssertFalse(app.staticTexts["按住拖动曲线查看每日明细"].exists, "不再有拖动提示条")
         XCTAssertEqual(item("fund.returns.range", in: app).buttons.count, 5)
+        XCTAssertTrue(item("fund.returns.range", in: app).buttons["近1年"].isSelected, "默认激活近1年")
         attachScreenshot("fund-returns-light-standard-top")
 
         let chart = item("fund.returns.chart", in: app)
         reveal(chart, in: app)
         XCTAssertTrue(chart.exists)
-        XCTAssertTrue(chart.label.hasPrefix("累计收益折线图，20 天，2026-11-09 是 "), chart.label)
-        XCTAssertTrue(chart.label.contains("最高 2026-12-07 +2,162.23"), chart.label)
+        XCTAssertTrue(chart.label.hasPrefix("累计收益折线图，74 天，2026-08-17 是 -302.65"), chart.label)
+        XCTAssertTrue(chart.label.contains("最低 2026-09-14"), chart.label)
         attachScreenshot("fund-returns-light-standard-chart")
     }
 
@@ -166,7 +167,7 @@ final class FundReturnsTests: XCTestCase {
 
     // MARK: 大金额
 
-    /// 夹具 `history-large.json` 是把曲线的金额都乘上一个不整的系数：近 30 天的区间收益到了六位数，带千分位与两位小数。
+    /// 夹具 `history-large.json` 是把曲线的金额都乘上一个不整的系数：默认区间的区间收益到了六位数，带千分位与两位小数。
     private static let sixFigures = "^[+-][0-9]{3},[0-9]{3}\\.[0-9]{2}$"
 
     @MainActor

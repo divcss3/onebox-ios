@@ -26,6 +26,9 @@ import Testing
         let api = ScriptedBinanceAPI()
         api.stateReply = .success(try decodeReply("state.json"))
         let vm = BinanceViewModel(api: api)
+        await vm.order(
+            BinanceOrderRequest(symbol: "QQQUSDT", side: .long, qty: "2.5"), done: BinanceMessages.orderedLong)
+        #expect(api.lastOrder?.qty == "2.5")
         let closeError = await vm.closeLimit(
             BinanceCloseLimitRequest(symbol: "QQQUSDT", side: .long, price: "507.00", qty: "5"))
         #expect(closeError == nil)

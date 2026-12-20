@@ -4,10 +4,10 @@ import Testing
 
 @MainActor
 struct ReturnViewModelTests {
-    @Test("默认：最近 30 天，累计收益曲线，没有选中的日子")
+    @Test("默认：最近 1 年，累计收益曲线，没有选中的日子")
     func defaults() {
         let model = ReturnViewModel()
-        #expect(model.range == .days30)
+        #expect(model.range == .days365)
         #expect(model.mode == .chart)
         #expect(model.selectedIndex == nil)
     }
@@ -35,7 +35,7 @@ struct ReturnViewModelTests {
     func choosingTheSameThingKeepsTheSelection() {
         let model = ReturnViewModel()
         model.select(3, count: 10)
-        model.setRange(.days30)
+        model.setRange(.days365)
         model.setMode(.chart)
         #expect(model.selectedIndex == 3)
     }
@@ -78,6 +78,7 @@ struct ReturnViewModelTests {
             today: "2026-12-08",
             points: [point("2026-11-01", daily: 1, total: 10), point("2026-12-07", daily: 2, total: 30)])
         let model = ReturnViewModel()
+        model.setRange(.days30)
         // 以持仓页的今天（2027-01-20）算，30 天前是 2026-12-21，两个点都在区间外。
         #expect(model.stats(history: history, today: "2027-01-20").filtered.isEmpty)
         #expect(model.stats(history: history, today: nil).filtered.map(\.date) == ["2026-12-07"])
@@ -89,6 +90,8 @@ struct ReturnViewModelTests {
             today: "2026-12-08",
             points: [point("2026-06-01", daily: 1, total: 10), point("2026-12-07", daily: 2, total: 30)])
         let model = ReturnViewModel()
+        #expect(model.stats(history: history, today: nil).periodReturn == 30, "默认近 1 年两个点都在区间里")
+        model.setRange(.days30)
         #expect(model.stats(history: history, today: nil).periodReturn == 20, "近 30 天只有后一个点，减去之前最近的 10")
         model.setRange(.all)
         #expect(model.stats(history: history, today: nil).periodReturn == 30)

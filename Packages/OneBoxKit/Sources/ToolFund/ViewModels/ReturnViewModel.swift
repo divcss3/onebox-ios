@@ -20,8 +20,8 @@ extension ReturnMode {
 /// 换区间或换看法后，下标指的就不是同一天了，选中的要放掉（与 Web `FundView.vue` 的 `watch([range, viewMode])` 一致）。
 @MainActor @Observable
 final class ReturnViewModel {
-    /// range 是曲线与统计用的区间，默认最近 30 天。
-    private(set) var range: FundRange = .days30
+    /// range 是曲线与统计用的区间，默认最近 1 年。
+    private(set) var range: FundRange = .days365
     private(set) var mode: ReturnMode = .chart
     /// selectedIndex 是曲线上选中的点在当前区间里的下标。
     private(set) var selectedIndex: Int?

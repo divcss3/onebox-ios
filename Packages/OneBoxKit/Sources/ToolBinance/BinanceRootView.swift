@@ -22,14 +22,14 @@ public struct BinanceRootView: View {
 /// 弹层里放的永远是点按那一刻建好的草稿，不会和页面上另存的一份对不上。
 private enum BinanceSheet: Identifiable {
     case pair(PairEditorDraft)
-    case order(BinancePair)
+    case order(OrderDraft)
     case manualClose(ManualCloseDraft)
     case modify(ModifyOrderDraft)
 
     var id: String {
         switch self {
         case .pair(let draft): "pair-\(draft.id)"
-        case .order(let p): "order-\(p.symbol)"
+        case .order(let draft): "order-\(draft.id.uuidString)"
         case .manualClose(let draft): "manualClose-\(draft.id)"
         case .modify(let draft): "modify-\(draft.id)"
         }
@@ -117,14 +117,13 @@ private struct BinancePage: View {
                     onCancel: { sheet = nil },
                     onSave: { Task { await savePair(draft) } },
                     onDelete: { Task { await deletePair(draft) } })
-            case .order(let pair):
+            case .order(let draft):
                 OrderSheetView(
-                    pair: pair, writesBlocked: model.writesBlocked, blockReason: model.blockReason,
-                    busy: model.busy, resetKey: orderResetKey(pair),
-                    chart: chart, cross: cross, onDismiss: { sheet = nil },
+                    draft: draft, writesBlocked: model.writesBlocked, blockReason: model.blockReason,
+                    busy: model.busy, chart: chart, cross: cross, onDismiss: { sheet = nil },
                     observedAt: model.state?.observedAt,
-                    onBuy: { Task { await order(pair, side: .long) } },
-                    onSell: { Task { await order(pair, side: .short) } })
+                    onBuy: { Task { await order(draft, side: .long) } },
+                    onSell: { Task { await order(draft, side: .short) } })
             case .manualClose(let draft):
                 ManualCloseSheet(
                     draft: draft, busy: model.busy == .close,
@@ -153,7 +152,7 @@ private struct BinancePage: View {
                     pair: pair,
                     onEdit: { sheet = .pair(PairEditorDraft(pair: pair)) },
                     onOrder: {
-                        sheet = .order(pair)
+                        sheet = .order(OrderDraft(pair: pair))
                     })
             }
         }
@@ -278,13 +277,10 @@ private struct BinancePage: View {
         sheet = nil
     }
 
-    private func order(_ pair: BinancePair, side: BinanceSide) async {
+    private func order(_ draft: OrderDraft, side: BinanceSide) async {
+        guard let request = draft.request(side: side) else { return }
         let done = side == .long ? BinanceMessages.orderedLong : BinanceMessages.orderedShort
-        await model.order(BinanceOrderRequest(symbol: pair.symbol, side: side), done: done)
-    }
-
-    private func orderResetKey(_ pair: BinancePair) -> AnyHashable {
-        "\(pair.symbol)|\(model.writesBlocked)|\(model.state?.observedAt ?? 0)"
+        await model.order(request, done: done)
     }
 
     private func syncManualCloseDraft(_ positions: [BinancePosition]) {

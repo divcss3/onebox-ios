@@ -9,6 +9,7 @@ import Testing
         #expect(BinanceOrderEdit.validatePrice("abc", decimals: 2) == "请输入有效的数字")
         #expect(BinanceOrderEdit.validatePrice("0", decimals: 2) == "价格要大于 0")
         #expect(BinanceOrderEdit.validatePrice("506.515", decimals: 2) == "价格最多 2 位小数")
+        #expect(BinanceOrderEdit.validateQty("", decimals: 2, maxQty: nil) == "请输入有效的数字")
         #expect(BinanceOrderEdit.validateQty("10", decimals: 2, maxQty: 10) == "")
         #expect(BinanceOrderEdit.validateQty("0", decimals: 2, maxQty: 10) == "数量要大于 0")
         #expect(BinanceOrderEdit.validateQty("10.001", decimals: 2, maxQty: 10) == "数量最多 2 位小数")
@@ -55,6 +56,29 @@ import Testing
         #expect(modifyBody.id == "o123456")
         #expect(modifyBody.price == "506.51")
         #expect(modifyBody.qty == "8")
+    }
+
+    @Test func orderDraftDefaultsToPairQtyAndRejectsInvalidInput() throws {
+        let reply = try decodeReply("state.json")
+        let pair = try #require(reply.pairs.first)
+        let draft = OrderDraft(pair: pair)
+        #expect(draft.qtyText == "10")
+        #expect(draft.qtyError == "")
+        let request = try #require(draft.request(side: .long))
+        #expect(request == BinanceOrderRequest(symbol: "QQQUSDT", side: .long, qty: "10"))
+
+        draft.qtyText = " "
+        #expect(draft.qtyError == "请输入有效的数字")
+        #expect(draft.request(side: .long) == nil)
+        draft.qtyText = "0"
+        #expect(draft.qtyError == "数量要大于 0")
+        draft.qtyText = "1.234"
+        #expect(draft.qtyError == "数量最多 2 位小数")
+        draft.qtyText = "2.5"
+        #expect(draft.request(side: .short)?.qty == "2.5")
+
+        let btc = try #require(reply.pairs.first { $0.symbol == "BTCUSDT" })
+        #expect(OrderDraft(pair: btc).qtyText == "0.1")
     }
 
     @Test func closeOrderMatchesPositionAndSkipsConditionalAndOpeningOrders() throws {

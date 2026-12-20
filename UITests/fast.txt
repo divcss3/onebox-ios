@@ -49,7 +49,7 @@ OneBoxUITests/FundTests/testDefaultLight
 OneBoxUITests/FundTests/testPageActionsLiveInTheNavigationBar
 OneBoxUITests/FundTests/testSortMenuReordersTheCards
 OneBoxUITests/FundManageTests/testOpeningACardShowsTheDetailPage
-OneBoxUITests/FundReturnsTests/testDefaultRangeShowsThirtyDays
+OneBoxUITests/FundReturnsTests/testDefaultRangeShowsOneYear
 
 # 币安
 OneBoxUITests/BinanceTests/testDefaultLight

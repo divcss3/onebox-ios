@@ -1,15 +1,39 @@
 import OneBoxDesign
 import SwiftUI
 
+/// OrderDraft 是下单弹层的表单草稿：默认填交易对的默认下单数量，数量必填且按合约精度校验。
+@MainActor @Observable
+final class OrderDraft: Identifiable {
+    /// id 区分每一次打开的表单，弹层靠它认出「还是刚才那一份」。
+    nonisolated let id = UUID()
+    let pair: BinancePair
+    var qtyText: String
+
+    init(pair: BinancePair) {
+        self.pair = pair
+        qtyText = BinanceFormat.qty(pair.qty, decimals: pair.qtyDecimals)
+    }
+
+    var qtyError: String {
+        BinanceOrderEdit.validateQty(
+            qtyText.trimmingCharacters(in: .whitespacesAndNewlines), decimals: pair.qtyDecimals, maxQty: nil)
+    }
+
+    func request(side: BinanceSide) -> BinanceOrderRequest? {
+        guard qtyError.isEmpty else { return nil }
+        return BinanceOrderRequest(
+            symbol: pair.symbol, side: side, qty: qtyText.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+}
+
 /// OrderSheetView 是点交易对卡片打开的下单弹层。
 struct OrderSheetView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    let pair: BinancePair
+    @Bindable var draft: OrderDraft
     let writesBlocked: Bool
     let blockReason: String
     let busy: BinanceBusy?
-    let resetKey: AnyHashable
     let chart: BinanceChartModel
     let cross: BinanceCrossModel
     let onDismiss: () -> Void
@@ -17,7 +41,11 @@ struct OrderSheetView: View {
     let onBuy: () -> Void
     let onSell: () -> Void
 
+    private var pair: BinancePair { draft.pair }
     private var quote: BinancePairQuote { BinancePresentation.pairQuote(pair) }
+    private var resetKey: AnyHashable {
+        "\(pair.symbol)|\(writesBlocked)|\(observedAt ?? 0)|\(draft.qtyText)"
+    }
 
     var body: some View {
         NavigationStack {
@@ -30,6 +58,10 @@ struct OrderSheetView: View {
                             .font(Typography.caption)
                             .foregroundStyle(.inkSoft)
                     }
+                    OneBoxTextField(
+                        BinanceMessages.orderQty, text: $draft.qtyText,
+                        error: draft.qtyError.isEmpty ? nil : draft.qtyError,
+                        keyboard: .decimalPad, identifier: "binance.order.qty")
                     orderButtons
                 }
                 .padding(Spacing.lg)
@@ -73,13 +105,13 @@ struct OrderSheetView: View {
                 BinanceMessages.buyLong, confirmTitle: BinanceMessages.confirmBuyLong, variant: .rise,
                 isLoading: busy == .order, resetKey: resetKey, action: onBuy
             )
-            .disabled(writesBlocked || busy != nil)
+            .disabled(writesBlocked || busy != nil || !draft.qtyError.isEmpty)
             .accessibilityIdentifier("binance.order.buy")
             TwoStepButton(
                 BinanceMessages.sellShort, confirmTitle: BinanceMessages.confirmSellShort,
                 variant: .fall, isLoading: busy == .order, resetKey: resetKey, action: onSell
             )
-            .disabled(writesBlocked || busy != nil)
+            .disabled(writesBlocked || busy != nil || !draft.qtyError.isEmpty)
             .accessibilityIdentifier("binance.order.sell")
         }
     }

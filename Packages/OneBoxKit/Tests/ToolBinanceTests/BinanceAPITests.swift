@@ -28,7 +28,8 @@ import Testing
         let h = APIHarness()
         let body = String(decoding: try Fixture.data("binance/reply-order-long.json"), as: UTF8.self)
         h.transport.stub("POST", "/api/binance/order", .json(body))
-        _ = try await LiveBinanceAPI(client: h.api).order(BinanceOrderRequest(symbol: "QQQUSDT", side: .long))
+        _ = try await LiveBinanceAPI(client: h.api).order(
+            BinanceOrderRequest(symbol: "QQQUSDT", side: .long, qty: "10"))
         let sent = try #require(h.transport.lastRequest)
         #expect(sent.path == "/api/binance/order")
         #expect(sent.urlRequest.timeoutInterval == 45)

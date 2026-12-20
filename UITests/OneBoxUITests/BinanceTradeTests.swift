@@ -7,6 +7,9 @@ final class BinanceTradeTests: XCTestCase {
     func testBuyLongTwoStep() {
         let app = launchTool("binance", .light, .standard, scenario: "flat")
         tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.order"])
+        let qty = app.textFields["binance.order.qty"]
+        XCTAssertTrue(qty.waitForExistence(timeout: 8))
+        XCTAssertEqual(qty.value as? String, "10", "默认回显交易对的默认下单数量")
         let buy = app.buttons["买入做多 (Maker)"]
         XCTAssertTrue(buy.waitForExistence(timeout: 8))
         tapWhenSettled(buy)
@@ -14,6 +17,20 @@ final class BinanceTradeTests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 2))
         tapWhenSettled(confirm)
         XCTAssertTrue(waitForToast("success", containing: "已挂出买入做多委托", in: app))
+    }
+
+    @MainActor
+    func testOrderQuantityIsRequired() {
+        let app = launchTool("binance", .light, .standard, scenario: "flat")
+        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.order"])
+        let qty = app.textFields["binance.order.qty"]
+        XCTAssertTrue(qty.waitForExistence(timeout: 8))
+        tapWhenSettled(qty)
+        qty.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
+        XCTAssertTrue(app.staticTexts["请输入有效的数字"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["买入做多 (Maker)"].isEnabled, "数量必填，清空后不能下单")
+        XCTAssertFalse(app.buttons["卖出做空 (Maker)"].isEnabled)
+        attachScreenshot("binance-order-qty-required-light-standard")
     }
 
     @MainActor

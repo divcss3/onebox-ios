@@ -5,8 +5,10 @@ import Testing
 
 @Suite struct BinanceRequestsTests {
     @Test func orderEncodesSortedKeys() throws {
-        let body = try JSONEncoder.sorted().encode(BinanceOrderRequest(symbol: "BTCUSDT", side: .long))
-        #expect(String(data: body, encoding: .utf8) == "{\"side\":\"long\",\"symbol\":\"BTCUSDT\"}")
+        let body = try JSONEncoder.sorted().encode(BinanceOrderRequest(symbol: "BTCUSDT", side: .long, qty: "0.1"))
+        #expect(
+            String(data: body, encoding: .utf8)
+                == "{\"qty\":\"0.1\",\"side\":\"long\",\"symbol\":\"BTCUSDT\"}")
     }
 
     @Test func closeEncodesSymbol() throws {

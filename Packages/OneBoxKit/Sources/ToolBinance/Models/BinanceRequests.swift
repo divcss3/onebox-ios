@@ -6,15 +6,18 @@ import Foundation
 public struct BinanceOrderRequest: Sendable, Equatable, Encodable {
     public let symbol: String
     public let side: BinanceSide
+    public let qty: String
 
-    public init(symbol: String, side: BinanceSide) {
+    public init(symbol: String, side: BinanceSide, qty: String) {
         self.symbol = symbol
         self.side = side
+        self.qty = qty
     }
 
     enum CodingKeys: String, CodingKey {
         case symbol
         case side
+        case qty
     }
 }
 
