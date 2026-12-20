@@ -1,17 +1,19 @@
 import OneBoxDesign
 import SwiftUI
 
-/// OrderDraft 是下单弹层的表单草稿：默认填交易对的默认下单数量，数量必填且按合约精度校验。
+/// OrderDraft 是下单弹层的表单草稿：数量默认填交易对配置且必填，委托价格可选、留空按盘口价，都按合约精度校验。
 @MainActor @Observable
 final class OrderDraft: Identifiable {
     /// id 区分每一次打开的表单，弹层靠它认出「还是刚才那一份」。
     nonisolated let id = UUID()
     let pair: BinancePair
     var qtyText: String
+    var priceText: String
 
     init(pair: BinancePair) {
         self.pair = pair
         qtyText = BinanceFormat.qty(pair.qty, decimals: pair.qtyDecimals)
+        priceText = ""
     }
 
     var qtyError: String {
@@ -19,10 +21,18 @@ final class OrderDraft: Identifiable {
             qtyText.trimmingCharacters(in: .whitespacesAndNewlines), decimals: pair.qtyDecimals, maxQty: nil)
     }
 
+    var priceError: String {
+        let trimmed = priceText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        return BinanceOrderEdit.validatePrice(trimmed, decimals: pair.priceDecimals)
+    }
+
     func request(side: BinanceSide) -> BinanceOrderRequest? {
-        guard qtyError.isEmpty else { return nil }
+        guard qtyError.isEmpty, priceError.isEmpty else { return nil }
+        let price = priceText.trimmingCharacters(in: .whitespacesAndNewlines)
         return BinanceOrderRequest(
-            symbol: pair.symbol, side: side, qty: qtyText.trimmingCharacters(in: .whitespacesAndNewlines))
+            symbol: pair.symbol, side: side, qty: qtyText.trimmingCharacters(in: .whitespacesAndNewlines),
+            price: price.isEmpty ? nil : price)
     }
 }
 
@@ -54,7 +64,7 @@ struct OrderSheetView: View {
 
     private var quote: BinancePairQuote { BinancePresentation.pairQuote(pair) }
     private var resetKey: AnyHashable {
-        "\(pair.symbol)|\(writesBlocked)|\(observedAt ?? 0)|\(draft.qtyText)"
+        "\(pair.symbol)|\(writesBlocked)|\(observedAt ?? 0)|\(draft.qtyText)|\(draft.priceText)"
     }
 
     var body: some View {
@@ -68,10 +78,7 @@ struct OrderSheetView: View {
                             .font(Typography.caption)
                             .foregroundStyle(.inkSoft)
                     }
-                    OneBoxTextField(
-                        BinanceMessages.orderQty, text: $draft.qtyText,
-                        error: draft.qtyError.isEmpty ? nil : draft.qtyError,
-                        keyboard: .decimalPad, identifier: "binance.order.qty")
+                    orderFields
                     orderButtons
                 }
                 .padding(Spacing.lg)
@@ -105,6 +112,29 @@ struct OrderSheetView: View {
         }
     }
 
+    /// 委托数量与委托价格平常各占一半；辅助功能字号下并排会把标签与错误提示挤坏，改成上下两个。
+    private var orderFields: some View {
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.lg))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
+        return layout {
+            OneBoxTextField(
+                BinanceMessages.orderQty, text: $draft.qtyText,
+                error: draft.qtyError.isEmpty ? nil : draft.qtyError,
+                keyboard: .decimalPad, identifier: "binance.order.qty"
+            )
+            .frame(maxWidth: .infinity)
+            OneBoxTextField(
+                BinanceMessages.orderPrice, text: $draft.priceText,
+                placeholder: BinanceMessages.orderPricePlaceholder,
+                error: draft.priceError.isEmpty ? nil : draft.priceError,
+                keyboard: .decimalPad, identifier: "binance.order.price"
+            )
+            .frame(maxWidth: .infinity)
+        }
+    }
+
     /// 买入与卖出平常并排；辅助功能字号下按钮上的字放不进半行，改成上下两个。
     private var orderButtons: some View {
         let layout =
@@ -116,13 +146,13 @@ struct OrderSheetView: View {
                 BinanceMessages.buyLong, confirmTitle: BinanceMessages.confirmBuyLong, variant: .rise,
                 isLoading: busy == .order, resetKey: resetKey, action: onBuy
             )
-            .disabled(writesBlocked || busy != nil || !draft.qtyError.isEmpty)
+            .disabled(writesBlocked || busy != nil || !draft.qtyError.isEmpty || !draft.priceError.isEmpty)
             .accessibilityIdentifier("binance.order.buy")
             TwoStepButton(
                 BinanceMessages.sellShort, confirmTitle: BinanceMessages.confirmSellShort,
                 variant: .fall, isLoading: busy == .order, resetKey: resetKey, action: onSell
             )
-            .disabled(writesBlocked || busy != nil || !draft.qtyError.isEmpty)
+            .disabled(writesBlocked || busy != nil || !draft.qtyError.isEmpty || !draft.priceError.isEmpty)
             .accessibilityIdentifier("binance.order.sell")
         }
     }

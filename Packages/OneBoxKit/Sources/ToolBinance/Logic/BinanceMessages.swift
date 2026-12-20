@@ -45,6 +45,7 @@ public enum BinanceMessages {
     // MARK: 委托
 
     public static let orderPrice = "委托价格"
+    public static let orderPricePlaceholder = "留空按盘口价"
     public static let orderQty = "委托数量"
     public static let cancelOrder = "撤单"
     public static let editOrderPrice = "修改委托价格"

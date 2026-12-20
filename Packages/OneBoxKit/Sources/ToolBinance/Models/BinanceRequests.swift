@@ -2,22 +2,25 @@ import Foundation
 
 // 请求体与 Web 的 `types.ts` 一致；会动真钱的接口只在夹具里验证。
 
-/// BinanceOrderRequest 是 `POST /api/binance/order`。
+/// BinanceOrderRequest 是 `POST /api/binance/order`；price 留空时不编码这个字段（按盘口价下单）。
 public struct BinanceOrderRequest: Sendable, Equatable, Encodable {
     public let symbol: String
     public let side: BinanceSide
     public let qty: String
+    public let price: String?
 
-    public init(symbol: String, side: BinanceSide, qty: String) {
+    public init(symbol: String, side: BinanceSide, qty: String, price: String? = nil) {
         self.symbol = symbol
         self.side = side
         self.qty = qty
+        self.price = price
     }
 
     enum CodingKeys: String, CodingKey {
         case symbol
         case side
         case qty
+        case price
     }
 }
 

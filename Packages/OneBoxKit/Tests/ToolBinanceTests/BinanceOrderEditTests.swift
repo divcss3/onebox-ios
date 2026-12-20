@@ -67,6 +67,8 @@ import Testing
         let draft = OrderDraft(pair: pair)
         #expect(draft.qtyText == "10")
         #expect(draft.qtyError == "")
+        #expect(draft.priceText == "")
+        #expect(draft.priceError == "")
         let request = try #require(draft.request(side: .long))
         #expect(request == BinanceOrderRequest(symbol: "QQQUSDT", side: .long, qty: "10"))
 
@@ -79,6 +81,22 @@ import Testing
         #expect(draft.qtyError == "数量最多 2 位小数")
         draft.qtyText = "2.5"
         #expect(draft.request(side: .short)?.qty == "2.5")
+
+        draft.priceText = "abc"
+        #expect(draft.priceError == "请输入有效的数字")
+        #expect(draft.request(side: .long) == nil)
+        draft.priceText = "0"
+        #expect(draft.priceError == "价格要大于 0")
+        draft.priceText = "499.505"
+        #expect(draft.priceError == "价格最多 2 位小数")
+        draft.priceText = " "
+        #expect(draft.priceError == "")
+        #expect(draft.request(side: .long)?.price == nil)
+        draft.priceText = " 499.50 "
+        #expect(draft.priceError == "")
+        let priced = try #require(draft.request(side: .short))
+        #expect(priced.qty == "2.5")
+        #expect(priced.price == "499.50")
 
         let btc = try #require(reply.pairs.first { $0.symbol == "BTCUSDT" })
         #expect(OrderDraft(pair: btc).qtyText == "0.1")

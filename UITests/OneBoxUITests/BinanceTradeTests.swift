@@ -20,6 +20,26 @@ final class BinanceTradeTests: XCTestCase {
     }
 
     @MainActor
+    func testBuyLongWithLimitPrice() {
+        let app = launchTool("binance", .light, .standard, scenario: "flat")
+        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.order"])
+        let qty = app.textFields["binance.order.qty"]
+        XCTAssertTrue(qty.waitForExistence(timeout: 8))
+        let price = app.textFields["binance.order.price"]
+        XCTAssertTrue(price.waitForExistence(timeout: 8))
+        tapWhenSettled(price)
+        price.typeText("499.50")
+        attachScreenshot("binance-order-price-filled-light-standard")
+        let buy = app.buttons["买入做多 (Maker)"]
+        XCTAssertTrue(buy.waitForExistence(timeout: 8))
+        tapWhenSettled(buy)
+        let confirm = app.buttons["确认买入做多"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 2))
+        tapWhenSettled(confirm)
+        XCTAssertTrue(waitForToast("success", containing: "已挂出买入做多委托", in: app))
+    }
+
+    @MainActor
     func testOrderQuantityIsRequired() {
         let app = launchTool("binance", .light, .standard, scenario: "flat")
         tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.order"])
@@ -31,6 +51,16 @@ final class BinanceTradeTests: XCTestCase {
         XCTAssertFalse(app.buttons["买入做多 (Maker)"].isEnabled, "数量必填，清空后不能下单")
         XCTAssertFalse(app.buttons["卖出做空 (Maker)"].isEnabled)
         attachScreenshot("binance-order-qty-required-light-standard")
+    }
+
+    @MainActor
+    func testOrderFieldsDarkAccessibilityXL() {
+        let app = launchTool("binance", .dark, .xl, scenario: "flat")
+        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.order"])
+        let price = app.textFields["binance.order.price"]
+        XCTAssertTrue(price.waitForExistence(timeout: 8))
+        reveal(price, in: app)
+        attachScreenshot("binance-order-fields-dark-xl")
     }
 
     @MainActor
