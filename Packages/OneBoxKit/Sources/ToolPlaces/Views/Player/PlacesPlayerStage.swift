@@ -28,7 +28,7 @@ struct PlacesPlayerStageView: UIViewControllerRepresentable {
 ///
 /// 缩放照详情页用的 `ViewerZoomScrollView`：捏合、放大后平移、回弹与居中都用 `UIScrollView` 自带的那套。
 /// 没放大时往下拖，手指直接改视频画面的 bounds 与 center（复用 `ViewerGeometry.dragPose` 的姿态与阈值），
-/// 黑底与控制条跟着淡出，屏幕后面就是详情舞台藏起来之后露出的网格；松手过阈值就飞回网格里的那一格
+/// 黑底换成详情页的浅色画布并随拖动淡出、控制条跟着淡出，屏幕后面就是详情舞台藏起来之后露出的网格；松手过阈值就飞回网格里的那一格
 /// （复用 `ViewerGeometry.flightAnchor` 与 `ViewerTiming.close`），没到就弹回。往上拖、横着拖都不关，松手弹回。
 ///
 /// SwiftUI 只画控制条、载入中与失败提示，装进 `ChromeContainerView`，只在 `ChromeRegions` 登记过的几块里接收触摸。
@@ -63,6 +63,9 @@ final class PlacesPlayerStageController: UIViewController, UIGestureRecognizerDe
 
     private let item: MediaItem
     private let scrim = UIView()
+    /// dragBackdrop 是往下拖时替换黑底的浅色画布（与详情页一样取 `Token.canvas`，浅色下白、深色下黑），
+    /// 随拖动一起淡出，透出后面的网格；静止播放时它透明，看到的仍是黑底。
+    private let dragBackdrop = UIView()
     private let videoView: PlacesPlayerContainerView
     private let zoomScroll: ViewerZoomScrollView
     private let surfaceProbe = UIView()
@@ -110,6 +113,10 @@ final class PlacesPlayerStageController: UIViewController, UIGestureRecognizerDe
         scrim.alpha = 1
         view.addSubview(scrim)
 
+        dragBackdrop.backgroundColor = ViewerPalette.backdrop
+        dragBackdrop.alpha = 0
+        view.addSubview(dragBackdrop)
+
         zoomScroll.isHidden = true
         zoomScroll.frame = view.bounds
         view.addSubview(zoomScroll)
@@ -148,6 +155,7 @@ final class PlacesPlayerStageController: UIViewController, UIGestureRecognizerDe
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         scrim.frame = view.bounds
+        dragBackdrop.frame = view.bounds
         zoomScroll.frame = view.bounds
         chromeContainer.frame = view.bounds
         chromeHost.view.frame = chromeContainer.bounds
@@ -263,7 +271,15 @@ final class PlacesPlayerStageController: UIViewController, UIGestureRecognizerDe
         guard axis == .vertical else { return }
         let pose = ViewerGeometry.dragPose(from: base.rect, translation: translation)
         if hasPlayer { place(videoView, pose.rect) }
-        scrim.alpha = base.scrimAlpha * pose.backdropAlpha
+        if translation.height > 0 {
+            // 往下拖时黑底换成详情页那种浅色画布再淡出，与图片详情下滑时一样是白色透明过渡，不再是黑底变暗。
+            scrim.alpha = 0
+            dragBackdrop.alpha = base.scrimAlpha * pose.backdropAlpha
+        } else {
+            // 往上拖不关闭，背景保持原来的黑底。
+            scrim.alpha = base.scrimAlpha
+            dragBackdrop.alpha = 0
+        }
         chromeContainer.alpha = base.chromeAlpha * pose.chromeAlpha
     }
 
@@ -291,6 +307,7 @@ final class PlacesPlayerStageController: UIViewController, UIGestureRecognizerDe
             guard let self else { return }
             if self.hasPlayer { self.place(self.videoView, rest) }
             self.scrim.alpha = 1
+            self.dragBackdrop.alpha = 0
             self.chromeContainer.alpha = 1
         }
         if UIAccessibility.isReduceMotionEnabled {
@@ -314,7 +331,7 @@ final class PlacesPlayerStageController: UIViewController, UIGestureRecognizerDe
         events.setUnderlayHidden(false)
     }
 
-    /// dismiss 是松手过阈值后的收起：有画面时把它飞回网格里的那一格（没有那一格就缩小淡出），黑底与控制条淡出；走完通知外面连详情页一起关掉。
+    /// dismiss 是松手过阈值后的收起：有画面时把它飞回网格里的那一格（没有那一格就缩小淡出），浅色画布与控制条淡出；走完通知外面连详情页一起关掉。
     /// 还在载入或失败时没有画面，黑底与提示淡出之后直接收回网格。
     private func dismiss(velocity: CGFloat) {
         phase = .closing
@@ -327,6 +344,7 @@ final class PlacesPlayerStageController: UIViewController, UIGestureRecognizerDe
             fade(
                 { [weak self] in
                     self?.scrim.alpha = 0
+                    self?.dragBackdrop.alpha = 0
                     self?.chromeContainer.alpha = 0
                 }, completion: finish)
             return
@@ -340,6 +358,7 @@ final class PlacesPlayerStageController: UIViewController, UIGestureRecognizerDe
                 { [weak self] in
                     self?.videoView.alpha = 0
                     self?.scrim.alpha = 0
+                    self?.dragBackdrop.alpha = 0
                     self?.chromeContainer.alpha = 0
                 }, completion: finish)
             return
@@ -353,6 +372,7 @@ final class PlacesPlayerStageController: UIViewController, UIGestureRecognizerDe
             }, completion: finish)
         fade {
             self.scrim.alpha = 0
+            self.dragBackdrop.alpha = 0
             self.chromeContainer.alpha = 0
         }
     }
