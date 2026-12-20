@@ -45,11 +45,6 @@ final class DesktopCanvasView: UIView, UIKeyInput {
     private var lastDragLocation: CGPoint = .zero
     private var scrollAccumulator: CGFloat = 0
 
-    // Trackball momentum.
-    private var momentumLink: CADisplayLink?
-    private var momentumVelocity: CGPoint = .zero
-    private var lastMomentumTick: CFTimeInterval = 0
-
     override init(frame: CGRect) {
         super.init(frame: frame)
         isMultipleTouchEnabled = true
@@ -91,11 +86,6 @@ final class DesktopCanvasView: UIView, UIKeyInput {
         twoFingerPan.minimumNumberOfTouches = 2
         twoFingerPan.maximumNumberOfTouches = 2
         host.addGestureRecognizer(twoFingerPan)
-    }
-
-    override func willMove(toWindow newWindow: UIWindow?) {
-        super.willMove(toWindow: newWindow)
-        if newWindow == nil { stopMomentum() }   // CADisplayLink retains its target
     }
 
     func updateFrame(_ image: CGImage) {
@@ -161,88 +151,40 @@ final class DesktopCanvasView: UIView, UIKeyInput {
     }
 
     /// Moves the cursor by a delta in canvas coordinates and tells the remote side.
-    /// Returns which axes hit the screen edge (used to kill momentum per-axis).
-    @discardableResult
-    private func moveCursor(by delta: CGPoint) -> (hitX: Bool, hitY: Bool) {
+    private func moveCursor(by delta: CGPoint) {
         let raw = CGPoint(x: cursorPosition.x + delta.x, y: cursorPosition.y + delta.y)
         cursorPosition = clamped(raw)
         positionCursorLayer()
         session?.sendMouseMove(to: cursorPosition)
         onCursorMoved?(cursorPosition)
-        return (raw.x != cursorPosition.x, raw.y != cursorPosition.y)
-    }
-
-    // MARK: - Trackball momentum
-
-    private func startMomentum(velocity: CGPoint) {
-        guard hypot(velocity.x, velocity.y) > 120 else { return }   // require a real flick
-        momentumVelocity = velocity
-        lastMomentumTick = CACurrentMediaTime()
-        momentumLink?.invalidate()
-        let link = CADisplayLink(target: self, selector: #selector(momentumTick(_:)))
-        link.add(to: .main, forMode: .common)
-        momentumLink = link
-    }
-
-    func stopMomentum() {
-        momentumLink?.invalidate()
-        momentumLink = nil
-        momentumVelocity = .zero
-    }
-
-    @objc private func momentumTick(_ link: CADisplayLink) {
-        let now = CACurrentMediaTime()
-        let dt = min(now - lastMomentumTick, 1.0 / 30.0)
-        lastMomentumTick = now
-
-        let hit = moveCursor(by: CGPoint(x: momentumVelocity.x * dt,
-                                         y: momentumVelocity.y * dt))
-        if hit.hitX { momentumVelocity.x = 0 }
-        if hit.hitY { momentumVelocity.y = 0 }
-
-        // Same exponential decay feel as UIScrollView's normal deceleration.
-        let decay = pow(CGFloat(UIScrollView.DecelerationRate.normal.rawValue), CGFloat(dt * 1000))
-        momentumVelocity.x *= decay
-        momentumVelocity.y *= decay
-
-        if hypot(momentumVelocity.x, momentumVelocity.y) < 25 {
-            stopMomentum()
-        }
     }
 
     // MARK: - Gestures (trackpad model)
 
     /// One-finger pan: relative cursor movement. Translation is measured in this
     /// view's (zoomed) coordinate space, so finger-to-cursor speed matches what
-    /// you see at any zoom level.
+    /// you see at any zoom level; lifting the finger leaves the cursor where it is.
     @objc private func handleCursorPan(_ gesture: UIPanGestureRecognizer) {
         switch gesture.state {
-        case .began:
-            stopMomentum()
         case .changed:
             let translation = gesture.translation(in: self)
             gesture.setTranslation(.zero, in: self)
             moveCursor(by: translation)
-        case .ended:
-            startMomentum(velocity: gesture.velocity(in: self))
         default:
             break
         }
     }
 
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
-        stopMomentum()
         session?.sendClick(.left, at: cursorPosition)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     @objc private func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
-        stopMomentum()
         session?.sendDoubleClick(at: cursorPosition)
     }
 
     @objc private func handleTwoFingerTap(_ gesture: UITapGestureRecognizer) {
-        stopMomentum()
         session?.sendClick(.right, at: cursorPosition)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
@@ -252,7 +194,6 @@ final class DesktopCanvasView: UIView, UIKeyInput {
     @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
         switch gesture.state {
         case .began:
-            stopMomentum()
             dragActive = true
             lastDragLocation = gesture.location(in: self)
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
@@ -276,8 +217,6 @@ final class DesktopCanvasView: UIView, UIKeyInput {
     @objc private func handleTwoFingerPan(_ gesture: UIPanGestureRecognizer) {
         guard let session else { return }
         switch gesture.state {
-        case .began:
-            stopMomentum()
         case .changed:
             let translation = gesture.translation(in: self)
             scrollAccumulator += translation.y
