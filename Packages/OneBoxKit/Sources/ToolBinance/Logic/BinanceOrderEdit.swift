@@ -19,6 +19,15 @@ public enum BinanceOrderEdit {
         return !opens
     }
 
+    /// 这个持仓对应的最新一张可改价平仓限价委托；没有时返回 nil。
+    public static func closeOrder(for position: BinancePosition, orders: [BinanceOrder]) -> BinanceOrder? {
+        orders
+            .filter {
+                $0.symbol == position.symbol && $0.positionSide == position.side && closes($0) && isEditable($0)
+            }
+            .max { $0.time < $1.time }
+    }
+
     public static func validatePrice(_ text: String, decimals: Int) -> String {
         guard let parsed = parse(text) else { return BinanceMessages.invalidNumber }
         if parsed.value <= 0 { return BinanceMessages.priceMustBePositive }

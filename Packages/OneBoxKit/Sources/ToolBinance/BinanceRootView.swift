@@ -108,6 +108,7 @@ private struct BinancePage: View {
             if blocked { cancelCloseArm() }
         }
         .onChange(of: model.state?.observedAt) { _, _ in cancelCloseArm() }
+        .onChange(of: model.positions) { _, positions in syncManualCloseDraft(positions) }
         .sheet(item: $sheet) { present in
             switch present {
             case .pair(let draft):
@@ -169,6 +170,7 @@ private struct BinancePage: View {
                     ForEach(model.positions) { position in
                         PositionCardView(
                             position: position,
+                            closeOrder: BinanceOrderEdit.closeOrder(for: position, orders: model.orders),
                             writesBlocked: model.writesBlocked,
                             blockReason: model.blockReason,
                             busy: model.busy,
@@ -177,7 +179,8 @@ private struct BinancePage: View {
                             detailsOpen: expandedPositions.contains(position.id),
                             onCloseTap: { handleCloseTap(position) },
                             onCloseConfirm: { confirmClose(position) },
-                            onManualClose: { sheet = .manualClose(ManualCloseDraft(position: position)) })
+                            onManualClose: { sheet = .manualClose(ManualCloseDraft(position: position)) },
+                            onEditOrderPrice: { order in openModify(order, field: .price) })
                     }
                 }
             }
@@ -282,6 +285,14 @@ private struct BinancePage: View {
 
     private func orderResetKey(_ pair: BinancePair) -> AnyHashable {
         "\(pair.symbol)|\(model.writesBlocked)|\(model.state?.observedAt ?? 0)"
+    }
+
+    private func syncManualCloseDraft(_ positions: [BinancePosition]) {
+        guard let current = sheet, case .manualClose(let draft) = current else { return }
+        guard let position = positions.first(where: { $0.symbol == draft.symbol && $0.side == draft.side }) else {
+            return
+        }
+        draft.update(mark: position.mark, maxQty: position.qty)
     }
 
     private func openModify(_ order: BinanceOrder, field: BinanceOrderEditField) {

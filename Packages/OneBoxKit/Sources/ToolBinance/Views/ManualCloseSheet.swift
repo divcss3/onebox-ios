@@ -8,10 +8,10 @@ final class ManualCloseDraft: Identifiable {
     nonisolated let id = UUID()
     let symbol: String
     let side: BinanceSide
-    let mark: Double
+    var mark: Double
     let priceDecimals: Int
     let qtyDecimals: Int
-    let maxQty: Double
+    var maxQty: Double
     var priceText: String
     var qtyText: String
     var failure = ""
@@ -31,6 +31,12 @@ final class ManualCloseDraft: Identifiable {
     }
 
     var resetKey: AnyHashable { "\(symbol)|\(side.rawValue)|\(priceText)|\(qtyText)" }
+
+    /// update 只跟上页面轮询到的标记价与持仓上限，不覆盖用户已经输入的委托价格与数量。
+    func update(mark: Double, maxQty: Double) {
+        self.mark = mark
+        self.maxQty = maxQty
+    }
 
     func body() -> BinanceCloseLimitRequest? {
         let price = priceText.trimmingCharacters(in: .whitespacesAndNewlines)

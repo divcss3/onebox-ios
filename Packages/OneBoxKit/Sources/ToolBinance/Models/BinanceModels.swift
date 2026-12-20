@@ -87,7 +87,6 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
     public let entry: Double
     public let mark: Double
     public let unrealized: Double
-    public let roe: Double?
     public let closePrice: Double
     public let liquidation: Double
     public let target: Double
@@ -103,7 +102,6 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
         case entry
         case mark
         case unrealized
-        case roe
         case closePrice = "close_price"
         case liquidation
         case target
@@ -121,7 +119,6 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
         entry = try c.decode(Double.self, forKey: .entry)
         mark = try c.decode(Double.self, forKey: .mark)
         unrealized = try c.decode(Double.self, forKey: .unrealized)
-        roe = try c.decodeIfPresent(Double.self, forKey: .roe)
         closePrice = try c.decodeIfPresent(Double.self, forKey: .closePrice) ?? 0
         liquidation = try c.decodeIfPresent(Double.self, forKey: .liquidation) ?? 0
         target = try c.decodeIfPresent(Double.self, forKey: .target) ?? 0

@@ -7,6 +7,7 @@ struct PositionCardView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     let position: BinancePosition
+    let closeOrder: BinanceOrder?
     let writesBlocked: Bool
     let blockReason: String
     let busy: BinanceBusy?
@@ -16,6 +17,7 @@ struct PositionCardView: View {
     let onCloseTap: () -> Void
     let onCloseConfirm: () -> Void
     let onManualClose: () -> Void
+    let onEditOrderPrice: (BinanceOrder) -> Void
 
     private var gauge: BinanceGauge { BinanceGauge.make(position: position) }
     private var idKey: String { position.id }
@@ -125,9 +127,7 @@ struct PositionCardView: View {
             )
             metric(BinanceMessages.entryLabel, BinanceFormat.price(position.entry, decimals: d))
             metric(BinanceMessages.markLabel, BinanceFormat.price(position.mark, decimals: d))
-            metric(
-                BinanceMessages.roeLabel, BinanceFormat.percent(position.roe, sign: true),
-                tone: position.roe.map(BinanceFormat.tone))
+            orderPriceMetric
             metric(
                 BinanceMessages.targetLabel,
                 position.target > 0 ? BinanceFormat.price(position.target, decimals: d) : Format.noFigure)
@@ -135,6 +135,34 @@ struct PositionCardView: View {
                 BinanceMessages.liquidationPrice,
                 BinanceFormat.liquidationPrice(position.liquidation, decimals: d),
                 identifier: "binance.position.\(idKey).liquidation")
+        }
+    }
+
+    @ViewBuilder private var orderPriceMetric: some View {
+        if let order = closeOrder {
+            Button {
+                onEditOrderPrice(order)
+            } label: {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    HStack(spacing: Spacing.xs) {
+                        Text(BinanceMessages.orderPrice).font(Typography.caption).foregroundStyle(.inkSoft)
+                        Image(systemName: "chevron.down")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.inkSoft)
+                    }
+                    Text(BinanceFormat.price(order.price, decimals: order.priceDecimals))
+                        .font(Typography.rowDetail.weight(.semibold))
+                        .foregroundStyle(Token.link)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(writesBlocked || busy != nil)
+            .opacity(writesBlocked || busy != nil ? 0.6 : 1)
+            .accessibilityIdentifier("binance.position.\(idKey).orderPrice")
+        } else {
+            metric(BinanceMessages.orderPrice, Format.noFigure)
         }
     }
 

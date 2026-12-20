@@ -118,6 +118,20 @@ final class BinanceTradeTests: XCTestCase {
     }
 
     @MainActor
+    func testModifyCloseOrderPriceFromPosition() {
+        let app = launchTool("binance", .light, .standard)
+        let toggle = app.descendants(matching: .any)["binance.position.QQQUSDT-long.details.toggle"]
+        reveal(toggle, in: app)
+        tapWhenSettled(toggle)
+        let price = app.descendants(matching: .any)["binance.position.QQQUSDT-long.orderPrice"]
+        reveal(price, in: app)
+        tapWhenSettled(price)
+        XCTAssertTrue(app.navigationBars["修改委托价格"].waitForExistence(timeout: 8))
+        tapWhenSettled(app.buttons["保存修改"])
+        XCTAssertTrue(waitForToast("success", containing: "已修改委托", in: app))
+    }
+
+    @MainActor
     func testOrdersAccessibilityXL() {
         let app = launchTool("binance", .light, .xl)
         let menu = app.descendants(matching: .any)["binance.tab.menu"]

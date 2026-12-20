@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import ToolBinance
@@ -23,6 +24,16 @@ import Testing
         let closeBody = try #require(close.body())
         #expect(closeBody.price == "506.51")
         #expect(closeBody.qty == "10")
+        close.priceText = "507.00"
+        close.qtyText = "5"
+        close.update(mark: 506.25, maxQty: 8)
+        #expect(close.mark == 506.25)
+        #expect(close.maxQty == 8)
+        #expect(close.priceText == "507.00")
+        #expect(close.qtyText == "5")
+        let updatedBody = try #require(close.body())
+        #expect(updatedBody.price == "507.00")
+        #expect(updatedBody.qty == "5")
         close.qtyText = "11"
         #expect(close.body() == nil)
         #expect(close.failure == "委托数量不能超过当前持仓数量")
@@ -30,6 +41,7 @@ import Testing
         let order = try #require(reply.state?.orders.first)
         #expect(BinanceOrderEdit.isEditable(order))
         #expect(BinanceOrderEdit.closes(order))
+        #expect(BinanceOrderEdit.closeOrder(for: position, orders: reply.state?.orders ?? [])?.id == "o123456")
         let draft = ModifyOrderDraft(order: order, field: .qty, maxQty: 10)
         #expect(draft.title == "修改委托数量")
         let unchanged = try #require(draft.body())
@@ -43,5 +55,35 @@ import Testing
         #expect(modifyBody.id == "o123456")
         #expect(modifyBody.price == "506.51")
         #expect(modifyBody.qty == "8")
+    }
+
+    @Test func closeOrderMatchesPositionAndSkipsConditionalAndOpeningOrders() throws {
+        let reply = try decodeReply("state.json")
+        let position = try #require(reply.state?.positions.first { $0.side == .long })
+        let orders = try #require(reply.state?.orders)
+        #expect(BinanceOrderEdit.closeOrder(for: position, orders: orders)?.id == "o123456")
+        #expect(BinanceOrderEdit.closeOrder(for: position, orders: orders.filter { $0.positionSide == .short }) == nil)
+
+        let extraJSON = """
+            [
+              {
+                "id": "a1", "symbol": "QQQUSDT", "side": "SELL", "position_side": "long", "tag": "止盈平多",
+                "price": 510, "qty": 10, "filled": 0, "time": 1766077400000, "mark": 505,
+                "price_decimals": 2, "qty_decimals": 2
+              },
+              {
+                "id": "o1000", "symbol": "QQQUSDT", "side": "BUY", "position_side": "long", "tag": "买入做多",
+                "price": 490, "qty": 10, "filled": 0, "time": 1766077500000, "mark": 505,
+                "price_decimals": 2, "qty_decimals": 2
+              },
+              {
+                "id": "o999", "symbol": "QQQUSDT", "side": "SELL", "position_side": "long", "tag": "平多",
+                "price": 508, "qty": 10, "filled": 0, "time": 1766077300000, "mark": 505,
+                "price_decimals": 2, "qty_decimals": 2
+              }
+            ]
+            """
+        let extra = try JSONDecoder().decode([BinanceOrder].self, from: Data(extraJSON.utf8))
+        #expect(BinanceOrderEdit.closeOrder(for: position, orders: orders + extra)?.id == "o999")
     }
 }
