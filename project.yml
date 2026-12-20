@@ -37,6 +37,8 @@ targets:
         type: folder
       # 景顺标志同样随 iOS 仓库同步，运行时从 App 包根目录读取。
       - path: Resources/jingshun.webp
+      # MeshRemote 自带的设备、引导与操作图标，单独放一个资源目录（不含它的 AppIcon 与 AccentColor）。
+      - path: Resources/MeshRemote.xcassets
       # 夹具只给 Debug 的夹具模式用；Release 配置排除它（见下面的 EXCLUDED_SOURCE_FILE_NAMES）。
       # 目录必须存在：工程会引用它，缺了构建才报错，XcodeGen 的 optional 也拦不住。
       - path: Fixtures
@@ -73,6 +75,8 @@ targets:
         product: ToolBinance
       - package: OneBoxKit
         product: ToolPlaces
+      - package: OneBoxKit
+        product: ToolMeshRemote
       # onebox:ios-deps
     info:
       # 生成物，被 .gitignore 忽略；每次构建前 ios.mjs 都会重新生成。
@@ -90,12 +94,18 @@ targets:
         # 背景色与 Web 的 canvas 一致（浅 #f5f5f7、深 #000000），避免启动时闪一下白。
         UILaunchScreen:
           UIColorName: LaunchBackground
+        # MeshRemote 的远程桌面与 SSH 终端需要横屏；OneBox 其余页面仍以竖屏为主。
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        # 公网域名走 https；家里内网口是 http://IP:端口，靠它放行。
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # 公网域名走 https；家里内网口是 http://IP:端口，靠 NSAllowsLocalNetworking 放行。
+        # MeshRemote 要连用户自己填写的 MeshCentral 地址（常见自签名证书），ATS 的证书信任需要整体放开；
+        # OneBox 自己的请求仍只走 https 与内网 http。
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        NSLocalNetworkUsageDescription: 连接你自己的 OneBox 服务器
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: 连接你自己的 OneBox 服务器或 MeshCentral 服务器
         NSBluetoothAlwaysUsageDescription: 连接违章打点设备
         NSLocationWhenInUseUsageDescription: 在「地点」的地图上标出你的位置，并找出附近的照片
     settings:

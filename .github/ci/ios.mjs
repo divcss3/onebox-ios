@@ -410,6 +410,7 @@ const TOOL_TESTS = {
   files: ['FilesTests'],
   fund: ['FundTests', 'FundManageTests', 'FundReturnsTests'],
   monitor: ['MonitorTests'],
+  meshremote: ['MeshRemoteToolTests'],
   places: ['PlacesTests'],
   rewards: ['RewardsTests', 'RewardsEditTests', 'RewardsLogsTests'],
   system: ['SystemTests', 'SystemMembersTests'],
@@ -703,13 +704,20 @@ function ensureProject() {
 /** 遍历源码目录里的 .swift 文件，给 swift-format 一个明确的文件清单，不让它自己去碰构建产物。 */
 function swiftFiles() {
   const files = []
+  // 上游 MeshRemote 原样镜像进 OneBox，不交给 swift-format 改写，免得每次同步上游都冒出格式差异。
+  const vendored = new Set([
+    join(paths.ios, 'Packages', 'OneBoxKit', 'Sources', 'MeshRemote'),
+    join(paths.ios, 'Packages', 'OneBoxKit', 'Tests', 'MeshRemoteTests'),
+  ])
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.name.startsWith('.'))
         continue
       const full = join(dir, entry.name)
-      if (entry.isDirectory())
-        walk(full)
+      if (entry.isDirectory()) {
+        if (!vendored.has(full))
+          walk(full)
+      }
       else if (entry.name.endsWith('.swift'))
         files.push(full)
     }

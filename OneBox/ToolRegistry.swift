@@ -7,6 +7,7 @@ import ToolBinance
 import ToolClash
 import ToolFiles
 import ToolFund
+import ToolMeshRemote
 import ToolMonitor
 import ToolPlaces
 import ToolRewards
@@ -32,6 +33,7 @@ enum ToolRegistry {
         .init(meta: .init(id: "fund", title: "基金", requiresAuth: true, superOnly: false, landing: false), makeRoot: { AnyView(FundRootView()) }),
         .init(meta: .init(id: "binance", title: "币安", requiresAuth: true, superOnly: false, landing: true), makeRoot: { AnyView(BinanceRootView()) }),
         .init(meta: .init(id: "places", title: "地点", requiresAuth: true, superOnly: true, landing: false), makeRoot: { AnyView(PlacesRootView()) }),
+        .init(meta: .init(id: "mesh-remote", title: "MeshRemote", requiresAuth: true, superOnly: true, landing: false), makeRoot: { AnyView(MeshRemoteRootView()) }),
         // onebox:ios-tools
     ]
 }

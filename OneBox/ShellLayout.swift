@@ -18,5 +18,6 @@ extension ShellLayout {
             "agent": "sparkles",
             "clash": "network",
             "places": "map",
+            "mesh-remote": "desktopcomputer",
         ])
 }

@@ -26,14 +26,18 @@ let package = Package(
         .library(name: "ToolFund", targets: ["ToolFund"]),
         .library(name: "ToolBinance", targets: ["ToolBinance"]),
         .library(name: "ToolPlaces", targets: ["ToolPlaces"]),
+        .library(name: "ToolMeshRemote", targets: ["ToolMeshRemote"]),
         // onebox:ios-products
     ],
-    // 三方依赖只有这两个，都用 exact 钉死，名单与版本写法由 scripts/ios-architecture.test.mjs 守着：
+    // 三方依赖都用 exact 钉死，名单与版本写法由 scripts/ios-architecture.test.mjs 守着：
     // swift-markdown 给 Agent 页渲染 Markdown（只有 ToolAgent 能用）；swift-cmark 是它的传递依赖，
     // 它的清单只写了 from: "0.9.0"，不在这里钉住，就会随 0.x 的新版本漂移。
+    // SwiftTerm 给 MeshRemote 的 SSH 终端用（只有 MeshRemote 能用）；swift-argument-parser 是它清单里的传递依赖，同样钉住。
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-markdown.git", exact: "0.9.0"),
         .package(url: "https://github.com/swiftlang/swift-cmark.git", exact: "0.9.0"),
+        .package(url: "https://github.com/migueldeicaza/SwiftTerm", exact: "1.13.0"),
+        .package(url: "https://github.com/apple/swift-argument-parser", exact: "1.8.2"),
     ],
     targets: [
         .target(name: "OneBoxCore", swiftSettings: strict),
@@ -87,6 +91,19 @@ let package = Package(
         .testTarget(
             name: "ToolPlacesTests", dependencies: ["ToolPlaces", "OneBoxTestSupport", "OneBoxFixtures"],
             swiftSettings: strict),
+        // MeshRemote 是上游 divcss3/MeshRemote 的源码镜像，保留它自己的 Swift 5 语言模式与宽松警告，
+        // 免得每次同步上游都被 OneBox 的严格并发与警告即错误挡下；接入层 ToolMeshRemote 仍是 Swift 6。
+        .target(
+            name: "MeshRemote",
+            dependencies: [.product(name: "SwiftTerm", package: "swiftterm")],
+            swiftSettings: [.swiftLanguageMode(.v5)]),
+        .testTarget(
+            name: "MeshRemoteTests", dependencies: ["MeshRemote"], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .target(
+            name: "ToolMeshRemote", dependencies: ["OneBoxCore", "OneBoxDesign", "MeshRemote"],
+            swiftSettings: strict),
+        .testTarget(
+            name: "ToolMeshRemoteTests", dependencies: ["ToolMeshRemote"], swiftSettings: strict),
         // onebox:ios-targets
     ],
     swiftLanguageModes: [.v6]
