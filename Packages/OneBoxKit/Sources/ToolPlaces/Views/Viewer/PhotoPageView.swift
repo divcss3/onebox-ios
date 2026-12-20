@@ -11,6 +11,13 @@ final class PhotoPageView: UIImageView {
     var loadTask: Task<Void, Never>?
     /// pendingImage 是飞行途中才到的大图：飞完再换，免得动画中途上传纹理卡一下。
     var pendingImage: UIImage?
+    /// picture 是这一页此刻拿到的图（缩略图或展示图）；缩放层盖着时 `image` 清空，换回来不丢图。
+    private(set) var picture: UIImage?
+    /// hidesPicture 为真时只把图从视图上摘掉、保留这一页（读屏与界面测试的元素、位置都不变）：
+    /// 静止态有全屏的缩放层盖在上面时由舞台打开，免得底下露出没放大的那一张。
+    var hidesPicture = false {
+        didSet { syncPicture() }
+    }
 
     init(item: MediaItem, position: Int) {
         self.item = item
@@ -29,9 +36,14 @@ final class PhotoPageView: UIImageView {
 
     /// show 换上一张图；有了真图就不再需要占位底色。
     func show(_ picture: UIImage) {
-        image = picture
+        self.picture = picture
         pendingImage = nil
         backgroundColor = .clear
+        syncPicture()
+    }
+
+    private func syncPicture() {
+        image = hidesPicture ? nil : picture
     }
 
     override func accessibilityIncrement() { onAdjust?(1) }

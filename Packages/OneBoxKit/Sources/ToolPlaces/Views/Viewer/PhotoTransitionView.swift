@@ -24,6 +24,7 @@ struct PhotoTransitionView: UIViewControllerRepresentable {
     let chrome: AnyView
     let showsInfo: Bool
     let hidesChrome: Bool
+    let playerActive: Bool
 
     func makeUIViewController(context: Context) -> PhotoTransitionController {
         let controller = PhotoTransitionController(
@@ -34,6 +35,6 @@ struct PhotoTransitionView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: PhotoTransitionController, context: Context) {
-        controller.update(chrome: chrome, showsInfo: showsInfo, hidesChrome: hidesChrome)
+        controller.update(chrome: chrome, showsInfo: showsInfo, hidesChrome: hidesChrome, playerActive: playerActive)
     }
 }

@@ -169,6 +169,16 @@ struct ViewerGeometryTests {
         #expect(ViewerGeometry.verticalOutcome(translation: -20, velocity: 2000) == .snapBack)
     }
 
+    @Test("播放器只看往下拖关闭：往上拖或往上甩都不算关闭")
+    func dismissesOnlyCountsDownwardDrags() {
+        #expect(ViewerGeometry.dismisses(translation: 131, velocity: 0))
+        #expect(ViewerGeometry.dismisses(translation: 40, velocity: 1000))
+        #expect(!ViewerGeometry.dismisses(translation: 100, velocity: 0))
+        #expect(!ViewerGeometry.dismisses(translation: -131, velocity: 0))
+        #expect(!ViewerGeometry.dismisses(translation: 20, velocity: -2000))
+        #expect(!ViewerGeometry.dismisses(translation: -20, velocity: 2000))
+    }
+
     // MARK: 横向松手
 
     @Test("横向：拖过四分之一页宽、或预测落点过半页宽才翻页")

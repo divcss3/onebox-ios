@@ -31,6 +31,9 @@ struct PhotoViewer: View {
     @State private var regions = ChromeRegions()
     /// playing 是正在全屏播放的那个视频；nil 是没有在播。
     @State private var playing: MediaItem?
+    /// hidesStageForPlayer 在播放器往下拖时藏起下面的详情舞台，好让覆盖层后面透出网格；
+    /// 没到阈值弹回后恢复，松手关闭时详情页一起收起，不用再恢复。
+    @State private var hidesStageForPlayer = false
 
     init(
         items: [MediaItem], startIndex: Int, sourceFrame: @escaping (String) -> CGRect?,
@@ -51,8 +54,16 @@ struct PhotoViewer: View {
                 // 播放器盖在上面时，下面的详情页不该再被读屏或界面测试当成可操作的内容。
                 .accessibilityHidden(playing != nil)
             if let item = playing {
-                PlacesVideoPlayer(item: item, ranges: model.ranges(for: item)) { playing = nil }
-                    .transition(.opacity)
+                PlacesVideoPlayer(
+                    item: item, ranges: model.ranges(for: item), insets: safeInsets, sourceFrame: sourceFrame,
+                    onClose: {
+                        playing = nil
+                        hidesStageForPlayer = false
+                    },
+                    onDismissToGrid: { onClose() },
+                    onUnderlayHidden: { hidesStageForPlayer = $0 }
+                )
+                .transition(.opacity)
             }
         }
         .animated(Motion.standard(duration: 0.2), value: playing?.id)
@@ -68,9 +79,10 @@ struct PhotoViewer: View {
             label: { PlacesCopy.cellLabel(item: $0, time: model.timeLabel(of: $0)) }, events: events, handle: handle,
             regions: regions,
             chrome: AnyView(chrome(insets: safeInsets).environment(model).environment(\.chromeRegions, regions)),
-            showsInfo: showsInfo, hidesChrome: hidesChrome
+            showsInfo: showsInfo, hidesChrome: hidesChrome, playerActive: playing != nil
         )
         .ignoresSafeArea()
+        .opacity(hidesStageForPlayer ? 0 : 1)
         // 读安全区的探针放在 `ignoresSafeArea` 之外：在它里面读到的永远是 0。
         .overlay {
             Color.clear
@@ -98,7 +110,10 @@ struct PhotoViewer: View {
             indexChanged: { index = $0 },
             toggleChrome: { hidesChrome.toggle() },
             showInfo: { showsInfo = true },
-            play: { playing = $0 },
+            play: {
+                playing = $0
+                hidesStageForPlayer = false
+            },
             willClose: {
                 closing = true
                 showsInfo = false

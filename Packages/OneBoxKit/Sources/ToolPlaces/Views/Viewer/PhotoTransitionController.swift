@@ -55,6 +55,9 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
     private let playButton = ViewerPlayButton()
     private let chromeHost: UIHostingController<AnyView>
     private let chromeContainer = ChromeContainerView()
+    private let zoomContent: UIImageView
+    private let zoomScroll: ViewerZoomScrollView
+    private let panRecognizer = UIPanGestureRecognizer()
 
     private var pages: [Int: PhotoPageView] = [:]
     /// animators 是正在跑的动画：被手指打断时统一冻结在当前帧。
@@ -64,9 +67,12 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
     private var phase: Phase = .waiting
     private var showsInfo = false
     private var hidesChrome = false
+    private var playerActive = false
     private var axis: ViewerGeometry.DragAxis?
     private var dragBase: DragBase?
     private var laidOutSize: CGSize = .zero
+    /// hiddenForZoom 是被缩放里的大图盖住、暂时藏起来的那一页；缩回 1 倍或离开静止态时恢复。
+    private var hiddenForZoom: PhotoPageView?
 
     init(
         items: [MediaItem], startIndex: Int, images: PlacesImages?, sourceFrame: @escaping (String) -> CGRect?,
@@ -80,6 +86,13 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
         self.events = events
         chromeHost = UIHostingController(rootView: chrome)
         chromeContainer.regions = regions
+        let zoomContent = UIImageView()
+        zoomContent.contentMode = .scaleAspectFill
+        zoomContent.clipsToBounds = true
+        zoomContent.backgroundColor = .clear
+        zoomContent.isUserInteractionEnabled = false
+        self.zoomContent = zoomContent
+        zoomScroll = ViewerZoomScrollView(content: zoomContent)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -121,13 +134,19 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
         view.addSubview(chromeContainer)
         chromeHost.didMove(toParent: self)
 
+        zoomScroll.isHidden = true
+        zoomScroll.frame = view.bounds
+        zoomScroll.onTransformedChanged = { [weak self] transformed in
+            self?.zoomTransformedChanged(transformed)
+        }
+        view.insertSubview(zoomScroll, belowSubview: playButton)
         ensurePages()
         refreshAccessibility()
 
-        let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
-        pan.maximumNumberOfTouches = 1
-        pan.delegate = self
-        view.addGestureRecognizer(pan)
+        panRecognizer.addTarget(self, action: #selector(handlePan(_:)))
+        panRecognizer.maximumNumberOfTouches = 1
+        panRecognizer.delegate = self
+        view.addGestureRecognizer(panRecognizer)
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
         tap.delegate = self
         view.addGestureRecognizer(tap)
@@ -140,11 +159,15 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
         scrim.frame = backdrop.bounds
         chromeContainer.frame = view.bounds
         chromeHost.view.frame = chromeContainer.bounds
+        zoomScroll.frame = view.bounds
         guard size != laidOutSize, size.width > 0 else { return }
         laidOutSize = size
         switch phase {
         case .waiting: layoutForOpening()
-        case .resting: applyRestPoses()
+        case .resting:
+            hideZoomOverlay()
+            applyRestPoses()
+            syncZoomOverlay()
         default: break
         }
     }
@@ -163,11 +186,23 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
 
     // MARK: 来自 SwiftUI 的更新
 
-    /// update 同步 SwiftUI 一侧的状态：控件层的内容、是否沉浸态、信息卡片是否弹出。每次都按差异处理，重复调用无副作用。
-    func update(chrome: AnyView, showsInfo newShowsInfo: Bool, hidesChrome newHidesChrome: Bool) {
+    /// update 同步 SwiftUI 一侧的状态：控件层的内容、是否沉浸态、信息卡片是否弹出、播放器是否盖在上面。
+    /// 每次都按差异处理，重复调用无副作用。
+    func update(
+        chrome: AnyView, showsInfo newShowsInfo: Bool, hidesChrome newHidesChrome: Bool,
+        playerActive newPlayerActive: Bool
+    ) {
         chromeHost.rootView = chrome
         if newHidesChrome != hidesChrome { setChromeHidden(newHidesChrome) }
         if newShowsInfo != showsInfo { setShowsInfo(newShowsInfo) }
+        if newPlayerActive != playerActive {
+            playerActive = newPlayerActive
+            if playerActive {
+                hideZoomOverlay()
+            } else {
+                syncZoomOverlay()
+            }
+        }
     }
 
     // MARK: 打开
@@ -240,6 +275,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
         for page in pages.values {
             if let picture = page.pendingImage { page.show(picture) }
         }
+        syncZoomOverlay()
     }
 
     // MARK: 关闭
@@ -249,6 +285,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
     /// 打开途中或回弹途中收起也行：先停在当前帧，再从那里飞。
     func close(dragVelocity: CGFloat = 0) {
         guard phase != .waiting, phase != .closing else { return }
+        hideZoomOverlay()
         freezeAnimations()
         axis = nil
         dragBase = nil
@@ -307,6 +344,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
         guard items.indices.contains(position), position != index, phase == .resting || phase == .settling else {
             return
         }
+        hideZoomOverlay()
         freezeAnimations()
         // 上一次交叉淡入淡出被打断时，页可能停在半透明，这里统一恢复。
         for page in pages.values { page.alpha = 1 }
@@ -383,7 +421,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
             guard let self else { return }
             go(to: index + step, animated: true)
         }
-        view.insertSubview(page, belowSubview: playButton)
+        view.insertSubview(page, belowSubview: zoomScroll)
         pages[position] = page
         place(page, restRect(position))
         let images = images
@@ -394,12 +432,13 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
         }
     }
 
-    /// deliver 把画好的大图交给页：飞行途中先存着、飞完再换，其余时候直接换。
+    /// deliver 把画好的大图交给页：飞行途中先存着、飞完再换，其余时候直接换；缩放层正盖着这一页时一起换。
     private func deliver(_ picture: UIImage, to page: PhotoPageView) {
         if phase == .opening || phase == .closing {
             page.pendingImage = picture
         } else {
             page.show(picture)
+            if page === pages[index], !zoomScroll.isHidden { zoomContent.image = page.picture }
         }
     }
 
@@ -467,6 +506,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
 
     /// setShowsInfo 让当前页随信息卡片上抬缩小或落回；手指还在拖时等松手统一落位。
     private func setShowsInfo(_ value: Bool) {
+        hideZoomOverlay()
         showsInfo = value
         guard phase == .resting || phase == .settling else { return }
         freezeAnimations()
@@ -486,13 +526,18 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
 
     private func play() {
         guard phase == .resting, items[index].kind.isVideo else { return }
+        hideZoomOverlay()
         events.play(items[index])
     }
 
     // MARK: 手势
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        phase != .waiting && phase != .closing
+        guard phase != .waiting, phase != .closing else { return false }
+        if gestureRecognizer === panRecognizer {
+            return !zoomScroll.isTransformed
+        }
+        return true
     }
 
     /// 落在控件层或播放键上的触摸归它们自己（按钮、缩略图条的拖动），舞台的单击与拖动都不要。
@@ -502,7 +547,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
     }
 
     @objc private func handleTap() {
-        guard phase == .resting else { return }
+        guard phase == .resting, !zoomScroll.isPinching else { return }
         events.toggleChrome()
     }
 
@@ -525,6 +570,7 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
 
     /// beginDrag 在手指落下时记住当前的样子；有动画在跑（打开、回弹、翻页）就先把它们停在当前帧，从那里接手。
     private func beginDrag() {
+        hideZoomOverlay()
         freezeAnimations()
         // 被打断的打开、交叉淡入淡出可能停在半透明：用户既然伸手去拖，就当作已经打开，大图与播放键都恢复不透明。
         for page in pages.values { page.alpha = 1 }
@@ -677,6 +723,50 @@ final class PhotoTransitionController: UIViewController, UIGestureRecognizerDele
         for animator in running where animator.state == .active {
             animator.stopAnimation(false)
             animator.finishAnimation(at: .current)
+        }
+    }
+
+    // MARK: 缩放
+
+    /// syncZoomOverlay 只在静止态把当前页的大图交给全屏的缩放滚动视图：缩放层铺满屏幕，
+    /// 所以放大到超过原来那张图所在的一条时，画面可以向屏幕四周展开，而不是只在那一条里裁剪。
+    private func syncZoomOverlay() {
+        guard phase == .resting, !showsInfo, !playerActive, size.width > 0, size.height > 0 else {
+            hideZoomOverlay()
+            return
+        }
+        let page = currentPage
+        if let hidden = hiddenForZoom, hidden !== page { hidden.hidesPicture = false }
+        hiddenForZoom = nil
+        page.alpha = 1
+        page.hidesPicture = false
+        zoomContent.image = page.picture
+        zoomScroll.frame = view.bounds
+        zoomScroll.isHidden = false
+        zoomScroll.prepare(restSize: page.bounds.size)
+    }
+
+    /// hideZoomOverlay 收起缩放层并回到 1 倍；被它盖住的那一页恢复显示。
+    private func hideZoomOverlay() {
+        zoomScroll.resetZoom()
+        zoomScroll.isHidden = true
+        if let page = hiddenForZoom {
+            page.hidesPicture = false
+            hiddenForZoom = nil
+        }
+    }
+
+    /// zoomTransformedChanged 在捏合或放大时藏起底下那一页的图（不然放大后还会露出没放大的那一张），缩回 1 倍再显示；
+    /// 只清图不藏视图，这一页仍是读屏与界面测试里的那个元素，位置也还是原来那张图的矩形。
+    private func zoomTransformedChanged(_ transformed: Bool) {
+        guard phase == .resting, !zoomScroll.isHidden, !playerActive, !showsInfo else { return }
+        let page = currentPage
+        if transformed {
+            hiddenForZoom = page
+            page.hidesPicture = true
+        } else if let hidden = hiddenForZoom {
+            if hidden === page { hidden.hidesPicture = false }
+            hiddenForZoom = nil
         }
     }
 }

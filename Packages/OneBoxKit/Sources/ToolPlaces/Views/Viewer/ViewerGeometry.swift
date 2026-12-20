@@ -99,11 +99,16 @@ enum ViewerGeometry {
         return abs(translation.width) > abs(translation.height) ? .horizontal : .vertical
     }
 
+    /// dismisses 判断「往下拖关闭」这一路：位移或预测落点够远才算数，且方向朝下；往上拖、往上甩都不算。
+    static func dismisses(translation: CGFloat, velocity: CGFloat) -> Bool {
+        translation > 0 && (translation > 130 || projectedTranslation(translation, velocity: velocity) > 360)
+    }
+
     /// verticalOutcome 判断竖向拖动松手后的去向：位移或预测落点够远才算数，
     /// 且方向要与位移同侧——停在起点下方时往上甩不算「弹信息」。
     static func verticalOutcome(translation: CGFloat, velocity: CGFloat) -> VerticalOutcome {
+        if dismisses(translation: translation, velocity: velocity) { return .close }
         let projected = projectedTranslation(translation, velocity: velocity)
-        if translation > 0 && (translation > 130 || projected > 360) { return .close }
         if translation < 0 && (translation < -60 || projected < -240) { return .showInfo }
         return .snapBack
     }

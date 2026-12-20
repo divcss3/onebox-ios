@@ -764,6 +764,32 @@ final class PlacesTests: XCTestCase {
     }
 
     @MainActor
+    func testPinchingPhotoZoomsAndSwipingDownReturnsToTheGridAfterZoomingOut() {
+        let app = launch(.light, .standard)
+        let photo = openViewer(app)
+        photo.pinch(withScale: 2.4, velocity: 1)
+        Thread.sleep(forTimeInterval: 0.5)
+        attachScreenshot("places-viewer-zoomed-light-standard")
+
+        let viewer = app.descendants(matching: .any)["places.viewer"]
+        let title = app.buttons["places.viewer.title"]
+        let titleBefore = title.label
+        // 放大时往下拖是在画面里平移，不收起详情；左右拖也不换页。
+        let down = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        down.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)))
+        XCTAssertTrue(viewer.exists, "放大时往下拖不收起")
+        XCTAssertEqual(title.label, titleBefore, "放大时拖动不换页")
+
+        photo.pinch(withScale: 0.2, velocity: -1)
+        Thread.sleep(forTimeInterval: 0.8)  // 缩回 1 倍的弹簧
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        from.press(forDuration: 0.05, thenDragTo: to)
+        waitUntilGone(viewer, "缩回 1 倍后再往下滑收回网格")
+        XCTAssertTrue(app.descendants(matching: .any)["places.grid"].exists, "回到网格")
+    }
+
+    @MainActor
     func testSwipingDownReturnsToTheGrid() {
         let app = launch(.light, .standard)
         _ = openViewer(app)
@@ -915,6 +941,98 @@ final class PlacesTests: XCTestCase {
         XCTAssertTrue(large.buttons["places.player.close"].isHittable, "最大字号下关闭键仍点得到")
         Thread.sleep(forTimeInterval: 0.5)
         attachScreenshot("places-player-light-xl")
+    }
+
+    /// openReadyPlayer 打开视频 103 的播放器并等它下载、读到长度。
+    @MainActor
+    private func openReadyPlayer(_ app: XCUIApplication) -> (player: XCUIElement, toggle: XCUIElement) {
+        openGrid(app)
+        tapWhenSettled(app.buttons["places.cell.103"])
+        let play = app.buttons["places.viewer.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "视频的封面上有播放键")
+        tapWhenSettled(play)
+        let player = app.descendants(matching: .any)["places.player"]
+        XCTAssertTrue(player.waitForExistence(timeout: 10), "点播放键盖上全屏播放器")
+        let toggle = app.buttons["places.player.toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 20), "下载完视频后出现控制条")
+        waitUntil(toggle, "isEnabled == true", "读到长度之后控制条才可用", timeout: 20)
+        return (player, toggle)
+    }
+
+    /// dragDown 从屏幕上方拖到下方：用坐标而不是元素，放大时那些元素可能已不在无障碍树里。
+    @MainActor
+    private func dragDown(_ app: XCUIApplication, from: CGFloat = 0.35, to: CGFloat = 0.85) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to))
+        start.press(forDuration: 0.05, thenDragTo: end)
+    }
+
+    @MainActor
+    func testDraggingDownWhileVideoPlaysClosesPlayerAndViewerToTheGrid() {
+        let app = launch(.light, .standard)
+        let (player, toggle) = openReadyPlayer(app)
+        toggle.tap()
+        waitUntil(toggle, "label == '暂停'", "点播放后变成暂停")
+
+        // 慢慢拖一小段、停住再松手：距离与速度都不够，播放器要弹回原处。
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.47))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.4)
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertTrue(player.exists, "拖得不够远，仍停在播放器")
+        XCTAssertTrue(toggle.exists, "弹回后控制条还在")
+
+        dragDown(app)
+        waitUntilGone(player, "播放中往下滑直接收回网格")
+        waitUntilGone(app.descendants(matching: .any)["places.viewer"], "详情页一起关掉")
+        XCTAssertTrue(app.descendants(matching: .any)["places.grid"].exists, "回到网格")
+        XCTAssertTrue(cells(app).firstMatch.isHittable)
+    }
+
+    @MainActor
+    func testPinchingVideoZoomsAndDoesNotDismissWhileZoomed() {
+        let app = launch(.light, .standard)
+        let (player, _) = openReadyPlayer(app)
+        let surface = app.descendants(matching: .any)["places.player.surface"]
+        XCTAssertTrue(surface.waitForExistence(timeout: 10), "播放器里有视频画面")
+        surface.pinch(withScale: 2.2, velocity: 1)
+        Thread.sleep(forTimeInterval: 0.5)
+        attachScreenshot("places-player-zoomed-light-standard")
+
+        dragDown(app, from: 0.45, to: 0.78)
+        XCTAssertTrue(player.exists, "放大时往下拖是在画面里平移，不关播放器")
+
+        surface.pinch(withScale: 0.2, velocity: -1)
+        Thread.sleep(forTimeInterval: 0.8)  // 缩回 1 倍的弹簧
+        dragDown(app)
+        waitUntilGone(player, "缩回 1 倍后往下滑收起播放器")
+        waitUntilGone(app.descendants(matching: .any)["places.viewer"], "详情页一起关掉")
+        XCTAssertTrue(app.descendants(matching: .any)["places.grid"].exists, "回到网格")
+    }
+
+    @MainActor
+    func testDraggingDownWhileVideoLoadsOrFailsClosesToTheGrid() {
+        let slow = launch(.light, .standard, scenario: "places-video-slow")
+        openGrid(slow)
+        tapWhenSettled(slow.buttons["places.cell.103"])
+        tapWhenSettled(slow.buttons["places.viewer.play"])
+        XCTAssertTrue(
+            slow.descendants(matching: .any)["places.player.loading"].waitForExistence(timeout: 10), "下载时显示载入中")
+        dragDown(slow, from: 0.45, to: 0.85)
+        waitUntilGone(slow.descendants(matching: .any)["places.player"], "载入中往下滑也能收起")
+        waitUntilGone(slow.descendants(matching: .any)["places.viewer"], "详情页一起关掉")
+        XCTAssertTrue(slow.descendants(matching: .any)["places.grid"].exists, "回到网格")
+        slow.terminate()
+
+        let failed = launch(.light, .standard, scenario: "places-video-failed")
+        openGrid(failed)
+        tapWhenSettled(failed.buttons["places.cell.103"])
+        tapWhenSettled(failed.buttons["places.viewer.play"])
+        XCTAssertTrue(failed.staticTexts["视频没能载入"].waitForExistence(timeout: 20), "下载失败给出标题")
+        dragDown(failed, from: 0.25, to: 0.8)
+        waitUntilGone(failed.descendants(matching: .any)["places.player"], "失败时往下滑也能收起")
+        waitUntilGone(failed.descendants(matching: .any)["places.viewer"], "详情页一起关掉")
+        XCTAssertTrue(failed.descendants(matching: .any)["places.grid"].exists, "回到网格")
     }
 
     @MainActor
