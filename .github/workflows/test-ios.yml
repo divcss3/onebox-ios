@@ -2,6 +2,7 @@ name: Test iOS
 
 # 没有 Mac 的开发机上，这里是编译与测试 Swift 的唯一地方：流程与私有仓库的 scripts/ios.mjs 一致
 # （它与 version.mjs 的副本在 .github/ci/，由私有仓库的同步任务和 scripts/ios-gh.mjs 更新）。
+# 单元测试和界面测试拆成两个并行的 job，各自上传日志/截图，scripts/ios-gh.mjs 下载后合并；
 # 每一步各自跑完再汇总，一次运行就能看到全部问题，而不是停在第一个失败上。
 on:
   push:
@@ -9,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       tier:
-        description: 界面测试范围（none 不跑、fast 快层、full 全量）
+        description: 界面测试范围（none 不跑、smoke 冒烟、fast 快层、full 全量）
         type: choice
-        options: [none, fast, full]
+        options: [none, smoke, fast, full]
         default: fast
 
 permissions:
@@ -23,7 +24,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  unit:
     runs-on: xcode-27
     timeout-minutes: 180
     steps:
@@ -49,12 +50,15 @@ jobs:
           cp .github/ci/ios.mjs .github/ci/version.mjs "$WORK/scripts/"
           TIER="${DISPATCH_TIER:-$(cat .github/ci/tier 2>/dev/null || echo fast)}"
           # focus 文件（逗号分隔的「测试类」或「测试类/test方法」，由 scripts/ios-gh.mjs --focus 写）非空时，
-          # 只跑列出的界面测试、跳过单元测试与宿主测试：反复调一个界面时几分钟一轮。
+          # 只跑列出的界面测试、跳过单元测试与宿主测试。
           FOCUS="$(cat .github/ci/focus 2>/dev/null || true)"
+          # ui-tests 文件（默认 --ui changed 命中某个工具时写，逗号分隔的测试类）只收窄界面测试。
+          UI_TESTS="$(cat .github/ci/ui-tests 2>/dev/null || true)"
           echo "WORK=$WORK" >> "$GITHUB_ENV"
           echo "TIER=$TIER" >> "$GITHUB_ENV"
           echo "FOCUS=$FOCUS" >> "$GITHUB_ENV"
-          echo "界面测试范围：${FOCUS:-$TIER}"
+          echo "UI_TESTS=$UI_TESTS" >> "$GITHUB_ENV"
+          echo "界面测试范围：${FOCUS:-${UI_TESTS:-$TIER}}"
           cd "$WORK/frontend/iOS"
           git init -q
           git add -A
@@ -96,7 +100,7 @@ jobs:
 
       - name: build
         id: build
-        if: steps.generate.outcome == 'success'
+        if: steps.generate.outcome == 'success' && env.FOCUS == ''
         continue-on-error: true
         run: cd "$WORK" && node scripts/ios.mjs build
 
@@ -112,39 +116,21 @@ jobs:
         continue-on-error: true
         run: cd "$WORK" && node scripts/ios.mjs hosted-test
 
-      # screenshots 与 ui-test 跑的是同一批界面测试，另外把附件里的截图导出来，所以只跑它。
-      # 有 focus 时按全量的选法、再用 -only-testing 收窄到列出的那几个。
-      - name: ui-test
-        id: ui
-        if: steps.generate.outcome == 'success' && env.TIER != 'none'
-        continue-on-error: true
-        timeout-minutes: 120
-        run: |
-          cd "$WORK"
-          if [ -n "$FOCUS" ]; then
-            ONLY=()
-            for item in ${FOCUS//,/ }; do ONLY+=("-only-testing:OneBoxUITests/$item"); done
-            node scripts/ios.mjs screenshots --full -- "${ONLY[@]}"
-          else
-            node scripts/ios.mjs screenshots "--$TIER"
-          fi
-
-      # 压成固定的目录结构（logs/、screenshots/、format.patch），scripts/ios-gh.mjs 下载后按它找文件。
+      # 压成固定的目录结构（logs/、format.patch），scripts/ios-gh.mjs 下载后按它找文件。
       - name: Collect Results
         if: always()
         run: |
           OUT="$RUNNER_TEMP/out"
           mkdir -p "$OUT"
           cp -R "$WORK/frontend/iOS/.artifacts/logs" "$OUT/logs" 2>/dev/null || true
-          cp -R "$WORK/frontend/iOS/.artifacts/screenshots" "$OUT/screenshots" 2>/dev/null || true
           cp "$WORK/format.patch" "$OUT/" 2>/dev/null || true
           ls -R "$OUT" | head -n 80
 
-      - name: Upload Logs And Screenshots
+      - name: Upload Logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-artifacts
+          name: ios-artifacts-unit
           path: ${{ runner.temp }}/out
           if-no-files-found: warn
           retention-days: 7
@@ -159,10 +145,136 @@ jobs:
             build=${{ steps.build.outcome }}
             test=${{ steps.test.outcome }}
             hosted-test=${{ steps.hosted.outcome }}
-            ui-test=${{ steps.ui.outcome }}
         run: |
           echo "$OUTCOMES" | tr ' ' '\n'
           # lint 失败时 format 已经补了补丁，仍然算这次不通过：补丁要回到私有仓库里。
+          if echo "$OUTCOMES" | grep -q '=failure'; then
+            exit 1
+          fi
+
+  ui:
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Lay Out Like The Monorepo
+        env:
+          DISPATCH_TIER: ${{ inputs.tier }}
+        run: |
+          WORK="$RUNNER_TEMP/onebox"
+          mkdir -p "$WORK/frontend/iOS" "$WORK/scripts"
+          rsync -a --exclude='/.git' --exclude='/.github' ./ "$WORK/frontend/iOS/"
+          cp .github/ci/ios.mjs .github/ci/version.mjs "$WORK/scripts/"
+          TIER="${DISPATCH_TIER:-$(cat .github/ci/tier 2>/dev/null || echo fast)}"
+          FOCUS="$(cat .github/ci/focus 2>/dev/null || true)"
+          UI_TESTS="$(cat .github/ci/ui-tests 2>/dev/null || true)"
+          echo "WORK=$WORK" >> "$GITHUB_ENV"
+          echo "TIER=$TIER" >> "$GITHUB_ENV"
+          echo "FOCUS=$FOCUS" >> "$GITHUB_ENV"
+          echo "UI_TESTS=$UI_TESTS" >> "$GITHUB_ENV"
+          echo "界面测试范围：${FOCUS:-${UI_TESTS:-$TIER}}"
+          cd "$WORK/frontend/iOS"
+          git init -q
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -qm base
+
+      - name: Install Tools
+        if: env.TIER != 'none'
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
+
+      - name: doctor
+        id: doctor
+        if: env.TIER != 'none'
+        continue-on-error: true
+        run: cd "$WORK" && node scripts/ios.mjs doctor
+
+      - name: lint
+        id: lint
+        if: env.TIER != 'none'
+        continue-on-error: true
+        run: cd "$WORK" && node scripts/ios.mjs lint
+
+      - name: format
+        id: format
+        if: steps.lint.outcome == 'failure'
+        continue-on-error: true
+        run: cd "$WORK" && node scripts/ios.mjs format
+
+      - name: generate
+        id: generate
+        if: env.TIER != 'none'
+        continue-on-error: true
+        run: cd "$WORK" && node scripts/ios.mjs generate
+
+      - name: build
+        id: build
+        if: steps.generate.outcome == 'success' && env.TIER != 'none'
+        continue-on-error: true
+        run: cd "$WORK" && node scripts/ios.mjs build
+
+      # screenshots 与 ui-test 跑的是同一批界面测试，另外把附件里的截图导出来，所以只跑它。
+      # 有 focus 或 ui-tests 时按全量的选法、再用 -only-testing 收窄到列出的那几个。
+      - name: ui-test
+        id: ui
+        if: steps.generate.outcome == 'success' && env.TIER != 'none'
+        continue-on-error: true
+        timeout-minutes: 120
+        run: |
+          cd "$WORK"
+          if [ -n "$FOCUS" ]; then
+            ONLY=()
+            for item in ${FOCUS//,/ }; do ONLY+=("-only-testing:OneBoxUITests/$item"); done
+            node scripts/ios.mjs screenshots --full -- "${ONLY[@]}"
+          elif [ -n "$UI_TESTS" ]; then
+            ONLY=()
+            for item in ${UI_TESTS//,/ }; do ONLY+=("-only-testing:OneBoxUITests/$item"); done
+            node scripts/ios.mjs screenshots --full -- "${ONLY[@]}"
+          else
+            node scripts/ios.mjs screenshots "--$TIER"
+          fi
+
+      # 压成固定的目录结构（logs/、screenshots/），scripts/ios-gh.mjs 下载后按它找文件。
+      - name: Collect Results
+        if: always() && env.TIER != 'none'
+        run: |
+          OUT="$RUNNER_TEMP/out"
+          mkdir -p "$OUT"
+          cp -R "$WORK/frontend/iOS/.artifacts/logs" "$OUT/logs" 2>/dev/null || true
+          cp -R "$WORK/frontend/iOS/.artifacts/screenshots" "$OUT/screenshots" 2>/dev/null || true
+          ls -R "$OUT" | head -n 80
+
+      - name: Upload Logs And Screenshots
+        if: always() && env.TIER != 'none'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-artifacts-ui
+          path: ${{ runner.temp }}/out
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Verdict
+        if: always()
+        env:
+          OUTCOMES: >-
+            doctor=${{ steps.doctor.outcome }}
+            lint=${{ steps.lint.outcome }}
+            generate=${{ steps.generate.outcome }}
+            build=${{ steps.build.outcome }}
+            ui-test=${{ steps.ui.outcome }}
+        run: |
+          echo "$OUTCOMES" | tr ' ' '\n'
           if echo "$OUTCOMES" | grep -q '=failure'; then
             exit 1
           fi
