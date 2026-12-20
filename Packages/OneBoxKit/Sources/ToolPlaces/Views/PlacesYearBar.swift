@@ -1,13 +1,16 @@
 import OneBoxDesign
 import SwiftUI
 
-/// PlacesYearBar 是照片列表标题栏下面的年份按钮：一排小的液态玻璃胶囊，第一个是「全部」，后面是年份（新的在前），选中的那个是实心强调色。
-/// 年份多得一屏放不下时可以横向滑。只有列表里的条目跨了不止一个年份才显示（`PlacesYears.offersFilter`）。
+/// PlacesYearBar 是照片列表底部悬浮的年份玻璃按钮：第一个是「全部」，后面是年份（新的在前），选中的那个是实心强调色。
+/// 年份多得一屏放不下时可以横向滑；放得下时整排居中。只有列表里的条目跨了不止一个年份才显示（`PlacesYears.offersFilter`）。
 struct PlacesYearBar: View {
     let years: [Int]
     /// selected 是选中的年份，nil 是「全部」。
     let selected: Int?
     let onSelect: (Int?) -> Void
+
+    /// viewWidth 是这排按钮可用的宽度：按钮排不满时把内容居中，排满了就从左排开、横向滑。
+    @State private var viewWidth: CGFloat = 0
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -19,9 +22,17 @@ struct PlacesYearBar: View {
                     }
                 }
                 .padding(.horizontal, Spacing.lg)
+                // 竖直留一点余量，按下的玻璃按钮鼓出布局框时不会被 ScrollView 的裁切削平。
+                .padding(.vertical, Spacing.xs)
+                .frame(minWidth: viewWidth, alignment: .center)
             }
         }
         .scrollIndicators(.hidden)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            viewWidth = $0
+        }
         .haptic(.selection, trigger: selected)
         .accessibilityLabel(PlacesCopy.yearsBar)
         .accessibilityIdentifier("places.years")

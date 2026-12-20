@@ -1,9 +1,9 @@
 import OneBoxDesign
 import SwiftUI
 
-/// PlacesTopActions 是地图页右上角（导航栏里）的玻璃按钮：平时只有「我的收藏」一枚爱心；
+/// PlacesTopActions 是地图页右上角的悬浮玻璃按钮：平时只有「我的收藏」一枚爱心；
 /// 搜到东西时它左边长出「查看全部」，两块玻璃形变着合成一块胶囊；搜索清掉后又缩回成一枚爱心。
-/// 玻璃是自己画的（调用处用 `sharedBackgroundVisibility(.hidden)` 关掉系统给栏上按钮垫的底），形变才由这里的动画驱动。
+/// 玻璃是自己画的（地图页藏起了系统导航栏，它和返回键一起摆在顶部安全区里），形变由这里的动画驱动。
 struct PlacesTopActions: View {
     /// results 是「查看全部」要打开的列表；nil 是没有搜索结果，不显示。
     let results: PlaceGroup?

@@ -14,13 +14,24 @@ enum PlacesElevation {
     static let marker = Elevation(x: 0, y: 3, blur: 10, light: 0.3, dark: 0.6)
 }
 
-/// BubblePointer 是气泡底部居中指向地点的小三角，尖朝下。
-struct BubblePointer: Shape {
+/// BubbleShape 是气泡的整块白底：圆角方形卡片，底边正中连着一个朝下的小三角。
+/// 白底是一整条形状、只填一次，三角就不会在卡片的白边下面露出自己的描边或接缝。
+struct BubbleShape: Shape {
+    /// side 是卡片（含白边）的边长：气泡的宽与卡片的高都是它。
+    let side: CGFloat
+    /// pointerWidth 与 pointerHeight 是底部小三角的底宽与露在卡片外的高度。
+    var pointerWidth: CGFloat = 14
+    var pointerHeight: CGFloat = 8
+    var cornerRadius: CGFloat = Radius.control
+
     func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        let card = CGRect(x: rect.minX, y: rect.minY, width: side, height: side)
+        var path = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).path(in: card)
+        // 三角的底边落在卡片的底边上：两段在同一条填充路径里，不是两块分开的图形，填色时不会出现接缝。
+        let baseY = card.maxY
+        path.move(to: CGPoint(x: card.midX - pointerWidth / 2, y: baseY))
+        path.addLine(to: CGPoint(x: card.midX + pointerWidth / 2, y: baseY))
+        path.addLine(to: CGPoint(x: card.midX, y: card.maxY + pointerHeight))
         path.closeSubpath()
         return path
     }

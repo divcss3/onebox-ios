@@ -2,7 +2,7 @@ import OneBoxDesign
 import SwiftUI
 
 /// PlaceGridPage 是照片列表：点开一个气泡、点右上角的「查看全部」或爱心进来的页面。紧凑等距的正方形网格，顶部只有标题与返回；
-/// 条目跨了不止一个年份时，标题栏下面多一排年份的玻璃小按钮（默认「全部」），只按年份分，不按月份分。
+/// 条目跨了不止一个年份时，底部悬浮一排年份的玻璃按钮（默认「全部」），只按年份分，不按月份分。
 /// 点任意一格进入详情（全屏覆盖）；关闭时详情的缩略图飞回对应的那一格。
 struct PlaceGridPage: View {
     let group: PlaceGroup
@@ -57,11 +57,12 @@ struct PlaceGridPage: View {
                     }
                 }
             }
-            .safeAreaBar(edge: .top, spacing: 0) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if PlacesYears.offersFilter(years) {
                     PlacesYearBar(years: years, selected: year) { picked in
                         withAnimation(reduceMotion ? nil : Motion.snappy) { selectedYear = picked }
                     }
+                    .padding(.bottom, Spacing.sm)
                     .accessibilityHidden(request != nil)
                 }
             }
@@ -85,6 +86,7 @@ struct PlaceGridPage: View {
         }
         .navigationTitle(group.title)
         .toolbarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
     }
 

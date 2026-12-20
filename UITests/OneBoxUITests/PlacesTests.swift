@@ -31,7 +31,7 @@ final class PlacesTests: XCTestCase {
         XCTAssertTrue(waitForBubbles(app), "地图上应当有照片气泡")
         attachScreenshot("places-map-via-more-light-standard")
 
-        backButton(app).tap()
+        app.buttons["places.back"].tap()
         XCTAssertTrue(app.buttons["more.tool.places"].waitForExistence(timeout: 10), "返回后回到「更多」的列表")
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 5), "回到「更多」后底部导航栏恢复")
         XCTAssertTrue(app.tabBars.firstMatch.isHittable)
@@ -129,7 +129,7 @@ final class PlacesTests: XCTestCase {
         XCTAssertLessThan(favorites.minY, app.frame.height * 0.2, "「我的收藏」在上方")
         XCTAssertGreaterThan(favorites.midX, app.frame.width * 0.8, "「我的收藏」在右上角")
         XCTAssertGreaterThanOrEqual(favorites.width, 44)
-        XCTAssertEqual(favorites.midY, backButton(app).frame.midY, accuracy: 6, "「我的收藏」与返回键在同一行")
+        XCTAssertEqual(favorites.midY, app.buttons["places.back"].frame.midY, accuracy: 6, "「我的收藏」与返回键在同一行")
 
         XCTAssertGreaterThan(search.minY, app.frame.height * 0.7, "搜索按钮在下方")
         XCTAssertGreaterThan(search.midX, app.frame.width * 0.7, "搜索按钮在右边")
@@ -224,10 +224,10 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(pier.label, "示例码头 (滨海区)，4 项")
         XCTAssertTrue(app.buttons["places.viewAll"].waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1.4)
-        let navigationBottom = app.navigationBars.firstMatch.frame.maxY
+        let topBottom = app.buttons["places.back"].frame.maxY
         for bubble in bubbles(app).allElementsBoundByIndex {
             XCTAssertGreaterThanOrEqual(
-                bubble.frame.minY, navigationBottom - 2, "镜头摆好后，命中的气泡整个露在导航栏下面：\(bubble.frame)")
+                bubble.frame.minY, topBottom - 2, "镜头摆好后，命中的气泡整个露在顶部按钮下面：\(bubble.frame)")
         }
         attachScreenshot("places-search-place-light-standard")
 
@@ -497,15 +497,18 @@ final class PlacesTests: XCTestCase {
         let app = launch(.light, .standard)
         openGrid(app)
         let all = app.buttons["places.year.all"]
-        XCTAssertTrue(all.waitForExistence(timeout: 5), "示例公园的照片跨两个年份，顶部有年份按钮")
+        XCTAssertTrue(all.waitForExistence(timeout: 5), "示例公园的照片跨两个年份，底部有年份按钮")
         XCTAssertTrue(all.isSelected, "默认看全部")
         let y2026 = app.buttons["places.year.2026"]
         let y2025 = app.buttons["places.year.2025"]
         XCTAssertTrue(y2026.exists && y2025.exists, "两个年份的按钮都在")
         XCTAssertLessThan(all.frame.minX, y2026.frame.minX, "「全部」在最前")
         XCTAssertLessThan(y2026.frame.minX, y2025.frame.minX, "年份由新到旧")
-        XCTAssertGreaterThanOrEqual(all.frame.minY, app.navigationBars.firstMatch.frame.maxY - 2, "年份按钮在导航栏下面")
+        XCTAssertGreaterThan(all.frame.minY, app.frame.height * 0.75, "年份按钮浮在底部")
+        XCTAssertEqual(
+            (all.frame.minX + y2025.frame.maxX) / 2, app.frame.midX, accuracy: 4, "按钮排不满一屏时整排居中")
         XCTAssertGreaterThanOrEqual(all.frame.height, 44, "按钮再小，点按范围也不小于 44 pt")
+        XCTAssertLessThan(all.frame.maxY, app.frame.height - 4, "按钮在底部安全区之上")
         XCTAssertTrue(cells(app).element(boundBy: 0).label.contains("今天 15:58"), "全部：最新的一张在最前")
         attachScreenshot("places-grid-years-light-standard")
 
@@ -527,6 +530,32 @@ final class PlacesTests: XCTestCase {
         tapWhenSettled(all)
         waitUntil(all, "isSelected == true", "回到全部")
         XCTAssertEqual(cells(app).count, 5, "回到全部，五张都在")
+    }
+
+    @MainActor
+    func testGridYearButtonsScrollWhenThereAreManyYears() {
+        let app = launch(.light, .standard, scenario: "places-many-years")
+        openGrid(app)
+        let all = app.buttons["places.year.all"]
+        XCTAssertTrue(all.waitForExistence(timeout: 5), "十多个年份也有年份按钮")
+        XCTAssertTrue(all.isSelected, "默认看全部")
+        XCTAssertTrue(cells(app).firstMatch.waitForExistence(timeout: 5), "默认看全部，条目都在")
+        let oldest = app.buttons["places.year.2014"]
+        XCTAssertTrue(oldest.waitForExistence(timeout: 5), "最旧的年份按钮也在，只是在屏幕外")
+        XCTAssertGreaterThan(oldest.frame.minX, app.frame.maxX, "一屏放不下十多个按钮，最旧的还在屏幕外")
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: all.frame.midY / app.frame.height))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: all.frame.midY / app.frame.height))
+        for _ in 0..<4 {
+            if oldest.frame.maxX <= app.frame.maxX { break }
+            start.press(forDuration: 0.05, thenDragTo: end)
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTAssertLessThanOrEqual(oldest.frame.maxX, app.frame.maxX, "向左滑到最旧的年份")
+        attachScreenshot("places-grid-many-years-light-standard")
+        tapWhenSettled(oldest)
+        waitUntil(oldest, "isSelected == true", "点哪个年份，哪个就亮起来")
+        XCTAssertEqual(
+            cells(app).allElementsBoundByIndex.map(\.identifier), ["places.cell.113"], "2014 年只拍了一张")
     }
 
     // MARK: 详情页
@@ -1114,7 +1143,7 @@ final class PlacesTests: XCTestCase {
         dismissKeyboardTip(app)
     }
 
-    /// yearButtons 是列表页顶部的年份按钮（含「全部」）；只有一个年份时一个也没有。
+    /// yearButtons 是列表页底部的年份按钮（含「全部」）；只有一个年份时一个也没有。
     @MainActor
     private func yearButtons(_ app: XCUIApplication) -> XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'places.year.'"))

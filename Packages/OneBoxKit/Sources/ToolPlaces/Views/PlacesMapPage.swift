@@ -3,8 +3,9 @@ import OneBoxDesign
 import SwiftUI
 import UIKit
 
-/// PlacesMapPage 是「地点」页的主画布：Apple 地图铺满全屏，上面是照片气泡。
-/// 四枚悬浮按钮：右上角（导航栏里）是「我的收藏」，搜到东西时它左边多出「查看全部」，两枚合成一组；
+/// PlacesMapPage 是「地点」页的主画布：Apple 地图铺满全屏，上面是照片气泡；系统导航栏藏起来，
+/// 只有状态栏那一条是向下渐隐的模糊（`PlacesTopBlur`），返回键与右上角的操作按钮自己画在顶部安全区里。
+/// 四枚悬浮按钮：右上角是「我的收藏」，搜到东西时它左边多出「查看全部」，两枚合成一组；
 /// 右下角自下而上是搜索与定位。左下角什么也不放（地图自带的「法律信息」是 MapKit 的版权标注，去不掉）。
 /// 影像库还在读、读失败、或者里面一张带位置的照片也没有时，不画地图，换成对应的提示。
 struct PlacesMapPage: View {
@@ -13,6 +14,8 @@ struct PlacesMapPage: View {
 
     @Environment(PlacesModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// dismiss 用来点自绘的返回键退回上一页（地图页把系统导航栏藏起来了，返回键与爱心都自己画）。
+    @Environment(\.dismiss) private var dismiss
 
     @State private var position = MapCameraPosition.region(PlacesMapDefaults.initialRegion)
     @State private var viewport = PlacesMapDefaults.initialViewport
@@ -59,7 +62,6 @@ struct PlacesMapPage: View {
             }
         }
         .toolbar(.hidden, for: .tabBar)
-        .toolbarBackground(.hidden, for: .navigationBar)
         // 地图页不要标题：外壳按应用名放的标题在这里只会盖在地图上。
         .toolbar(removing: .title)
         // 推入的页面挂在外壳的导航栈上、不在这一页的视图树里，这一页设的环境值传不过去，要再设一次。
@@ -85,6 +87,18 @@ struct PlacesMapPage: View {
         let clusters = model.clusters(in: viewport)
         return ZStack(alignment: .bottom) {
             map(clusters)
+            // 地图页藏起系统导航栏、自己画返回键与右上角的操作按钮：iOS 27 上 Map 会让导航栏垫一整块硬底，
+            // 隔离不掉，藏掉整条栏才真的露出地图，状态栏那一条只留地图自己的 `PlacesTopBlur` 渐进模糊。
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    backButton
+                    Spacer(minLength: Spacing.sm)
+                    PlacesTopActions(results: model.resultsGroup, favorites: model.favoritesGroup, open: open)
+                }
+                .padding(.horizontal, Spacing.lg)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                Spacer(minLength: 0)
+            }
             VStack(alignment: .trailing, spacing: Spacing.md) {
                 banner(hasClusters: !clusters.isEmpty)
                 locateButton
@@ -100,12 +114,7 @@ struct PlacesMapPage: View {
             .padding(.bottom, Spacing.sm)
             .animation(reduceMotion ? nil : Motion.snappy, value: clusters.isEmpty)
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                PlacesTopActions(results: model.resultsGroup, favorites: model.favoritesGroup, open: open)
-            }
-            .sharedBackgroundVisibility(.hidden)
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .onAppear(perform: frameAllIfNeeded)
         // 边打字边筛：停一小会儿（等输入告一段落）再去问服务器、把镜头摆到框住命中地点的位置，免得地图上看起来什么也没有。
         .task(id: model.query) {
@@ -164,6 +173,20 @@ struct PlacesMapPage: View {
     private func open(_ route: PlacesRoute) {
         searchFocused = false
         destination = route
+    }
+
+    /// backButton 是地图页左上角自己画的返回键：与详情页的返回键同一种圆形玻璃钮。
+    private var backButton: some View {
+        Button {
+            dismiss()
+        } label: {
+            Image(systemName: "chevron.left")
+                .font(.title3.weight(.semibold))
+                .frame(width: 20, height: 20)
+        }
+        .buttonStyle(.floating)
+        .accessibilityLabel(PlacesCopy.back)
+        .accessibilityIdentifier("places.back")
     }
 
     /// locateButton 在搜索按钮的正上方：圆形玻璃钮，与它同一列、同一个大小。
@@ -227,6 +250,12 @@ struct PlacesMapPage: View {
         } action: {
             viewport.viewWidth = Double($0)
         }
+        .overlay(alignment: .top) {
+            PlacesTopBlur()
+                .frame(height: PlacesTopBlur.height)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .ignoresSafeArea()
         .accessibilityIdentifier("places.map")
     }
@@ -252,7 +281,7 @@ struct PlacesMapPage: View {
     }
 
     /// flyToMatches 把镜头摆到框住全部命中地点的位置，只用屏幕上没被遮挡的那一段：
-    /// 上面让出导航栏与气泡自己的高度（气泡立在坐标之上），下面让出搜索栏，键盘开着时让出键盘。
+    /// 上面让出顶部按钮栏与气泡自己的高度（气泡立在坐标之上），下面让出搜索栏，键盘开着时让出键盘。
     private func flyToMatches() {
         let bottom = keyboardUp ? Self.visibleBottomWithKeyboard : Self.visibleBottom
         guard let framing = model.framing(visibleTop: Self.visibleTop, visibleBottom: bottom) else { return }
@@ -260,7 +289,7 @@ struct PlacesMapPage: View {
         fly(to: framing)
     }
 
-    /// visibleTop：导航栏约占屏幕的 13%，气泡（约 89 点高）立在坐标之上，坐标至少要落在 25% 以下，气泡顶才不会钻进导航栏。
+    /// visibleTop：顶部按钮栏约占屏幕的 12%，气泡（约 90 点高）立在坐标之上，坐标至少要落在 25% 以下，气泡顶才不会钻进按钮栏。
     private static let visibleTop = 0.25
     private static let visibleBottom = 0.88
     /// visibleBottomWithKeyboard：键盘约占下面三分之一多，再加上它上面的搜索栏。
