@@ -19,7 +19,7 @@ final class SystemTests: XCTestCase {
         XCTAssertFalse(item("system.row.openrouter", in: app).exists)
         attachScreenshot("system-groups-light-standard")
         app.swipeUp()
-        XCTAssertTrue(item("system.row.meter", in: app).exists, "八组都要排得出来")
+        XCTAssertTrue(item("system.row.meter", in: app).exists, "每组都要排得出来")
         attachScreenshot("system-groups-light-scrolled")
     }
 

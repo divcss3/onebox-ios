@@ -25,7 +25,7 @@ struct MembersPresentationTests {
             tool("files", "文件"), tool("system", "系统管理", superOnly: true), tool("home", "首页", requiresAuth: false),
             tool("clash", "Clash"),
         ]
-        let listed = MembersPresentation.assignable(serverApps: ["files", "system", "home", "vnstat"], tools: tools)
+        let listed = MembersPresentation.assignable(serverApps: ["files", "system", "home", "meter"], tools: tools)
         #expect(listed.map(\.id) == ["files"])
     }
 

@@ -44,7 +44,6 @@ public enum SettingLayout {
         "binance.proxy_url",
         "bark.server",
         "bark.device_key",
-        "vnstat.token",
         "meter.mqtt_listen",
         "meter.mqtt_username",
         "meter.mqtt_password",

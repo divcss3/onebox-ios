@@ -11,7 +11,6 @@ enum GroupSymbol {
         case "clash": "network"
         case "binance": "bitcoinsign.circle"
         case "bark": "bell.badge"
-        case "vnstat": "chart.bar"
         case "meter": "bolt"
         default: "gearshape"
         }

@@ -95,8 +95,8 @@ let registry: [ToolMeta] = [
 let wife = Member(id: 7, email: "wife@example.test", apps: ["clash", "fund"], createdAt: "2026-12-06T10:00:00Z")
 let kid = Member(id: 9, email: "kid@example.test", apps: [], createdAt: "2026-12-06T11:00:00Z")
 
-/// nobody 是还没有成员的名单；服务器还说 `vnstat` 能授权，可这个 App 没有它的页面。
-let nobody = MembersPayload(superEmail: "me@example.test", members: [], apps: ["files", "fund", "clash", "vnstat"])
+/// nobody 是还没有成员的名单；服务器还说 `meter` 能授权，可这个 App 没有它的页面。
+let nobody = MembersPayload(superEmail: "me@example.test", members: [], apps: ["files", "fund", "clash", "meter"])
 let two = MembersPayload(superEmail: "me@example.test", members: [wife, kid], apps: nobody.apps)
 
 func membersPayload(_ members: Member...) -> MembersPayload {

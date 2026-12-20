@@ -16,12 +16,12 @@ struct SystemDecodingTests {
         try JSONDecoder().decode(type, from: Data(text.utf8))
     }
 
-    @Test("默认夹具：八个设置组，顺序就是服务器给的顺序")
+    @Test("默认夹具：七个设置组，顺序就是服务器给的顺序")
     func groupsInTheServersOrder() throws {
         let groups = try decode(SettingsPayload.self, "settings-default.json").groups
         #expect(
             groups.map(\.id) == [
-                "backup", "tencent-map", "agent", "clash", "binance", "bark", "vnstat", "meter",
+                "backup", "tencent-map", "agent", "clash", "binance", "bark", "meter",
             ])
         #expect(groups[0].title == "异地备份")
         #expect(groups[2].title == "Agent")
