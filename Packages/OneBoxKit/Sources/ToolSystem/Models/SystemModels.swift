@@ -21,8 +21,6 @@ public struct SettingItem: Sendable, Equatable, Identifiable, Decodable {
     public let value: String
     /// defaultValue 是目录里的默认值，没有默认值是空串。
     public let defaultValue: String
-    /// optionsFrom 非空时，输入框旁多一个候选项菜单，候选项向 `/api/system/options/<这个名字>` 取；候选项只是参考，不约束输入。
-    public let optionsFrom: String
     /// configured 表示管理员保存过值；据此区分「正在用默认值」和「保存过」。
     public let configured: Bool
     public let updatedAt: String
@@ -33,7 +31,6 @@ public struct SettingItem: Sendable, Equatable, Identifiable, Decodable {
     enum CodingKeys: String, CodingKey {
         case key, label, description, kind, value, configured
         case defaultValue = "default"
-        case optionsFrom = "options_from"
         case updatedAt = "updated_at"
         case updatedBy = "updated_by"
     }
@@ -82,7 +79,7 @@ public struct SettingsChange: Sendable, Equatable, Encodable {
     }
 }
 
-/// LookupState 是余额、候选项与发送测试这几处「向外面现查」的结果：查到了、还没设 Key、没查成（原因写在 `message`）。
+/// LookupState 是余额与发送测试这两处「向外面现查」的结果：查到了、还没设 Key、没查成（原因写在 `message`）。
 /// 服务器将来多出别的状态，按没查成对待：宁可提示有问题，也不把不认识的状态当成功。
 public enum LookupState: String, Sendable, Equatable, Decodable {
     case ok
@@ -92,31 +89,6 @@ public enum LookupState: String, Sendable, Equatable, Decodable {
     public init(from decoder: any Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
         self = LookupState(rawValue: raw) ?? .failed
-    }
-}
-
-/// OptionChoice 是候选项菜单里的一项：`value` 是保存进设置的值，`label` 是给人看的名字。
-public struct OptionChoice: Sendable, Equatable, Identifiable, Decodable {
-    public let value: String
-    public let label: String
-
-    public var id: String { value }
-
-    enum CodingKeys: String, CodingKey {
-        case value, label
-    }
-}
-
-/// OptionsPayload 是 `GET /api/system/options/:name` 的回答。
-public struct OptionsPayload: Sendable, Equatable, Decodable {
-    public let state: LookupState
-    public let options: [OptionChoice]
-    public let message: String
-    public let checkedAt: String
-
-    enum CodingKeys: String, CodingKey {
-        case state, options, message
-        case checkedAt = "checked_at"
     }
 }
 
@@ -132,7 +104,7 @@ public struct BalanceEntry: Sendable, Equatable, Identifiable, Decodable {
     }
 }
 
-/// BalancePayload 是 `GET /api/system/balance/:group` 的回答：一个服务商的账户余额。
+/// BalancePayload 是 `GET /api/system/balance/:group` 的回答：账户余额。
 public struct BalancePayload: Sendable, Equatable, Decodable {
     public let state: LookupState
     public let items: [BalanceEntry]

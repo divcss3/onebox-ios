@@ -20,10 +20,9 @@ struct AgentUsageEvent: Equatable {
     private static func totals(_ value: JSONValue?) -> AgentUsageTotals? {
         guard
             let input = count(value?["input"]), let cached = count(value?["cached"]),
-            let output = count(value?["output"]),
-            let cost = value?["cost"]?.numberValue, cost.isFinite, cost >= 0
+            let output = count(value?["output"])
         else { return nil }
-        return AgentUsageTotals(input: input, cached: cached, output: output, cost: cost)
+        return AgentUsageTotals(input: input, cached: cached, output: output)
     }
 
     private static func count(_ value: JSONValue?) -> Int? {

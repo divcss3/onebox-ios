@@ -58,7 +58,7 @@ struct AgentSessionFixtureTests {
             ])
         #expect(session.hasOlder)
         #expect(!session.running)
-        #expect(session.usage.thread == makeTotals(18234, 12000, 1520, 0.0123))
+        #expect(session.usage.thread == makeTotals(18234, 12000, 1520))
         #expect(session.usage.turns.keys.sorted() == ["fixture-turn-1", "fixture-turn-2"])
         #expect(await eventually { session.link == .live })
         #expect(rig.toasts.toasts.isEmpty)
@@ -93,7 +93,6 @@ struct AgentSessionFixtureTests {
         await rig.session.open("fixture-thread-2")
         let session = rig.session
         #expect(session.running)
-        #expect(session.thread?.provider == .openrouter)
         #expect(session.turns.map(\.id) == ["fixture-turn-3", "fixture-turn-4"])
 
         // 用量事件当场生效，它排在后面：它到了，前面两帧已经排进「稍后一起画」的队里。
@@ -109,8 +108,8 @@ struct AgentSessionFixtureTests {
         #expect(command.exitCode == 0)
         #expect(command.output == "NAME   SIZE MOUNTPOINT\nsda    100G\nsdb    500G /srv/data\n")
         #expect(live.items[2].text == "我先看看有哪些盘，再决定备份放在哪一块。")
-        #expect(session.usage.thread == makeTotals(2400, 0, 260, 0))
-        #expect(session.usage.turns["fixture-turn-4"] == makeTotals(300, 0, 80, 0))
+        #expect(session.usage.thread == makeTotals(2400, 0, 260))
+        #expect(session.usage.turns["fixture-turn-4"] == makeTotals(300, 0, 80))
         #expect(session.running)
     }
 
@@ -124,7 +123,7 @@ struct AgentSessionFixtureTests {
         #expect(rig.session.turns.map(\.id) == ["fixture-turn-0", "fixture-turn-1", "fixture-turn-2"])
         #expect(!rig.session.hasOlder)
         #expect(rig.session.olderError == "")
-        #expect(rig.session.usage.turns["fixture-turn-0"] == makeTotals(600, 0, 40, 0.0004))
+        #expect(rig.session.usage.turns["fixture-turn-0"] == makeTotals(600, 0, 40))
     }
 
     @Test("服务器不认识的会话：说它没了，不去接事件流")

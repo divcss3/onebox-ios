@@ -8,9 +8,9 @@ import Testing
 /// 用量：对应 Web `useThreadSession.test.ts` 的 usage 一组。事件流里每条 `agent/usage` 带的是累计值，直接换上，不排队、不重画回合。
 @MainActor
 struct AgentSessionUsageTests {
-    private let totalsA = makeTotals(100, 40, 20, 0.5)
-    private let totalsB = makeTotals(300, 90, 70, 1.25)
-    private let older = makeTotals(7, 3, 2, 0.01)
+    private let totalsA = makeTotals(100, 40, 20)
+    private let totalsB = makeTotals(300, 90, 70)
+    private let older = makeTotals(7, 3, 2)
 
     @Test("打开之前没有任何用量")
     func hasUsedNothingBeforeAThreadIsOpened() {

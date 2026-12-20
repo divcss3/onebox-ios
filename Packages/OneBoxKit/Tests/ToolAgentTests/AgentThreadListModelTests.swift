@@ -255,26 +255,6 @@ struct AgentThreadListModelTests {
         #expect(model.threads.isEmpty)
     }
 
-    @Test("读到、翻页、插入、改名、去掉之后都会通知页面重新判断服务商")
-    func announcesChanges() async {
-        let api = ScriptedAgentAPI()
-        api.threadsAnswer = { before in
-            before == nil
-                ? .success(threadPage([self.threadA], next: "cursor-1")) : .success(threadPage([self.threadB]))
-        }
-        let model = make(api)
-        var changes = 0
-        model.onChange = { changes += 1 }
-        await model.load()
-        #expect(changes == 1)
-        await model.loadMore()
-        #expect(changes == 2)
-        model.insert(threadC)
-        model.retitle("a", to: "x")
-        model.forget("c")
-        #expect(changes == 5)
-    }
-
     // MARK: 删除
 
     @Test("删除成功：会话从列表里去掉，弹一条「已删除」，请求里是这个会话的编号")

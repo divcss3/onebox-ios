@@ -10,14 +10,6 @@ public protocol AgentStatusAPI: Sendable {
     func status() async throws -> AgentStatus
 }
 
-/// AgentAccountAPI 是两家服务商账户情况的读取。查不到时也是 200，原因在 `state` 与 `message` 里。
-public protocol AgentAccountAPI: Sendable {
-    /// balance 读 DeepSeek 账户余额。
-    func balance() async throws -> AgentBalance
-    /// quota 读 OpenRouter 免费模型今天的剩余请求次数。
-    func quota() async throws -> AgentQuota
-}
-
 /// AgentThreadsAPI 是会话列表与对它的增删改。
 public protocol AgentThreadsAPI: Sendable {
     /// threads 读会话列表，从新到旧；`before` 是上一页给的 `nextCursor`。
@@ -26,9 +18,9 @@ public protocol AgentThreadsAPI: Sendable {
     func rename(id: String, title: String) async throws -> AgentThread
     /// remove 删除会话。
     func remove(id: String) async throws
-    /// createThread 新建会话并发出第一条消息；`provider` 是它从头到尾用的服务商。
+    /// createThread 新建会话并发出第一条消息。
     /// `allowWrite` 每条消息都要明说：为假时服务器让 Codex 在只读沙箱里跑这个回合。
-    func createThread(text: String, provider: AgentProvider, allowWrite: Bool) async throws -> AgentCreatedThread
+    func createThread(text: String, allowWrite: Bool) async throws -> AgentCreatedThread
 }
 
 /// AgentSessionAPI 是一个会话里的读与写。
@@ -58,21 +50,13 @@ public protocol AgentEventsAPI: Sendable {
 }
 
 /// LiveAgentAPI 走 `APIClient` 调后端。
-public struct LiveAgentAPI: AgentStatusAPI, AgentAccountAPI, AgentThreadsAPI, AgentSessionAPI, AgentEventsAPI {
+public struct LiveAgentAPI: AgentStatusAPI, AgentThreadsAPI, AgentSessionAPI, AgentEventsAPI {
     let client: APIClient
 
     public init(client: APIClient) { self.client = client }
 
     public func status() async throws -> AgentStatus {
         try await client.get("/agent/status")
-    }
-
-    public func balance() async throws -> AgentBalance {
-        try await client.get("/agent/balance")
-    }
-
-    public func quota() async throws -> AgentQuota {
-        try await client.get("/agent/quota")
     }
 
     public func threads(before: String?) async throws -> AgentThreadList {
@@ -89,11 +73,10 @@ public struct LiveAgentAPI: AgentStatusAPI, AgentAccountAPI, AgentThreadsAPI, Ag
         try await client.delete(Self.path(id))
     }
 
-    public func createThread(text: String, provider: AgentProvider, allowWrite: Bool) async throws -> AgentCreatedThread
-    {
+    public func createThread(text: String, allowWrite: Bool) async throws -> AgentCreatedThread {
         try await client.post(
             "/agent/threads",
-            body: try .json(AgentCreateRequest(text: text, provider: provider, allowWrite: allowWrite)))
+            body: try .json(AgentCreateRequest(text: text, allowWrite: allowWrite)))
     }
 
     public func thread(id: String) async throws -> AgentSnapshot {
@@ -140,12 +123,10 @@ public struct LiveAgentAPI: AgentStatusAPI, AgentAccountAPI, AgentThreadsAPI, Ag
 
 struct AgentCreateRequest: Encodable {
     let text: String
-    let provider: AgentProvider
     let allowWrite: Bool
 
     enum CodingKeys: String, CodingKey {
         case text
-        case provider
         case allowWrite = "allow_write"
     }
 }

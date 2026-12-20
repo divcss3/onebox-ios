@@ -5,7 +5,7 @@ import OneBoxDesign
 
 /// SettingGroupModel 管一组设置：整组草稿与一次保存、有余额的组多一个余额，能发测试的组多一个测试。
 ///
-/// 余额与候选项是向第三方现查的，走进这一组（`start`）才查；保存让这一组的密钥变了之后才重查。
+/// 余额是向第三方现查的，走进这一组（`start`）才查；保存让这一组的密钥变了之后才重查。
 @MainActor @Observable
 public final class SettingGroupModel: Identifiable {
     public private(set) var group: SettingGroup
@@ -33,7 +33,7 @@ public final class SettingGroupModel: Identifiable {
         self.api = api
         self.toasts = toasts
         self.onUpdated = onUpdated
-        fields = group.settings.map { SettingFieldModel(setting: $0, api: api) }
+        fields = group.settings.map { SettingFieldModel(setting: $0) }
         balance = group.balance ? BalanceModel(groupID: group.id, title: group.title, api: api) : nil
         test = group.test ? GroupTestModel(groupID: group.id, api: api) : nil
     }
@@ -131,7 +131,7 @@ public final class SettingGroupModel: Identifiable {
                 model.adopt(item)
                 return model
             }
-            return SettingFieldModel(setting: item, api: api)
+            return SettingFieldModel(setting: item)
         }
         if next.balance {
             balance = balance ?? BalanceModel(groupID: next.id, title: next.title, api: api)
@@ -184,9 +184,6 @@ public final class SettingGroupModel: Identifiable {
     private func queryEverything() {
         if let balance {
             Task { await balance.load() }
-        }
-        for field in fields where field.setting.isListed {
-            Task { await field.loadChoices() }
         }
     }
 }

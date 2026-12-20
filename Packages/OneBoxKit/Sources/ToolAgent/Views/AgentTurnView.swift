@@ -4,7 +4,7 @@ import SwiftUI
 /// AgentTurnView 画一个回合，对应 Web 的 `TurnView.vue`：这一轮的各个条目、回合还在跑时的「Agent 正在工作…」、已停止、出错的原话、本轮的用量。
 struct AgentTurnView: View, Equatable {
     let turn: AgentTurn
-    /// usage 是这一轮用掉的 Token 与估算的花费；还没有数字（或这一轮发生在记账之前）时为 nil。
+    /// usage 是这一轮用掉的 Token；还没有数字（或这一轮发生在记账之前）时为 nil。
     let usage: AgentUsageTotals?
 
     private var live: Bool { turn.status == .inProgress }

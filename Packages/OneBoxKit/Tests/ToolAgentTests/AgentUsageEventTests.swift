@@ -6,29 +6,28 @@ import Testing
 
 /// 事件流里的 `agent/usage`：数字不对就当没收到，页面上的数字宁可慢一步也不能显示成乱码。
 struct AgentUsageEventTests {
-    private func totals(
-        _ input: JSONValue = 1000, _ cached: JSONValue = 800, _ output: JSONValue = 50, _ cost: JSONValue = 0.002
-    )
+    private func totals(_ input: JSONValue = 1000, _ cached: JSONValue = 800, _ output: JSONValue = 50)
         -> JSONValue
     {
-        ["input": input, "cached": cached, "output": output, "cost": cost]
+        ["input": input, "cached": cached, "output": output]
     }
 
     @Test("读出会话与回合最新的累计")
     func readsTheLatestTotalsOfTheThreadAndTheTurn() {
-        let event = AgentUsageEvent.parse(["turnId": "a", "thread": totals(), "turn": totals(600, 500, 30, 0.0012)])
+        let event = AgentUsageEvent.parse(["turnId": "a", "thread": totals(), "turn": totals(600, 500, 30)])
 
         #expect(
             event
                 == AgentUsageEvent(
-                    turnID: "a", thread: AgentUsageTotals(input: 1000, cached: 800, output: 50, cost: 0.002),
-                    turn: AgentUsageTotals(input: 600, cached: 500, output: 30, cost: 0.0012)))
+                    turnID: "a", thread: AgentUsageTotals(input: 1000, cached: 800, output: 50),
+                    turn: AgentUsageTotals(input: 600, cached: 500, output: 30)))
     }
 
     @Test("全是零也是合法的累计")
     func allZeroTotalsAreValid() {
         #expect(
-            AgentUsageEvent.parse(["turnId": "a", "thread": totals(0, 0, 0, 0), "turn": totals(0, 0, 0, 0)]) != nil)
+            AgentUsageEvent.parse(["turnId": "a", "thread": totals(0, 0, 0), "turn": totals(0, 0, 0)]) != nil
+        )
     }
 
     @Test("回合号缺了、是空串或不是文字，都当没收到")
@@ -53,8 +52,6 @@ struct AgentUsageEventTests {
             #expect(AgentUsageEvent.parse(["turnId": "a", "thread": totals(), "turn": totals(1, bad)]) == nil)
             #expect(AgentUsageEvent.parse(["turnId": "a", "thread": totals(1, 1, bad), "turn": totals()]) == nil)
         }
-        #expect(AgentUsageEvent.parse(["turnId": "a", "thread": totals(1, 1, 1, -0.5), "turn": totals()]) == nil)
-        #expect(AgentUsageEvent.parse(["turnId": "a", "thread": totals(1, 1, 1, "free"), "turn": totals()]) == nil)
     }
 
     @Test("参数不是对象时当没收到")

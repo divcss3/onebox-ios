@@ -33,36 +33,30 @@ let alice = "alice@example.test"
 let secretValue = "FixtureSecret_1234567890abcdef"
 
 func setting(
-    _ key: String, label: String = "模型", description: String = "工具调用 DeepSeek 时默认使用的模型名称。",
-    kind: SettingKind = .text, value: String = "", defaultValue: String = "", optionsFrom: String = "",
+    _ key: String, label: String = "DeepSeek 模型", description: String = "工具调用 DeepSeek 时默认使用的模型名称。",
+    kind: SettingKind = .text, value: String = "", defaultValue: String = "",
     configured: Bool = false, updatedAt: String = "", updatedBy: String = ""
 ) -> SettingItem {
     SettingItem(
         key: key, label: label, description: description, kind: kind, value: value, defaultValue: defaultValue,
-        optionsFrom: optionsFrom, configured: configured, updatedAt: updatedAt, updatedBy: updatedBy)
+        configured: configured, updatedAt: updatedAt, updatedBy: updatedBy)
 }
 
 /// model 是有默认值的文本设置，没保存过。
-let model = setting("deepseek.model", value: "deepseek-chat", defaultValue: "deepseek-chat")
+let model = setting("agent.deepseek_model", value: "deepseek-chat", defaultValue: "deepseek-chat")
 /// modelSaved 是同一项保存过别的值。
 let modelSaved = setting(
-    "deepseek.model", value: "deepseek-reasoner", defaultValue: "deepseek-chat", configured: true,
+    "agent.deepseek_model", value: "deepseek-reasoner", defaultValue: "deepseek-chat", configured: true,
     updatedAt: savedAt, updatedBy: alice)
 /// apiKey 是没设过的密钥。
 let apiKey = setting(
-    "deepseek.api_key", label: "API Key", description: "在 DeepSeek 开放平台创建。", kind: .secret)
+    "agent.deepseek_api_key", label: "DeepSeek API Key", description: "在 DeepSeek 开放平台创建。", kind: .secret)
 let apiKeySet = setting(
-    "deepseek.api_key", label: "API Key", description: "在 DeepSeek 开放平台创建。", kind: .secret,
+    "agent.deepseek_api_key", label: "DeepSeek API Key", description: "在 DeepSeek 开放平台创建。", kind: .secret,
     value: secretValue, configured: true, updatedAt: savedAt, updatedBy: alice)
-/// choice 是从候选项里选的设置，没有默认值。
-let choice = setting(
-    "openrouter.model", description: "「Agent」页用 OpenRouter 时使用的模型。", optionsFrom: "openrouter-models")
-let choiceSaved = setting(
-    "openrouter.model", description: "「Agent」页用 OpenRouter 时使用的模型。", value: "acme/foo:free",
-    optionsFrom: "openrouter-models", configured: true, updatedAt: savedAt, updatedBy: alice)
 
 func group(
-    _ id: String, title: String = "DeepSeek", description: String = "让各个工具调用 DeepSeek 的大模型接口。",
+    _ id: String, title: String = "Agent", description: String = "「Agent」背后的 Codex 服务与 DeepSeek API。",
     balance: Bool = false, test: Bool = false, _ settings: [SettingItem]
 ) -> SettingGroup {
     SettingGroup(id: id, title: title, description: description, balance: balance, test: test, settings: settings)
@@ -70,21 +64,10 @@ func group(
 
 func payload(_ groups: SettingGroup...) -> SettingsPayload { SettingsPayload(groups: groups) }
 
-/// payloadOf 是只有 DeepSeek 一组的设置全貌。
-func payloadOf(_ settings: SettingItem...) -> SettingsPayload { payload(group("deepseek", settings)) }
+/// payloadOf 是只有 Agent 一组的设置全貌。
+func payloadOf(_ settings: SettingItem...) -> SettingsPayload { payload(group("agent", settings)) }
 
 let checkedAt = "2026-11-23T10:30:00Z"
-
-let ranking = OptionsPayload(
-    state: .ok,
-    options: [
-        OptionChoice(value: "acme/foo:free", label: "Acme: Foo (free)"),
-        OptionChoice(value: "acme/bar", label: "Acme: Bar"),
-    ], message: "", checkedAt: checkedAt)
-
-func options(_ choices: [OptionChoice], state: LookupState = .ok, message: String = "") -> OptionsPayload {
-    OptionsPayload(state: state, options: choices, message: message, checkedAt: checkedAt)
-}
 
 let deepseekBalance = BalancePayload(
     state: .ok,
@@ -164,12 +147,11 @@ final class Script<Value: Sendable> {
     }
 }
 
-/// ScriptedSystemAPI 是按剧本回答的假接口：五个调用各有一份剧本，也各自记下被调了几次、带什么参数。
+/// ScriptedSystemAPI 是按剧本回答的假接口：各调用各有一份剧本，也各自记下被调了几次、带什么参数。
 @MainActor
 final class ScriptedSystemAPI: SystemAPI {
     let settingsScript: Script<SettingsPayload>
     let updateScript: Script<SettingsPayload>
-    let optionsScript: Script<OptionsPayload>
     let balanceScript: Script<BalancePayload>
     let testScript: Script<TestPayload>
     let membersScript: Script<MembersPayload>
@@ -178,7 +160,6 @@ final class ScriptedSystemAPI: SystemAPI {
     let removeMemberScript: Script<MembersPayload>
 
     private(set) var updateCalls: [SettingsChange] = []
-    private(set) var optionsCalls: [String] = []
     private(set) var balanceCalls: [String] = []
     private(set) var testCalls: [String] = []
     private(set) var addMemberCalls: [AddMemberCall] = []
@@ -198,7 +179,6 @@ final class ScriptedSystemAPI: SystemAPI {
     init(
         settings: [Script<SettingsPayload>.Step] = [.value(SettingsPayload(groups: []))],
         update: [Script<SettingsPayload>.Step] = [.failure(ApiError(status: 500, message: "没有给更新准备剧本"))],
-        options: [Script<OptionsPayload>.Step] = [.value(ranking)],
         balance: [Script<BalancePayload>.Step] = [.value(deepseekBalance)],
         test: [Script<TestPayload>.Step] = [
             .value(TestPayload(state: .ok, message: "已发送，请看看手机上收到了没有。", checkedAt: checkedAt))
@@ -210,7 +190,6 @@ final class ScriptedSystemAPI: SystemAPI {
     ) {
         settingsScript = Script(settings)
         updateScript = Script(update)
-        optionsScript = Script(options)
         balanceScript = Script(balance)
         testScript = Script(test)
         membersScript = Script(members)
@@ -228,11 +207,6 @@ final class ScriptedSystemAPI: SystemAPI {
     func update(_ change: SettingsChange) async throws -> SettingsPayload {
         updateCalls.append(change)
         return try await updateScript.next()
-    }
-
-    func options(_ name: String) async throws -> OptionsPayload {
-        optionsCalls.append(name)
-        return try await optionsScript.next()
     }
 
     func balance(group: String) async throws -> BalancePayload {

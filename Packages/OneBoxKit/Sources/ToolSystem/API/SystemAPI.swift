@@ -2,12 +2,11 @@ import Foundation
 import OneBoxCore
 
 /// SystemAPI 是系统管理接口的封装，便于测试里替换。
-/// 所有读写都不在这里弹提示：设置的保存失败写在对应输入框下，余额、候选项、发送测试的失败写在它们各自的位置，
+/// 所有读写都不在这里弹提示：设置的保存失败写在对应输入框下，余额、发送测试的失败写在它们各自的位置，
 /// 所以每个调用的失败原话（服务器的话，或网络层的兜底）都原样抛给调用方。
 public protocol SystemAPI: Sendable {
     func settings() async throws -> SettingsPayload
     func update(_ change: SettingsChange) async throws -> SettingsPayload
-    func options(_ name: String) async throws -> OptionsPayload
     func balance(group: String) async throws -> BalancePayload
     func test(group: String) async throws -> TestPayload
     func members() async throws -> MembersPayload
@@ -29,10 +28,6 @@ public struct LiveSystemAPI: SystemAPI {
     /// update 只提交写到的项（见 `SettingsChange`），回的是设置的新全貌：页面不用再读一次。
     public func update(_ change: SettingsChange) async throws -> SettingsPayload {
         try await client.put("/system/settings", body: try .json(change))
-    }
-
-    public func options(_ name: String) async throws -> OptionsPayload {
-        try await client.get("/system/options/\(URLEncoding.encode(name))")
     }
 
     public func balance(group: String) async throws -> BalancePayload {

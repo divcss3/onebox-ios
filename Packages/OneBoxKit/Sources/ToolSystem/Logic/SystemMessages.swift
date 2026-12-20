@@ -17,42 +17,12 @@ public enum SystemMessages {
     /// paste 是密钥还没有值时输入框里的占位。
     public static func paste(_ label: String) -> String { "粘贴 \(label)" }
 
-    /// pickChoice 是候选项菜单按钮的读屏名字：iOS 独有。
-    public static func pickChoiceLabel(_ label: String) -> String { "选择 \(label)" }
-
-    /// pickOrType 是带候选项的输入框还没有值时的占位：iOS 独有。
-    public static let pickOrType = "选择或直接输入"
-
-    // MARK: 候选项
-
-    public static let unset = "（未设置）"
-    public static let reloadChoices = "重新加载"
-
-    public static func reloadChoicesLabel(_ label: String) -> String { "重新加载 \(label) 的候选项" }
-
-    public static func notInChoices(_ value: String) -> String { "\(value)（不在候选项里）" }
-
     // MARK: 余额卡
 
     public static let balanceLoading = "正在查询…"
     public static let refresh = "刷新"
 
     public static func refreshBalanceLabel(_ title: String) -> String { "刷新 \(title) 余额" }
-
-    // MARK: DeepSeek 专门版式（与 Web `DeepSeekForm.vue` 一致，不用目录里的长 label）
-
-    public static let deepSeekPricingSection = "计费单价"
-    public static let deepSeekPricingUnit = "元 / 百万 Token"
-    public static let deepSeekIdlePrice = "空闲价"
-    public static let deepSeekPeakPrice = "高峰价"
-    public static let deepSeekPriceHit = "缓存命中输入"
-    public static let deepSeekPriceMiss = "缓存未命中输入"
-    public static let deepSeekPriceOut = "输出（含思考）"
-    public static let deepSeekPeakSection = "高峰与节假日"
-    public static let deepSeekBeijingTime = "北京时间"
-    public static let deepSeekPeakDays = "高峰日"
-    public static let deepSeekPeakHours = "高峰时段"
-    public static let deepSeekHolidayURL = "节假日数据地址"
 
     // MARK: 发送测试
 

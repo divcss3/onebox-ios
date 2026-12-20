@@ -167,7 +167,7 @@ final class SessionHarness {
         syncs += 1
         let marker = "~sync\(syncs)"
         for event in batch { events.yield(.event(event), on: index) }
-        let zero: JSONValue = ["input": 0, "cached": 0, "output": 0, "cost": 0]
+        let zero: JSONValue = ["input": 0, "cached": 0, "output": 0]
         events.yield(
             .event(
                 AgentStreamEvent(
@@ -190,8 +190,8 @@ final class SessionHarness {
     }
 }
 
-func makeTotals(_ input: Int, _ cached: Int, _ output: Int, _ cost: Double) -> AgentUsageTotals {
-    AgentUsageTotals(input: input, cached: cached, output: output, cost: cost)
+func makeTotals(_ input: Int, _ cached: Int, _ output: Int) -> AgentUsageTotals {
+    AgentUsageTotals(input: input, cached: cached, output: output)
 }
 
 /// usageParams 是 `agent/usage` 的参数。
@@ -199,7 +199,7 @@ func usageParams(_ turnID: String, thread: AgentUsageTotals, turn: AgentUsageTot
     func totals(_ value: AgentUsageTotals) -> JSONValue {
         [
             "input": .number(Double(value.input)), "cached": .number(Double(value.cached)),
-            "output": .number(Double(value.output)), "cost": .number(value.cost),
+            "output": .number(Double(value.output)),
         ]
     }
     return ["turnId": .string(turnID), "thread": totals(thread), "turn": totals(turn)]

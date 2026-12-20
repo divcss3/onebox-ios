@@ -5,8 +5,8 @@ import Testing
 
 /// 向量抄自 Web 的 `usage.test.ts`：两端写出来的用量一个字都不能差。
 struct AgentUsageFormatTests {
-    private func totals(input: Int = 0, cached: Int = 0, output: Int = 0, cost: Double = 0) -> AgentUsageTotals {
-        AgentUsageTotals(input: input, cached: cached, output: output, cost: cost)
+    private func totals(input: Int = 0, cached: Int = 0, output: Int = 0) -> AgentUsageTotals {
+        AgentUsageTotals(input: input, cached: cached, output: output)
     }
 
     // MARK: 合计
@@ -49,28 +49,5 @@ struct AgentUsageFormatTests {
         #expect(AgentUsageFormat.formatPercent(1) == "100.0%")
         #expect(AgentUsageFormat.formatPercent(0) == "0.0%")
         #expect(AgentUsageFormat.formatPercent(nil) == "—")
-    }
-
-    @Test(
-        "金额越小多留几位，免得几厘钱写成 ¥0.00",
-        arguments: [
-            (0.0, "¥0"), (0.00004, "<¥0.0001"), (0.0004, "¥0.0004"), (0.0123456, "¥0.012"), (0.5, "¥0.500"),
-            (1.0, "¥1.00"), (12.3456, "¥12.35"),
-        ])
-    func formatsCost(yuan: Double, text: String) {
-        #expect(AgentUsageFormat.formatCost(yuan) == text)
-    }
-
-    @Test("负数与不是个数的金额写 ¥0")
-    func costRefusesNonsense() {
-        #expect(AgentUsageFormat.formatCost(-1) == "¥0")
-        #expect(AgentUsageFormat.formatCost(.nan) == "¥0")
-    }
-
-    @Test("余额带着币种的符号；没有符号的币种写代码")
-    func formatsBalance() {
-        #expect(AgentUsageFormat.formatBalance(makeBalance()) == "¥18.79")
-        #expect(AgentUsageFormat.formatBalance(makeBalance(currency: "USD", total: "2.50")) == "$2.50")
-        #expect(AgentUsageFormat.formatBalance(makeBalance(currency: "EUR", total: "5.00")) == "EUR 5.00")
     }
 }

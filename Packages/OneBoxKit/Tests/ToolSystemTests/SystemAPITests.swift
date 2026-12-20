@@ -6,17 +6,17 @@ import Testing
 @testable import ToolSystem
 
 struct SystemAPITests {
-    private func settingBody(key: String = "deepseek.model", value: String = "deepseek-chat") -> JSONValue {
+    private func settingBody(key: String = "agent.deepseek_model", value: String = "deepseek-chat") -> JSONValue {
         .object([
             "groups": .array([
                 .object([
-                    "id": .string("deepseek"), "title": .string("DeepSeek"), "description": .string(""),
-                    "balance": .bool(false), "test": .bool(false),
+                    "id": .string("agent"), "title": .string("Agent"), "description": .string(""),
+                    "balance": .bool(true), "test": .bool(false),
                     "settings": .array([
                         .object([
-                            "key": .string(key), "label": .string("模型"), "description": .string("说明。"),
+                            "key": .string(key), "label": .string("DeepSeek 模型"), "description": .string("说明。"),
                             "kind": .string("text"), "value": .string(value), "default": .string("deepseek-chat"),
-                            "options_from": .string(""), "configured": .bool(false), "updated_at": .string(""),
+                            "configured": .bool(false), "updated_at": .string(""),
                             "updated_by": .string(""),
                         ])
                     ]),
@@ -36,7 +36,7 @@ struct SystemAPITests {
         let h = APIHarness()
         h.transport.stub("GET", "/api/system/settings", .ok(settingBody()))
         let payload = try await LiveSystemAPI(client: h.api).settings()
-        #expect(payload.groups.map(\.id) == ["deepseek"])
+        #expect(payload.groups.map(\.id) == ["agent"])
         #expect(payload.groups[0].settings[0].defaultValue == "deepseek-chat")
         #expect(h.transport.requests("GET", "/api/system/settings").count == 1)
     }
@@ -46,14 +46,14 @@ struct SystemAPITests {
         let h = APIHarness()
         h.transport.stub("PUT", "/api/system/settings", .ok(settingBody(value: "deepseek-reasoner")))
         let payload = try await LiveSystemAPI(client: h.api)
-            .update(SettingsChange(values: ["deepseek.model": "deepseek-reasoner"]))
+            .update(SettingsChange(values: ["agent.deepseek_model": "deepseek-reasoner"]))
         let sent = try #require(h.transport.lastRequest)
         #expect(sent.method == "PUT")
         #expect(sent.path == "/api/system/settings")
         #expect(sent.header("Content-Type") == "application/json")
         let body = try bodyObject(sent)
         #expect(Set(body.keys) == ["set"])
-        #expect(body["set"] as? [String: String] == ["deepseek.model": "deepseek-reasoner"])
+        #expect(body["set"] as? [String: String] == ["agent.deepseek_model": "deepseek-reasoner"])
         #expect(payload.groups[0].settings[0].value == "deepseek-reasoner")
     }
 
@@ -61,10 +61,10 @@ struct SystemAPITests {
     func clearsAValue() async throws {
         let h = APIHarness()
         h.transport.stub("PUT", "/api/system/settings", .ok(settingBody()))
-        _ = try await LiveSystemAPI(client: h.api).update(SettingsChange(resets: ["deepseek.model"]))
+        _ = try await LiveSystemAPI(client: h.api).update(SettingsChange(resets: ["agent.deepseek_model"]))
         let body = try bodyObject(try #require(h.transport.lastRequest))
         #expect(Set(body.keys) == ["reset"])
-        #expect(body["reset"] as? [String] == ["deepseek.model"])
+        #expect(body["reset"] as? [String] == ["agent.deepseek_model"])
     }
 
     @Test("保存被拒绝时抛服务器的原话，由输入框下面写出来")
@@ -72,32 +72,17 @@ struct SystemAPITests {
         let h = APIHarness()
         h.transport.stub(
             "PUT", "/api/system/settings",
-            .apiFailure(status: 400, message: "API Key 只能包含英文字母、数字和符号，不能有空格、换行或中文"))
+            .apiFailure(status: 400, message: "DeepSeek API Key 只能包含英文字母、数字和符号，不能有空格、换行或中文"))
         do {
-            _ = try await LiveSystemAPI(client: h.api).update(SettingsChange(values: ["deepseek.api_key": "sk bad"]))
+            _ = try await LiveSystemAPI(client: h.api).update(
+                SettingsChange(values: ["agent.deepseek_api_key": "sk bad"]))
             Issue.record("应当抛错")
         } catch let error as ApiError {
             #expect(error.status == 400)
-            #expect(error.message == "API Key 只能包含英文字母、数字和符号，不能有空格、换行或中文")
+            #expect(error.message == "DeepSeek API Key 只能包含英文字母、数字和符号，不能有空格、换行或中文")
         } catch {
             Issue.record("抛的不是 ApiError：\(error)")
         }
-    }
-
-    @Test("候选项走 GET /api/system/options/:name，名字要编码")
-    func readsOptions() async throws {
-        let h = APIHarness()
-        h.transport.stub(
-            "GET", "/api/system/options/openrouter-models",
-            .ok(
-                .object([
-                    "state": .string("ok"),
-                    "options": .array([.object(["value": .string("acme/foo:free"), "label": .string("Acme: Foo")])]),
-                    "message": .string(""), "checked_at": .string("2026-11-23T10:30:00Z"),
-                ])))
-        let view = try await LiveSystemAPI(client: h.api).options("openrouter-models")
-        #expect(view.options == [OptionChoice(value: "acme/foo:free", label: "Acme: Foo")])
-        #expect(h.transport.requests("GET", "/api/system/options/openrouter-models").count == 1)
     }
 
     @Test("路径里的名字原样编码：斜杠与空格不会漏进路径")

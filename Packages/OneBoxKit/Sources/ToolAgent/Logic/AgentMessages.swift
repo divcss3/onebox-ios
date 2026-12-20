@@ -17,10 +17,6 @@ public enum AgentMessages {
     // MARK: 新会话
 
     public static let newThread = "新会话"
-    public static let providerLabel = "模型服务商"
-    public static let providerHint = "一个会话从头到尾用同一家，开始后不能换。"
-    public static let openRouter = "OpenRouter"
-    public static let deepSeek = "DeepSeek"
 
     // MARK: 会话列表
 
@@ -58,14 +54,9 @@ public enum AgentMessages {
     // MARK: 用量
 
     public static let noUsage = "本会话 暂无用量记录"
-    public static let balanceShort = "（不足）"
-    public static let quotaUsedUp = "（已用完）"
 
     public static func usageTokens(_ tokens: String) -> String { "本会话 \(tokens) Token" }
     public static func usageHit(_ rate: String) -> String { "缓存命中 \(rate)" }
-    public static func usageCost(_ cost: String) -> String { "预估 \(cost)" }
-    public static func balance(_ amount: String) -> String { "余额 \(amount)" }
-    public static func quota(remaining: Int, limit: Int) -> String { "今日剩余次数 \(remaining) / \(limit)" }
 
     // MARK: 对话内容
 

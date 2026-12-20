@@ -53,9 +53,7 @@ private struct AgentPage: View {
                         Task { await model.status.refresh() }
                     }
                 }
-                if model.selectedID == nil {
-                    AgentIntroView(model: model)
-                } else {
+                if model.selectedID != nil {
                     AgentConversationView(model: model)
                 }
                 if model.showsUsage {
@@ -70,7 +68,7 @@ private struct AgentPage: View {
         .background(.canvas)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                AgentTitleView(title: model.title, provider: model.selectedID == nil ? nil : model.activeProvider)
+                AgentTitleView(title: model.title)
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 // 「新会话」只在看已有会话时才有：已经在写新会话时它没有可去的地方。「会话」始终在最右边，位置不跟着变。

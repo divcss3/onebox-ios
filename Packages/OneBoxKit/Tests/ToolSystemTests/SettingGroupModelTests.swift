@@ -14,21 +14,21 @@ struct SettingGroupModelTests {
         toasts: ToastCenter = ToastCenter()
     ) -> SettingGroupModel {
         SettingGroupModel(
-            group: group("deepseek", balance: true, settings), api: api, toasts: toasts, onUpdated: { _ in })
+            group: group("agent", balance: true, settings), api: api, toasts: toasts, onUpdated: { _ in })
     }
 
     @Test("只提交改过的键：非空走 set，清空或回到默认值走 reset")
     func sendsOnlyChangedKeys() async {
         let api = ScriptedSystemAPI(update: [.value(payloadOf(apiKeySet, model))])
         let group = makeGroup([apiKey, modelSaved], api: api)
-        group.field(for: "deepseek.api_key")?.draft = secretValue
-        group.field(for: "deepseek.model")?.draft = "deepseek-chat"
+        group.field(for: "agent.deepseek_api_key")?.draft = secretValue
+        group.field(for: "agent.deepseek_model")?.draft = "deepseek-chat"
 
         await group.save()
 
         #expect(
             api.updateCalls == [
-                SettingsChange(values: ["deepseek.api_key": secretValue], resets: ["deepseek.model"])
+                SettingsChange(values: ["agent.deepseek_api_key": secretValue], resets: ["agent.deepseek_model"])
             ])
     }
 
@@ -36,11 +36,11 @@ struct SettingGroupModelTests {
     func restoreDefaultsOnlyChangesDrafts() async {
         let api = ScriptedSystemAPI()
         let group = makeGroup([modelSaved], api: api)
-        group.field(for: "deepseek.model")?.draft = "other"
+        group.field(for: "agent.deepseek_model")?.draft = "other"
 
         group.restoreDefaults()
 
-        #expect(group.draft(for: "deepseek.model") == "deepseek-chat")
+        #expect(group.draft(for: "agent.deepseek_model") == "deepseek-chat")
         #expect(api.updateCalls.isEmpty)
     }
 
@@ -62,23 +62,23 @@ struct SettingGroupModelTests {
     @Test("校验失败：错误落在对应字段，其它草稿不丢")
     func fieldLevelValidationError() async {
         let api = ScriptedSystemAPI(update: [
-            .failure(ApiError(status: 400, message: "API Key 只能包含英文字母、数字和符号，不能有空格、换行或中文"))
+            .failure(ApiError(status: 400, message: "DeepSeek API Key 只能包含英文字母、数字和符号，不能有空格、换行或中文"))
         ])
         let group = makeGroup([apiKey, model], api: api)
-        group.field(for: "deepseek.api_key")?.draft = "sk bad"
-        group.field(for: "deepseek.model")?.draft = "deepseek-reasoner"
+        group.field(for: "agent.deepseek_api_key")?.draft = "sk bad"
+        group.field(for: "agent.deepseek_model")?.draft = "deepseek-reasoner"
 
         await group.save()
 
-        #expect(group.error(for: "deepseek.api_key").contains("API Key"))
-        #expect(group.draft(for: "deepseek.model") == "deepseek-reasoner")
+        #expect(group.error(for: "agent.deepseek_api_key").contains("API Key"))
+        #expect(group.draft(for: "agent.deepseek_model") == "deepseek-reasoner")
     }
 
     @Test("保存中再点只发一个请求")
     func savesOnceWhilePending() async {
         let api = ScriptedSystemAPI(update: [.hold])
         let group = makeGroup([apiKey], api: api)
-        group.field(for: "deepseek.api_key")?.draft = secretValue
+        group.field(for: "agent.deepseek_api_key")?.draft = secretValue
         let first = Task { await group.save() }
         #expect(await eventually { api.updateScript.heldCount == 1 })
         await group.save()

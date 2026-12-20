@@ -11,8 +11,7 @@ public enum SettingLayout {
         "backup.interval_hours": .narrow,
         "backup.keep_count": .narrow,
         "clash.subscription_interval_hours": .narrow,
-        "deepseek.model": .medium,
-        "openrouter.model": .medium,
+        "agent.deepseek_model": .medium,
         "meter.mqtt_listen": .medium,
         "meter.mqtt_username": .medium,
         "meter.mqtt_password": .medium,
@@ -21,19 +20,10 @@ public enum SettingLayout {
 
     /// 与后端目录一致的键清单，供守卫测试核对每项都有档位。
     public static let catalogSettingKeys: [String] = [
-        "deepseek.api_key",
-        "deepseek.model",
-        "deepseek.price_hit_idle",
-        "deepseek.price_hit_peak",
-        "deepseek.price_miss_idle",
-        "deepseek.price_miss_peak",
-        "deepseek.price_out_idle",
-        "deepseek.price_out_peak",
-        "deepseek.peak_days",
-        "deepseek.peak_hours",
-        "deepseek.holiday_url",
-        "openrouter.api_key",
-        "openrouter.model",
+        "agent.deepseek_api_key",
+        "agent.deepseek_model",
+        "agent.workdir",
+        "agent.holiday_url",
         "backup.google_client_id",
         "backup.google_client_secret",
         "backup.google_refresh_token",
@@ -42,7 +32,6 @@ public enum SettingLayout {
         "backup.keep_count",
         "tencent-map.key",
         "tencent-map.secret_key",
-        "agent.workdir",
         "clash.controller",
         "clash.secret",
         "clash.delay_url",
@@ -62,6 +51,8 @@ public enum SettingLayout {
         "ios.ipa_url",
         "ios.public_url",
         "ios.bundle_id",
+        "places.library_dir",
+        "places.llama_url",
     ]
 
     public static func width(for key: String) -> SettingFieldWidth {
@@ -74,11 +65,10 @@ public enum SettingLayout {
     public static let mediumBoxWidth: CGFloat = 220
 
     /// placement 决定一个设置项在表单里怎么排：窄、中两档的短值是标签在左、框在右的一行，
-    /// 其余都是标签在上、框占满一行。带候选项菜单的字段（框里要给箭头留位置，值常是一长串名字）与密钥
-    /// （等宽字一格十来 pt，22 位的设备密钥在中档的框里就被截成省略号，而输入框要把值直接给人看全）也是满行；
-    /// 一行放得下才并排的两格表单在手机的宽度上只会把标签挤成几行，所以不并排。
-    public static func placement(for key: String, isListed: Bool, isSecret: Bool = false) -> SettingFieldPlacement {
-        if isListed || isSecret { return .stacked }
+    /// 其余都是标签在上、框占满一行。密钥（等宽字一格十来 pt，22 位的设备密钥在中档的框里就被截成省略号，而输入框要把值直接给人看全）
+    /// 也是满行；一行放得下才并排的两格表单在手机的宽度上只会把标签挤成几行，所以不并排。
+    public static func placement(for key: String, isSecret: Bool = false) -> SettingFieldPlacement {
+        if isSecret { return .stacked }
         switch width(for: key) {
         case .narrow: return .inline(boxWidth: narrowBoxWidth)
         case .medium: return .inline(boxWidth: mediumBoxWidth)

@@ -366,14 +366,13 @@ final class AgentConversationTests: XCTestCase {
     @MainActor
     func testNewThreadIsCreatedAndOpened() {
         let app = launch(.light, .standard)
-        XCTAssertTrue(item("agent.introCard", in: app).waitForExistence(timeout: 12))
+        XCTAssertTrue(item("agent.title", in: app).waitForExistence(timeout: 12))
         type("看一下磁盘占用最高的目录", into: app)
         tapWhenSettled(app.buttons["agent.composer.send"])
 
         waitUntil(item("agent.title", in: app), "label == '新的会话'", "建好会话后进到它里面，头上是它的名字", timeout: 10)
         XCTAssertTrue(item("agent.turn.fixture-turn-new", in: app).waitForExistence(timeout: 10))
-        XCTAssertTrue(item("agent.provider", in: app).exists, "默认 OpenRouter，头上标出")
-        XCTAssertFalse(item("agent.introCard", in: app).exists)
+        XCTAssertFalse(item("agent.provider", in: app).exists)
         XCTAssertFalse(
             ((item("agent.composer.input", in: app).value as? String) ?? "").contains("看一下磁盘占用最高的目录"), "发出去之后输入框清空")
         attachScreenshot("agent-created-light-standard")
@@ -382,22 +381,11 @@ final class AgentConversationTests: XCTestCase {
     @MainActor
     func testNewThreadWithWriteAccessAsksForIt() {
         let app = launch(.light, .standard)
-        XCTAssertTrue(item("agent.introCard", in: app).waitForExistence(timeout: 12))
+        XCTAssertTrue(item("agent.title", in: app).waitForExistence(timeout: 12))
         tapSwitch(app.switches["agent.composer.allowWrite"])
         type("把日志目录清理一下", into: app)
         tapWhenSettled(app.buttons["agent.composer.send"])
         waitUntil(item("agent.title", in: app), "label == '允许修改文件的会话'", "新建会话时也带着 allow_write", timeout: 10)
-    }
-
-    @MainActor
-    func testNewThreadWithDeepSeekAsksForIt() {
-        let app = launch(.light, .standard)
-        XCTAssertTrue(item("agent.introCard", in: app).waitForExistence(timeout: 12))
-        choose("DeepSeek", in: app.segmentedControls["agent.provider.choice"], of: app)
-        type("你好", into: app)
-        tapWhenSettled(app.buttons["agent.composer.send"])
-        waitUntil(item("agent.title", in: app), "label == 'DeepSeek 的新会话'", "新建会话时带着选中的服务商", timeout: 10)
-        XCTAssertFalse(item("agent.provider", in: app).exists, "DeepSeek 的会话不标服务商")
     }
 
     // MARK: 暂时不能发
@@ -412,18 +400,6 @@ final class AgentConversationTests: XCTestCase {
         XCTAssertFalse(app.buttons["agent.composer.send"].isEnabled, "挡住时不能发")
         XCTAssertEqual(item("agent.composer.input", in: app).value as? String, "看看磁盘", "写好的字仍留着")
         attachScreenshot("agent-blocked-dark-standard")
-    }
-
-    @MainActor
-    func testTheComposerExplainsAProviderThatIsNotReady() {
-        let app = launch(.light, .standard, scenario: "provider-not-ready")
-        let blocked = item("agent.composer.blocked", in: app)
-        XCTAssertTrue(blocked.waitForExistence(timeout: 12))
-        XCTAssertEqual(blocked.label, "「系统管理」里还没有设置 OpenRouter 的 API Key 和模型，填好之后再试", "写服务器给的原因")
-        attachScreenshot("agent-provider-not-ready-light-standard")
-
-        choose("DeepSeek", in: app.segmentedControls["agent.provider.choice"], of: app)
-        waitUntilGone(blocked, "换成能用的服务商就放开", timeout: 10)
     }
 
     // MARK: 失败
@@ -446,11 +422,10 @@ final class AgentConversationTests: XCTestCase {
     @MainActor
     func testANewThreadThatCouldNotBeCreatedStaysOnTheNewPage() {
         let app = launch(.light, .standard, scenario: "create-error")
-        XCTAssertTrue(item("agent.introCard", in: app).waitForExistence(timeout: 12))
+        XCTAssertTrue(item("agent.title", in: app).waitForExistence(timeout: 12))
         type("你好", into: app)
         tapWhenSettled(app.buttons["agent.composer.send"])
         XCTAssertTrue(waitForToast("error", containing: "没连上 Codex 服务", in: app))
-        XCTAssertTrue(item("agent.introCard", in: app).exists, "没建成，仍在写新会话")
         XCTAssertEqual(item("agent.composer.input", in: app).value as? String, "你好")
         XCTAssertEqual(item("agent.title", in: app).label, "新会话")
     }
@@ -466,7 +441,7 @@ final class AgentConversationTests: XCTestCase {
 
         tapWhenSettled(app.buttons["agent.conversation.leave"])
         waitUntil(item("agent.title", in: app), "label == '新会话'", "回到写新会话")
-        XCTAssertTrue(item("agent.introCard", in: app).exists)
+        XCTAssertEqual(item("agent.title", in: app).label, "新会话")
     }
 
     // MARK: 辅助
@@ -504,18 +479,6 @@ final class AgentConversationTests: XCTestCase {
         let input = item("agent.composer.input", in: app)
         tapWhenSettled(input)
         input.typeText(text)
-    }
-
-    /// choose 在分段控件里点一段；无障碍字号下它是点开的菜单，先点开再点菜单项。
-    @MainActor
-    private func choose(_ title: String, in picker: XCUIElement, of app: XCUIApplication) {
-        let segment = picker.buttons[title]
-        if segment.exists {
-            tapWhenSettled(segment)
-        } else {
-            tapWhenSettled(picker)
-            tapWhenSettled(app.buttons[title])
-        }
     }
 
     /// expand 点开一张折叠的卡片，并确认它真的展开了（折叠行的旁白读「已展开」）；没展开时留一张截图，方便看是点歪了还是别的原因。

@@ -1,8 +1,7 @@
 import XCTest
 
 /// Agent 界面测试（状态、会话列表、改名与删除）：夹具回放（`Fixtures/agent/`），不连真实服务器，更不会向真实的 Codex 发消息。
-/// 默认夹具：Codex 连着，两家服务商都能用（OpenRouter 的模型是 `fixture/model-a:free`，今天还剩 37 / 50 次）；
-/// 会话列表第一页四个（第二个正在运行、第三个没有名字，下面还有更早的），第二页两个；DeepSeek 余额 ¥18.79。
+/// 默认夹具：Codex 连着；会话列表第一页四个（第二个正在运行、第三个没有名字，下面还有更早的），第二页两个。
 /// `disconnected`、`not-installed` 是 Codex 服务有问题，`empty`、`error` 是会话列表为空与读失败，
 /// `rename-error`、`delete-error` 是改名与删除被服务器拒绝，`threads-loading` 是读会话列表迟迟不回（看骨架）。
 final class AgentTests: XCTestCase {
@@ -40,106 +39,22 @@ final class AgentTests: XCTestCase {
         XCTAssertEqual(new.label, "新会话")
         tapWhenSettled(new)
         waitUntil(item("agent.title", in: app), "label == '新会话'", "回到写新会话")
-        XCTAssertTrue(item("agent.introCard", in: app).exists)
+        XCTAssertFalse(item("agent.introCard", in: app).exists)
         XCTAssertFalse(bar.buttons["agent.new"].exists, "已经在写新会话，按钮收起")
-    }
-
-    @MainActor
-    func testTheProviderTagSitsUnderTheTitle() {
-        let app = launch(.light, .standard)
-        openThreads(app)
-        tapWhenSettled(item("agent.thread.fixture-thread-2", in: app))
-        let tag = item("agent.provider", in: app)
-        XCTAssertTrue(tag.waitForExistence(timeout: 10), "OpenRouter 的会话标出服务商")
-        let title = item("agent.title", in: app)
-        XCTAssertGreaterThan(tag.frame.minY, title.frame.midY, "服务商的小字在名字下面")
-        XCTAssertLessThanOrEqual(tag.frame.maxY, app.navigationBars.firstMatch.frame.maxY + 1, "也在导航栏里")
     }
 
     // MARK: 新会话
 
     @MainActor
-    func testNewSessionShowsTheIntroAndTheOpenRouterUsage() {
+    func testNewSessionShowsTheNewPage() {
         let app = launch(.light, .standard)
         let title = item("agent.title", in: app)
         XCTAssertTrue(title.waitForExistence(timeout: 12))
         XCTAssertEqual(title.label, "新会话")
-        XCTAssertFalse(item("agent.provider", in: app).exists, "写新会话时头上不标服务商")
+        XCTAssertFalse(item("agent.introCard", in: app).exists, "不再有服务商切换")
         XCTAssertFalse(item("agent.intro", in: app).exists, "说明段落已去掉")
-        XCTAssertFalse(item("agent.intro.sandbox", in: app).exists)
-        XCTAssertTrue(app.segmentedControls["agent.provider.choice"].buttons["OpenRouter"].isSelected, "默认 OpenRouter")
-        XCTAssertTrue(app.staticTexts["一个会话从头到尾用同一家，开始后不能换。"].exists, "提示是服务商那一组下面的脚注")
-        waitUntil(
-            item("agent.usage.openrouter", in: app), "label == 'OpenRouter · fixture/model-a:free · 今日剩余次数 37 / 50'",
-            "OpenRouter 的对话摆模型与今天剩余的次数")
         XCTAssertFalse(item("agent.banner", in: app).exists, "Codex 连着就没有横幅")
         attachScreenshot("agent-new-light-standard")
-    }
-
-    @MainActor
-    func testChoosingDeepSeekSwitchesTheUsageLineToTheBalance() {
-        let app = launch(.light, .standard)
-        XCTAssertTrue(item("agent.usage.openrouter", in: app).waitForExistence(timeout: 12))
-        choose("DeepSeek", in: app.segmentedControls["agent.provider.choice"], of: app)
-
-        let balance = item("agent.usage.balance", in: app)
-        XCTAssertTrue(balance.waitForExistence(timeout: 10), "改选 DeepSeek 后立刻读余额，不用等一轮")
-        XCTAssertEqual(balance.label, "余额 ¥18.79")
-        waitUntilGone(item("agent.usage.openrouter", in: app), "OpenRouter 那一行换掉了")
-        attachScreenshot("agent-new-deepseek-light-standard")
-
-        choose("OpenRouter", in: app.segmentedControls["agent.provider.choice"], of: app)
-        XCTAssertTrue(item("agent.usage.openrouter", in: app).waitForExistence(timeout: 10))
-        XCTAssertFalse(item("agent.usage.balance", in: app).exists)
-    }
-
-    @MainActor
-    func testNotesAreShownForDeepSeek() {
-        let app = launch(.light, .standard, scenario: "notes")
-        XCTAssertTrue(item("agent.usage.openrouter", in: app).waitForExistence(timeout: 12))
-        choose("DeepSeek", in: app.segmentedControls["agent.provider.choice"], of: app)
-        let note = item("agent.usage.note", in: app)
-        XCTAssertTrue(note.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["节假日数据还没有取到，峰谷价按工作日估算"].exists)
-        attachScreenshot("agent-new-notes-light-standard")
-    }
-
-    @MainActor
-    func testLowBalanceIsWrittenOut() {
-        let app = launch(.light, .standard, scenario: "balance-low")
-        XCTAssertTrue(item("agent.usage.openrouter", in: app).waitForExistence(timeout: 12))
-        choose("DeepSeek", in: app.segmentedControls["agent.provider.choice"], of: app)
-        let balance = item("agent.usage.balance", in: app)
-        XCTAssertTrue(balance.waitForExistence(timeout: 10))
-        XCTAssertEqual(balance.label, "余额 ¥0.00（不足）", "颜色之外文字自己说明不足")
-        attachScreenshot("agent-balance-low-light-standard")
-    }
-
-    @MainActor
-    func testBalanceReadFailureIsWrittenOut() {
-        let app = launch(.light, .standard, scenario: "balance-failed")
-        XCTAssertTrue(item("agent.usage.openrouter", in: app).waitForExistence(timeout: 12))
-        choose("DeepSeek", in: app.segmentedControls["agent.provider.choice"], of: app)
-        let reason = item("agent.usage.balance", in: app)
-        XCTAssertTrue(reason.waitForExistence(timeout: 10))
-        XCTAssertEqual(reason.label, "读取 DeepSeek 余额失败：连接超时", "读不到写原因，不写一个会错的数字")
-    }
-
-    @MainActor
-    func testExhaustedQuotaIsWrittenOut() {
-        let app = launch(.light, .standard, scenario: "quota-exhausted")
-        waitUntil(
-            item("agent.usage.openrouter", in: app),
-            "label == 'OpenRouter · fixture/model-a:free · 今日剩余次数 0 / 50（已用完）'", "用完了要写出来")
-        attachScreenshot("agent-quota-exhausted-light-standard")
-    }
-
-    @MainActor
-    func testQuotaReadFailureIsWrittenOut() {
-        let app = launch(.light, .standard, scenario: "quota-failed")
-        waitUntil(
-            item("agent.usage.openrouter", in: app),
-            "label == 'OpenRouter · fixture/model-a:free · 读取 OpenRouter 剩余次数失败：连接超时'", "读不到写原因")
     }
 
     // MARK: Codex 服务的横幅
@@ -183,10 +98,9 @@ final class AgentTests: XCTestCase {
         let running = item("agent.thread.fixture-thread-2", in: app)
         XCTAssertTrue(running.waitForExistence(timeout: 10))
         XCTAssertTrue(running.label.contains("写一个备份脚本"))
-        XCTAssertTrue(running.label.contains("OpenRouter · 运行中"), "OpenRouter 的会话标出服务商，运行中写「运行中」")
+        XCTAssertTrue(running.label.contains("运行中"), "运行中写「运行中」")
         let idle = item("agent.thread.fixture-thread-1", in: app)
         XCTAssertTrue(idle.label.contains("排查磁盘占用"))
-        XCTAssertFalse(idle.label.contains("OpenRouter"), "DeepSeek 的会话不标服务商")
         XCTAssertFalse(idle.label.contains("运行中"))
         XCTAssertTrue(item("agent.thread.fixture-thread-3", in: app).label.contains("未命名会话"), "没有名字的会话有个称呼")
         XCTAssertTrue(item("agent.thread.fixture-thread-4", in: app).exists)
@@ -236,7 +150,7 @@ final class AgentTests: XCTestCase {
     }
 
     @MainActor
-    func testSelectingAThreadClosesTheListAndShowsItsNameAndProvider() {
+    func testSelectingAThreadClosesTheListAndShowsItsName() {
         let app = launch(.light, .standard)
         openThreads(app)
         tapWhenSettled(item("agent.thread.fixture-thread-2", in: app))
@@ -244,19 +158,15 @@ final class AgentTests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: item("agent.threads", in: app)), "选了会话，列表收起")
         let title = item("agent.title", in: app)
         waitUntil(title, "label == '写一个备份脚本'", "头上换成这个会话的名字")
-        XCTAssertTrue(item("agent.provider", in: app).exists, "OpenRouter 的会话在头上标出服务商")
         XCTAssertTrue(item("agent.turn.fixture-turn-3", in: app).waitForExistence(timeout: 10), "这个会话的回合画出来了")
         XCTAssertFalse(item("agent.introCard", in: app).exists, "看已有会话时没有新会话的说明")
-        XCTAssertTrue(item("agent.usage.openrouter", in: app).exists)
         attachScreenshot("agent-selected-light-standard")
 
         openThreads(app)
         tapWhenSettled(item("agent.thread.fixture-thread-1", in: app))
         waitUntil(item("agent.title", in: app), "label == '排查磁盘占用'", "换一个会话，名字跟着换")
-        waitUntilGone(item("agent.provider", in: app), "DeepSeek 的会话不标服务商")
-        XCTAssertTrue(
-            item("agent.usage.balance", in: app).waitForExistence(timeout: 10), "DeepSeek 的会话摆余额，不再摆 OpenRouter 的那一行")
-        XCTAssertFalse(item("agent.usage.openrouter", in: app).exists)
+        XCTAssertTrue(item("agent.usage.tokens", in: app).waitForExistence(timeout: 10))
+        XCTAssertFalse(item("agent.usage.balance", in: app).exists, "不再显示余额")
     }
 
     @MainActor
@@ -270,7 +180,7 @@ final class AgentTests: XCTestCase {
         tapWhenSettled(app.buttons["agent.threads.new"])
         XCTAssertTrue(waitForDisappearance(of: item("agent.threads", in: app)))
         waitUntil(item("agent.title", in: app), "label == '新会话'", "回到写新会话")
-        XCTAssertTrue(item("agent.introCard", in: app).exists)
+        XCTAssertFalse(item("agent.introCard", in: app).exists)
     }
 
     @MainActor
@@ -478,7 +388,7 @@ final class AgentTests: XCTestCase {
     @MainActor
     func testNewSessionDark() {
         let app = launch(.dark, .standard)
-        XCTAssertTrue(item("agent.usage.openrouter", in: app).waitForExistence(timeout: 12))
+        XCTAssertTrue(item("agent.title", in: app).waitForExistence(timeout: 12))
         attachScreenshot("agent-new-dark-standard")
     }
 
@@ -518,18 +428,6 @@ final class AgentTests: XCTestCase {
     private func openThreads(_ app: XCUIApplication) {
         tapWhenSettled(app.buttons["agent.threads.open"])
         XCTAssertTrue(item("agent.threads", in: app).waitForExistence(timeout: 10), "会话列表要弹出来")
-    }
-
-    /// choose 在分段控件里点一段；无障碍字号下它是点开的菜单，先点开再点菜单项。
-    @MainActor
-    private func choose(_ title: String, in picker: XCUIElement, of app: XCUIApplication) {
-        let segment = picker.buttons[title]
-        if segment.exists {
-            tapWhenSettled(segment)
-        } else {
-            tapWhenSettled(picker)
-            tapWhenSettled(app.buttons[title])
-        }
     }
 
     /// replaceText 点进输入框，删光原来的字，再敲新的。

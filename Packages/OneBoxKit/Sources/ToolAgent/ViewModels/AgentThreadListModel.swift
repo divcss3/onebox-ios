@@ -26,8 +26,6 @@ public final class AgentThreadListModel {
     public private(set) var removingID: String?
     /// actionFailure 是最近一次改名或删除失败的原因（服务器的原话）。列表在弹层里，提示会被弹层挡住，所以写在列表自己上面。
     public private(set) var actionFailure: String?
-    /// onChange 在会话变了（读到新的、翻出更早的、改名、删除、新建）之后被调用，页面据此重新判断当前对话用哪家服务商。
-    @ObservationIgnored public var onChange: (@MainActor () -> Void)?
 
     private var firstPage: [AgentThread] = []
     private var firstCursor = ""
@@ -132,7 +130,6 @@ public final class AgentThreadListModel {
         firstPage = reconcile(page.threads.filter { !removed.contains($0.id) })
         firstCursor = page.nextCursor
         state = .ready
-        onChange?()
     }
 
     /// reconcile 把还没被读到认账的改名叠回刚读到的第一页上：名字已经是新的就认账、不再叠；
@@ -163,7 +160,6 @@ public final class AgentThreadListModel {
             let page = try await api.threads(before: nextCursor)
             olderPages += page.threads.filter { !removed.contains($0.id) }
             olderCursor = page.nextCursor
-            onChange?()
         } catch is CancellationError {
             return
         } catch {
@@ -177,7 +173,6 @@ public final class AgentThreadListModel {
     public func insert(_ thread: AgentThread) {
         firstPage = [thread] + firstPage.filter { $0.id != thread.id }
         olderPages.removeAll { $0.id == thread.id }
-        onChange?()
     }
 
     /// forget 把一个会话从列表里去掉（已经在服务器上删了）。
@@ -185,7 +180,6 @@ public final class AgentThreadListModel {
         removed.insert(id)
         firstPage.removeAll { $0.id == id }
         olderPages.removeAll { $0.id == id }
-        onChange?()
     }
 
     /// retitle 把一个会话的名字改成 `title`（已经在服务器上改了）。
@@ -201,7 +195,6 @@ public final class AgentThreadListModel {
         renamed[id] = PendingTitle(title: title, staleReadsLeft: Self.staleReadsAllowed)
         firstPage = retitled(firstPage)
         olderPages = retitled(olderPages)
-        onChange?()
     }
 
     /// remove 删除一个会话：成功返回 true。同一时刻只删一个；失败把服务器的原话留在 `actionFailure`，会话原地留着。

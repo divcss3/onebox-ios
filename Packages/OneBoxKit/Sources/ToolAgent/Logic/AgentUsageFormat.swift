@@ -32,21 +32,6 @@ enum AgentUsageFormat {
         return "\(Format.toFixed(rate * 100, 1))%"
     }
 
-    /// formatCost 写金额（元）：「¥0.0004」，越小多留几位，免得一轮只有几厘钱却显示成 ¥0.00。
-    static func formatCost(_ yuan: Double) -> String {
-        guard yuan.isFinite, yuan > 0 else { return "¥0" }
-        if yuan < 0.0001 { return "<¥0.0001" }
-        if yuan < 0.01 { return "¥\(Format.toFixed(yuan, 4))" }
-        return yuan < 1 ? "¥\(Format.toFixed(yuan, 3))" : "¥\(Format.toFixed(yuan, 2))"
-    }
-
-    /// formatBalance 写账户总余额，带上币种的符号（没有符号的币种写代码）。
-    static func formatBalance(_ balance: AgentBalance) -> String {
-        "\(currencySigns[balance.currency] ?? "\(balance.currency) ")\(balance.total)"
-    }
-
-    private static let currencySigns = ["CNY": "¥", "USD": "$"]
-
     /// trimmed 保留最多两位小数并去掉多余的零：12345 万写成 1.23，20000 写成 2（对应 JS 的 `String(Number(x.toFixed(2)))`）。
     private static func trimmed(_ value: Double) -> String {
         var text = Format.toFixed(value, 2)

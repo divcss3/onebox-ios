@@ -32,17 +32,6 @@ struct AgentAPITests {
         #expect(request.body == nil)
     }
 
-    @Test("读余额与剩余次数各走自己的路径")
-    func readsTheAccountFigures() async throws {
-        let h = APIHarness()
-        h.transport.stub("GET", "/api/agent/balance", .json(try body("balance.json")))
-        h.transport.stub("GET", "/api/agent/quota", .json(try body("quota.json")))
-        let api = LiveAgentAPI(client: h.api)
-
-        #expect(try await api.balance().total == "18.79")
-        #expect(try await api.quota().remaining == 37)
-    }
-
     @Test("读第一页会话不带 before；翻页时游标里的 : 与 | 被编码，原样回给服务器")
     func readsThreadPages() async throws {
         let h = APIHarness()
@@ -115,19 +104,18 @@ struct AgentAPITests {
 
     // MARK: 写（只用假传输层）
 
-    @Test("新建会话走 POST /api/agent/threads，请求体是 text、provider、allow_write，键按字母排序")
+    @Test("新建会话走 POST /api/agent/threads，请求体是 text、allow_write，键按字母排序")
     func createsAThread() async throws {
         let h = APIHarness()
         h.transport.stub("POST", "/api/agent/threads", .json(try body("thread-created.json")))
 
-        let created = try await LiveAgentAPI(client: h.api).createThread(
-            text: "看看磁盘", provider: .openrouter, allowWrite: false)
+        let created = try await LiveAgentAPI(client: h.api).createThread(text: "看看磁盘", allowWrite: false)
 
         #expect(created.turnID == "fixture-turn-new")
         let request = try sent(h)
         #expect(request.method == "POST")
         #expect(request.path == "/api/agent/threads")
-        #expect(request.bodyText == #"{"allow_write":false,"provider":"openrouter","text":"看看磁盘"}"#)
+        #expect(request.bodyText == #"{"allow_write":false,"text":"看看磁盘"}"#)
     }
 
     @Test("「允许修改文件」打开时请求体里是 true：每条消息都要明说")
@@ -137,8 +125,8 @@ struct AgentAPITests {
         h.transport.stub("POST", "/api/agent/threads/fixture-thread-1/turns", .json(try body("turn-started.json")))
         let api = LiveAgentAPI(client: h.api)
 
-        _ = try await api.createThread(text: "改一下", provider: .deepseek, allowWrite: true)
-        #expect(try sent(h).bodyText == #"{"allow_write":true,"provider":"deepseek","text":"改一下"}"#)
+        _ = try await api.createThread(text: "改一下", allowWrite: true)
+        #expect(try sent(h).bodyText == #"{"allow_write":true,"text":"改一下"}"#)
 
         let started = try await api.startTurn(id: "fixture-thread-1", text: "继续", allowWrite: true)
         #expect(started.turnID == "fixture-turn-next")

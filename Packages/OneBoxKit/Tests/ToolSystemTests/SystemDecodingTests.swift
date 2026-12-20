@@ -4,7 +4,7 @@ import Testing
 
 @testable import ToolSystem
 
-/// 夹具 JSON 的形状抄自后端的 `groupBody`、`balanceView`、`optionsView`、`testView`；这里证明每个字段都落到对应的属性上。
+/// 夹具 JSON 的形状抄自后端的 `groupBody`、`balanceView`、`testView`；这里证明每个字段都落到对应的属性上。
 struct SystemDecodingTests {
     private struct Envelope<Value: Decodable & Sendable>: Decodable, Sendable { let data: Value }
 
@@ -16,62 +16,57 @@ struct SystemDecodingTests {
         try JSONDecoder().decode(type, from: Data(text.utf8))
     }
 
-    @Test("默认夹具：十个设置组，顺序就是服务器给的顺序")
+    @Test("默认夹具：八个设置组，顺序就是服务器给的顺序")
     func groupsInTheServersOrder() throws {
         let groups = try decode(SettingsPayload.self, "settings-default.json").groups
         #expect(
             groups.map(\.id) == [
-                "deepseek", "openrouter", "backup", "tencent-map", "agent", "clash", "binance", "bark", "vnstat",
-                "meter",
+                "backup", "tencent-map", "agent", "clash", "binance", "bark", "vnstat", "meter",
             ])
-        #expect(groups[0].title == "DeepSeek")
-        #expect(groups[3].title == "腾讯地图")
+        #expect(groups[0].title == "异地备份")
+        #expect(groups[2].title == "Agent")
     }
 
-    @Test("组的标记：只有服务商有余额，只有 Bark 能发测试")
+    @Test("组的标记：只有 Agent 带余额，只有 Bark 能发测试")
     func groupFlags() throws {
         let groups = try decode(SettingsPayload.self, "settings-default.json").groups
-        #expect(groups.filter(\.balance).map(\.id) == ["deepseek", "openrouter"])
+        #expect(groups.filter(\.balance).map(\.id) == ["agent"])
         #expect(groups.filter(\.test).map(\.id) == ["bark"])
     }
 
-    @Test("设置项的每个字段：键、名称、说明、类型、值、默认值、候选项来源、保存记录")
+    @Test("设置项的每个字段：键、名称、说明、类型、值、默认值、保存记录")
     func settingFields() throws {
         let groups = try decode(SettingsPayload.self, "settings-default.json").groups
-        let apiKey = groups[0].settings[0]
-        #expect(apiKey.key == "deepseek.api_key")
-        #expect(apiKey.label == "API Key")
+        let agent = try #require(groups.first { $0.id == "agent" })
+        let apiKey = agent.settings[0]
+        #expect(apiKey.key == "agent.deepseek_api_key")
+        #expect(apiKey.label == "DeepSeek API Key")
         #expect(apiKey.description == "在 DeepSeek 开放平台创建。")
         #expect(apiKey.kind == .secret)
         #expect(apiKey.value == "FixtureSecret_deepseek_api_key")
         #expect(apiKey.defaultValue.isEmpty)
-        #expect(apiKey.optionsFrom.isEmpty)
         #expect(apiKey.configured)
         #expect(apiKey.updatedAt == "2026-12-01T08:00:00Z")
         #expect(apiKey.updatedBy == "me@example.test")
 
-        let model = groups[0].settings[1]
+        let model = agent.settings[1]
+        #expect(model.key == "agent.deepseek_model")
         #expect(model.kind == .text)
         #expect(model.value == "deepseek-chat")
         #expect(model.defaultValue == "deepseek-chat")
         #expect(!model.configured)
         #expect(model.updatedAt.isEmpty)
         #expect(model.updatedBy.isEmpty)
-    }
-
-    @Test("有候选项来源的项：OpenRouter 的模型")
-    func listedSetting() throws {
-        let groups = try decode(SettingsPayload.self, "settings-default.json").groups
-        let model = try #require(groups[1].settings.last)
-        #expect(model.key == "openrouter.model")
-        #expect(model.optionsFrom == "openrouter-models")
-        #expect(model.isListed)
+        #expect(
+            agent.settings.map(\.key) == [
+                "agent.deepseek_api_key", "agent.deepseek_model", "agent.workdir", "agent.holiday_url",
+            ])
     }
 
     @Test("保存过别的值：夹具里的备份间隔是 6，默认是 12")
     func savedOverride() throws {
         let groups = try decode(SettingsPayload.self, "settings-default.json").groups
-        let interval = try #require(groups[2].settings.last)
+        let interval = try #require(groups[0].settings.last)
         #expect(interval.key == "backup.interval_hours")
         #expect(interval.value == "6")
         #expect(interval.defaultValue == "12")
@@ -80,14 +75,16 @@ struct SystemDecodingTests {
 
     @Test("保存与恢复默认之后的回包：同样的形状，对应那一项变了")
     func afterSaveAndReset() throws {
-        let saved = try decode(SettingsPayload.self, "settings-saved.json").groups[0].settings[1]
+        let savedGroups = try decode(SettingsPayload.self, "settings-saved.json").groups
+        let saved = try #require(savedGroups.first { $0.id == "agent" }?.settings[1])
         #expect(saved.value == "deepseek-reasoner")
         #expect(saved.configured)
         #expect(saved.updatedBy == "me@example.test")
 
-        let reset = try decode(SettingsPayload.self, "settings-reset.json").groups[2].settings.last
-        #expect(reset?.value == "12")
-        #expect(reset?.configured == false)
+        let resetGroups = try decode(SettingsPayload.self, "settings-reset.json").groups
+        let reset = try #require(resetGroups.first { $0.id == "backup" }?.settings.last)
+        #expect(reset.value == "12")
+        #expect(reset.configured == false)
     }
 
     @Test("服务器将来加了不认识的类型：按文本对待，整份设置照样读得出来")
@@ -95,7 +92,7 @@ struct SystemDecodingTests {
         let item = try json(
             SettingItem.self,
             """
-            {"key":"a.b","label":"某项","description":"","kind":"mystery","value":"v","default":"","options_from":"",\
+            {"key":"a.b","label":"某项","description":"","kind":"mystery","value":"v","default":"",\
             "configured":false,"updated_at":"","updated_by":""}
             """)
         #expect(item.kind == .text)
@@ -111,25 +108,11 @@ struct SystemDecodingTests {
         #expect(view.checkedAt == "2026-12-08T03:30:00Z")
     }
 
-    @Test("余额：没填 Key 与没查成")
-    func balanceNoKeyAndFailed() throws {
-        let noKey = try decode(BalancePayload.self, "balance-openrouter.json")
-        #expect(noKey.state == .noKey)
-        #expect(noKey.items.isEmpty)
-        #expect(noKey.message == "「系统管理」里还没有设置 OpenRouter 的 API Key")
-
+    @Test("余额：没查成")
+    func balanceFailed() throws {
         let failed = try decode(BalancePayload.self, "balance-failed.json")
         #expect(failed.state == .failed)
         #expect(failed.message == "连不上 DeepSeek，请检查服务器的网络或代理")
-    }
-
-    @Test("候选项：五项，带降级的说明")
-    func options() throws {
-        let view = try decode(OptionsPayload.self, "options-openrouter-models.json")
-        #expect(view.state == .ok)
-        #expect(view.options.count == 5)
-        #expect(view.options[0] == OptionChoice(value: "acme/alpha:free", label: "Acme: Alpha (free)"))
-        #expect(view.message.contains("未纳入近 7 天调用量"))
     }
 
     @Test("发送测试：已发出")
@@ -151,10 +134,10 @@ struct SystemDecodingTests {
     func changeBodyOnlyHasWhatWasWritten() throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        let set = try encoder.encode(SettingsChange(values: ["deepseek.model": "x"]))
-        #expect(String(decoding: set, as: UTF8.self) == #"{"set":{"deepseek.model":"x"}}"#)
-        let reset = try encoder.encode(SettingsChange(resets: ["deepseek.model"]))
-        #expect(String(decoding: reset, as: UTF8.self) == #"{"reset":["deepseek.model"]}"#)
+        let set = try encoder.encode(SettingsChange(values: ["agent.deepseek_model": "x"]))
+        #expect(String(decoding: set, as: UTF8.self) == #"{"set":{"agent.deepseek_model":"x"}}"#)
+        let reset = try encoder.encode(SettingsChange(resets: ["agent.deepseek_model"]))
+        #expect(String(decoding: reset, as: UTF8.self) == #"{"reset":["agent.deepseek_model"]}"#)
     }
 
     // MARK: 成员

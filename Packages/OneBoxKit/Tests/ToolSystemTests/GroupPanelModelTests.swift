@@ -9,7 +9,7 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct GroupPanelModelTests {
-    private func balanceModel(_ api: ScriptedSystemAPI, id: String = "deepseek", title: String = "DeepSeek")
+    private func balanceModel(_ api: ScriptedSystemAPI, id: String = "agent", title: String = "Agent")
         -> BalanceModel
     {
         BalanceModel(groupID: id, title: title, api: api)
@@ -20,11 +20,11 @@ struct GroupPanelModelTests {
     @Test("向服务器问自己这一组的余额，答案就是一对对「名称 数值」")
     func asksAboutItsOwnGroup() async {
         let api = ScriptedSystemAPI(balance: [.value(deepseekBalance)])
-        let model = balanceModel(api, id: "openrouter", title: "OpenRouter")
+        let model = balanceModel(api)
 
         await model.load()
 
-        #expect(api.balanceCalls == ["openrouter"])
+        #expect(api.balanceCalls == ["agent"])
         #expect(model.view == deepseekBalance)
         #expect(model.view?.items.map(\.value) == ["¥12.34", "¥10.00", "¥2.34"])
         #expect(model.failure == nil)
@@ -49,7 +49,7 @@ struct GroupPanelModelTests {
 
     @Test("有的账户给不全数字：数字旁边带着服务器的说明")
     func noteComesWithTheNumbers() async {
-        let note = "OpenRouter 只能查到这把 Key 的额度，账户里充了多少钱要到网站上看。"
+        let note = "账户里充了多少钱要到网站上看。"
         let api = ScriptedSystemAPI(balance: [.value(balance(["$3.20"], message: note))])
         let model = balanceModel(api)
 
