@@ -14,7 +14,7 @@ struct BinanceMessagesTests {
         #expect(BinanceMessages.buyLong == "买入做多 (Maker)")
         #expect(BinanceMessages.offsetChip("1.50") == "平仓偏移 ±1.50")
         #expect(BinanceMessages.perpetual("BTCUSDT") == "BTCUSDT 永续")
-        #expect(BinanceMessages.markLabel == "标记价")
+        #expect(BinanceMessages.lastLabel == "最新价")
         #expect(BinanceMessages.manualCloseTitle("QQQUSDT") == "平仓 · QQQUSDT")
         #expect(BinanceMessages.priceTooPrecise(2) == "价格最多 2 位小数")
     }

@@ -109,6 +109,7 @@ private struct BinancePage: View {
         }
         .onChange(of: model.state?.observedAt) { _, _ in cancelCloseArm() }
         .onChange(of: model.positions) { _, positions in syncManualCloseDraft(positions) }
+        .onChange(of: model.orders) { _, orders in syncModifyDraft(orders) }
         .sheet(item: $sheet) { present in
             switch present {
             case .pair(let draft):
@@ -287,7 +288,13 @@ private struct BinancePage: View {
         guard let position = positions.first(where: { $0.symbol == draft.symbol && $0.side == draft.side }) else {
             return
         }
-        draft.update(maxQty: position.qty)
+        draft.update(last: position.last, maxQty: position.qty)
+    }
+
+    private func syncModifyDraft(_ orders: [BinanceOrder]) {
+        guard let current = sheet, case .modify(let draft) = current else { return }
+        guard let order = orders.first(where: { $0.id == draft.order.id }) else { return }
+        draft.update(last: order.last)
     }
 
     private func openModify(_ order: BinanceOrder, field: BinanceOrderEditField) {

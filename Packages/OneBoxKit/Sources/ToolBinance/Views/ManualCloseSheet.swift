@@ -1,3 +1,4 @@
+import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
@@ -10,6 +11,7 @@ final class ManualCloseDraft: Identifiable {
     let side: BinanceSide
     let priceDecimals: Int
     let qtyDecimals: Int
+    var last: Double?
     var maxQty: Double
     var priceText: String
     var qtyText: String
@@ -20,18 +22,20 @@ final class ManualCloseDraft: Identifiable {
         side = position.side
         priceDecimals = position.priceDecimals
         qtyDecimals = position.qtyDecimals
+        last = position.last
         maxQty = position.qty
         priceText =
             position.closePrice > 0
             ? BinanceFormat.price(position.closePrice, decimals: position.priceDecimals)
-            : BinanceFormat.price(position.mark, decimals: position.priceDecimals)
+            : BinanceFormat.price(position.last ?? position.mark, decimals: position.priceDecimals)
         qtyText = BinanceFormat.qty(position.qty, decimals: position.qtyDecimals)
     }
 
     var resetKey: AnyHashable { "\(symbol)|\(side.rawValue)|\(priceText)|\(qtyText)" }
 
-    /// update 只跟上页面轮询到的持仓上限，不覆盖用户已经输入的委托价格与数量。
-    func update(maxQty: Double) {
+    /// update 只跟上页面轮询到的最新价与持仓上限，不覆盖用户已经输入的委托价格与数量。
+    func update(last: Double?, maxQty: Double) {
+        self.last = last
         self.maxQty = maxQty
     }
 
@@ -67,6 +71,24 @@ struct ManualCloseSheet: View {
                     Text(BinanceMessages.manualCloseHint)
                         .font(Typography.caption)
                         .foregroundStyle(.inkSoft)
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                        Text(BinanceMessages.lastLabel)
+                            .font(Typography.caption)
+                            .foregroundStyle(.inkSoft)
+                        Spacer(minLength: Spacing.md)
+                        Text(
+                            verbatim: draft.last.map { BinanceFormat.price($0, decimals: draft.priceDecimals) }
+                                ?? Format.noFigure
+                        )
+                        .font(Typography.rowDetail.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.ink)
+                        .accessibilityIdentifier("binance.manualClose.last")
+                    }
+                    .padding(.horizontal, Spacing.md)
+                    .padding(.vertical, Spacing.sm)
+                    .background(Token.shade.opacity(0.04))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.control))
                     if !draft.failure.isEmpty {
                         Text(draft.failure)
                             .font(Typography.rowDetail)

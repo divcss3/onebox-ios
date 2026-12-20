@@ -73,6 +73,7 @@ final class BinanceTradeTests: XCTestCase {
         tapWhenSettled(toggle)
         XCTAssertTrue(
             app.descendants(matching: .any)["binance.position.QQQUSDT-long.liquidation"].waitForExistence(timeout: 8))
+        XCTAssertEqual(app.descendants(matching: .any)["binance.position.QQQUSDT-long.last"].label, "505.00")
         attachScreenshot("binance-position-expanded-light-standard")
     }
 
@@ -114,8 +115,10 @@ final class BinanceTradeTests: XCTestCase {
         reveal(manual, in: app)
         tapWhenSettled(manual)
         XCTAssertTrue(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].waitForExistence(timeout: 8))
+        XCTAssertEqual(app.descendants(matching: .any)["binance.manualClose.last"].label, "505.00")
         XCTAssertEqual(app.textFields["binance.manualClose.price"].value as? String, "506.51")
-        XCTAssertFalse(app.staticTexts["当前标记价"].exists)
+        XCTAssertFalse(app.staticTexts["标记价"].exists)
+        attachScreenshot("binance-manual-close-light-standard")
         tapWhenSettled(app.buttons["挂单平仓"])
         let confirm = app.buttons["确认挂单平仓"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 2))
@@ -131,6 +134,8 @@ final class BinanceTradeTests: XCTestCase {
         reveal(price, in: app)
         tapWhenSettled(price)
         XCTAssertTrue(app.navigationBars["修改委托价格"].waitForExistence(timeout: 8))
+        XCTAssertEqual(app.descendants(matching: .any)["binance.modify.last"].label, "505.00")
+        attachScreenshot("binance-modify-order-light-standard")
         tapWhenSettled(app.buttons["保存修改"])
         XCTAssertTrue(waitForToast("success", containing: "已修改委托", in: app))
     }

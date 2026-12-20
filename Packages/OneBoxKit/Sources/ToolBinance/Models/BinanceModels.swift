@@ -86,6 +86,7 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
     public let qty: Double
     public let entry: Double
     public let mark: Double
+    public let last: Double?
     public let unrealized: Double
     public let closePrice: Double
     public let liquidation: Double
@@ -101,6 +102,7 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
         case qty
         case entry
         case mark
+        case last
         case unrealized
         case closePrice = "close_price"
         case liquidation
@@ -118,6 +120,7 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
         qty = try c.decode(Double.self, forKey: .qty)
         entry = try c.decode(Double.self, forKey: .entry)
         mark = try c.decode(Double.self, forKey: .mark)
+        last = try c.decodeIfPresent(Double.self, forKey: .last)
         unrealized = try c.decode(Double.self, forKey: .unrealized)
         closePrice = try c.decodeIfPresent(Double.self, forKey: .closePrice) ?? 0
         liquidation = try c.decodeIfPresent(Double.self, forKey: .liquidation) ?? 0
@@ -141,6 +144,7 @@ public struct BinanceOrder: Sendable, Equatable, Decodable, Identifiable {
     public let filled: Double
     public let time: Int64
     public let mark: Double
+    public let last: Double?
     public let priceDecimals: Int
     public let qtyDecimals: Int
 
@@ -155,6 +159,7 @@ public struct BinanceOrder: Sendable, Equatable, Decodable, Identifiable {
         case filled
         case time
         case mark
+        case last
         case priceDecimals = "price_decimals"
         case qtyDecimals = "qty_decimals"
     }
@@ -171,6 +176,7 @@ public struct BinanceOrder: Sendable, Equatable, Decodable, Identifiable {
         filled = try c.decode(Double.self, forKey: .filled)
         time = try c.decode(Int64.self, forKey: .time)
         mark = try c.decode(Double.self, forKey: .mark)
+        last = try c.decodeIfPresent(Double.self, forKey: .last)
         priceDecimals = try c.decodeIfPresent(Int.self, forKey: .priceDecimals) ?? 2
         qtyDecimals = try c.decodeIfPresent(Int.self, forKey: .qtyDecimals) ?? 2
     }

@@ -126,7 +126,10 @@ struct PositionCardView: View {
                 BinanceMessages.quantityLabel, BinanceFormat.qty(position.qty, decimals: q) + " " + BinanceMessages.lots
             )
             metric(BinanceMessages.entryLabel, BinanceFormat.price(position.entry, decimals: d))
-            metric(BinanceMessages.markLabel, BinanceFormat.price(position.mark, decimals: d))
+            metric(
+                BinanceMessages.lastLabel,
+                position.last.map { BinanceFormat.price($0, decimals: d) } ?? Format.noFigure,
+                identifier: "binance.position.\(idKey).last")
             orderPriceMetric
             metric(
                 BinanceMessages.targetLabel,

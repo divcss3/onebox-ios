@@ -27,6 +27,7 @@
           "qty": 10,
           "entry": 500.0,
           "mark": 505.0,
+          "last": 505.0,
           "unrealized": 50.0,
           "close_price": 506.51,
           "liquidation": 495.2,
@@ -49,6 +50,7 @@
           "filled": 0,
           "time": 1766077201500,
           "mark": 505.0,
+          "last": 505.0,
           "price_decimals": 2,
           "qty_decimals": 2
         }

@@ -1,3 +1,4 @@
+import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
@@ -9,6 +10,7 @@ final class ModifyOrderDraft: Identifiable {
     let order: BinanceOrder
     let field: BinanceOrderEditField
     let maxQty: Double?
+    var last: Double?
     var value: String
     var failure = ""
 
@@ -16,6 +18,7 @@ final class ModifyOrderDraft: Identifiable {
         self.order = order
         self.field = field
         self.maxQty = maxQty
+        last = order.last
         value =
             field == .price
             ? BinanceFormat.price(order.price, decimals: order.priceDecimals)
@@ -28,6 +31,11 @@ final class ModifyOrderDraft: Identifiable {
 
     var label: String {
         field == .price ? BinanceMessages.orderPrice : BinanceMessages.orderQty
+    }
+
+    /// update 只跟上页面轮询到的最新价，不覆盖用户已经输入的委托价格或数量。
+    func update(last: Double?) {
+        self.last = last
     }
 
     func body() -> BinanceModifyOrderRequest? {
@@ -60,6 +68,24 @@ struct ModifyOrderSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                        Text(BinanceMessages.lastLabel)
+                            .font(Typography.caption)
+                            .foregroundStyle(.inkSoft)
+                        Spacer(minLength: Spacing.md)
+                        Text(
+                            verbatim: draft.last.map { BinanceFormat.price($0, decimals: draft.order.priceDecimals) }
+                                ?? Format.noFigure
+                        )
+                        .font(Typography.rowDetail.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.ink)
+                        .accessibilityIdentifier("binance.modify.last")
+                    }
+                    .padding(.horizontal, Spacing.md)
+                    .padding(.vertical, Spacing.sm)
+                    .background(Token.shade.opacity(0.04))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.control))
                     if !draft.failure.isEmpty {
                         Text(draft.failure)
                             .font(Typography.rowDetail)
