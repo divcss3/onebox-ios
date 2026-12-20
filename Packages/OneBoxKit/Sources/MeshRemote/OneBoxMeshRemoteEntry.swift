@@ -1,16 +1,15 @@
 import Foundation
 import SwiftUI
 
-/// remoteDesktopVisibility 是宿主提供的回调：远程桌面页出现时交 true、消失时交 false。
-/// MeshRemote 不依赖 OneBox 的模块，所以经环境值让上游的远程桌面页通知宿主，方向仍由宿主决定。
-private struct RemoteDesktopVisibilityKey: EnvironmentKey {
-    static let defaultValue: @MainActor (Bool) -> Void = { _ in }
-}
+/// RemoteDesktopOrientationRelay 让远程桌面页直接通知宿主自己出现了还是消失了：方向仍由宿主决定，
+/// 用稳定的回调对象而不是环境值，是因为推入的页面挂在外壳的导航栈上，根视图设的环境值传不过去。
+@MainActor
+final class RemoteDesktopOrientationRelay {
+    static let shared = RemoteDesktopOrientationRelay()
+    var onChange: (@MainActor (Bool) -> Void)?
 
-extension EnvironmentValues {
-    var remoteDesktopVisibility: @MainActor (Bool) -> Void {
-        get { self[RemoteDesktopVisibilityKey.self] }
-        set { self[RemoteDesktopVisibilityKey.self] = newValue }
+    func report(_ visible: Bool) {
+        onChange?(visible)
     }
 }
 
@@ -19,18 +18,17 @@ extension EnvironmentValues {
 @MainActor
 public struct MeshRemoteEntryView: View {
     @State private var app = AppState()
-    private let onRemoteDesktopVisibility: @MainActor (Bool) -> Void
 
     /// onRemoteDesktopVisibility 只在远程桌面页出现与消失时被调用；默认什么也不做，供单元测试单独构造。
     public init(onRemoteDesktopVisibility: @escaping @MainActor (Bool) -> Void = { _ in }) {
-        self.onRemoteDesktopVisibility = onRemoteDesktopVisibility
+        RemoteDesktopOrientationRelay.shared.onChange = onRemoteDesktopVisibility
     }
 
     public var body: some View {
         Group {
             #if DEBUG
                 if usesDesktopFixture {
-                    DesktopView(connection: DesktopFixture.connection, node: DesktopFixture.node)
+                    DesktopFixtureRoot()
                 } else {
                     RootView()
                 }
@@ -39,11 +37,11 @@ public struct MeshRemoteEntryView: View {
             #endif
         }
         .environment(app)
-        .environment(\.remoteDesktopVisibility, onRemoteDesktopVisibility)
     }
 
     #if DEBUG
-        /// usesDesktopFixture 只给界面测试在夹具模式里直接打开远程桌面页看横屏策略用；要同时打开夹具模式与这个参数。
+        /// usesDesktopFixture 只给界面测试在夹具模式里停在夹具设备页、再经 NavigationLink 推入远程桌面页看横屏策略用；
+        /// 要同时打开夹具模式与这个参数。
         private var usesDesktopFixture: Bool {
             let defaults = UserDefaults.standard
             return defaults.bool(forKey: "OneBoxFixtureMode") && defaults.bool(forKey: "meshremote.openDesktop")
@@ -65,5 +63,22 @@ public struct MeshRemoteEntryView: View {
             ]
             return MeshNode(json: json, meshId: "mesh/example/desktop")!
         }()
+    }
+
+    /// DesktopFixtureRoot 先把远程桌面页放在 NavigationLink 的推入位置，再让界面测试点进去：
+    /// 真实入口就是推入页面，直接把它当根视图测不出环境值传不过去的问题。
+    @MainActor
+    private struct DesktopFixtureRoot: View {
+        var body: some View {
+            List {
+                NavigationLink {
+                    DesktopView(connection: DesktopFixture.connection, node: DesktopFixture.node)
+                } label: {
+                    Text("打开远程桌面")
+                }
+                .accessibilityIdentifier("meshremote.fixture.openDesktop")
+            }
+            .navigationTitle("夹具设备")
+        }
     }
 #endif

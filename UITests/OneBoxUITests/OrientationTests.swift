@@ -53,8 +53,11 @@ final class OrientationTests: XCTestCase {
         let app = launchTool(
             "mesh-remote", .light, .standard,
             arguments: ["-meshremote.hasSeenOnboarding", "YES", "-meshremote.openDesktop", "YES"])
-        let root = app.descendants(matching: .any)["tool.mesh-remote.root"]
-        XCTAssertTrue(root.waitForExistence(timeout: 15), "应打开夹具的远程桌面页")
+        let entry = app.descendants(matching: .any)["meshremote.fixture.openDesktop"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 15), "应先停在夹具设备的入口页")
+        XCTAssertTrue(waitForOrientation(app, landscape: false), "入口页应强制竖屏")
+        tapWhenSettled(entry)
+        XCTAssertTrue(app.buttons["关闭"].waitForExistence(timeout: 10), "应推入远程桌面页")
         XCTAssertTrue(waitForOrientation(app, landscape: false), "进入远程桌面页时默认竖屏")
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(waitForOrientation(app, landscape: true), "远程桌面页应跟随设备转成横屏")
