@@ -243,7 +243,7 @@ struct DesktopView: View {
 
             if let session {
                 DesktopHostView(session: session, bridge: bridge)
-                    .ignoresSafeArea(.container, edges: .bottom)
+                    .ignoresSafeArea(.container, edges: [.top, .bottom])
 
                 switch session.state {
                 case .connecting:
@@ -269,7 +269,9 @@ struct DesktopView: View {
         }
         .navigationTitle(node.name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar(removing: .title)
         .toolbar { toolbarContent }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if bridge.keyboardVisible {
