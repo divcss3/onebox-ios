@@ -42,6 +42,8 @@ public enum Token {
     public static let fallSolid = Color.token(light: 0x137333)
     public static let fallSolidHover = Color.token(light: 0x11682e)
     public static let fallSolidPress = Color.token(light: 0x0f5c29)
+    // 放在实心底色上的字：白，两种主题同值
+    public static let onSolid = Color.token(light: 0xffffff)
     // 半透明着色层与遮罩：shade 浅色是黑、深色是白，要加透明度用（`Token.shade.opacity(0.08)`）
     public static let shade = Color.token(light: 0x000000, dark: 0xffffff)
     public static let scrim = Color.token(light: 0x000000)
@@ -78,6 +80,7 @@ extension ShapeStyle where Self == Color {
     public static var fallSolid: Color { Token.fallSolid }
     public static var fallSolidHover: Color { Token.fallSolidHover }
     public static var fallSolidPress: Color { Token.fallSolidPress }
+    public static var onSolid: Color { Token.onSolid }
     public static var shade: Color { Token.shade }
     public static var scrim: Color { Token.scrim }
     public static var thumb: Color { Token.thumb }

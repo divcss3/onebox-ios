@@ -179,29 +179,24 @@ struct PositionCardView: View {
     }
 }
 
-/// PositionSideBadge 是持仓卡片标题前的圆形方向徽标：多头红底「多」、空头绿底「空」。
-/// 白字不是自己指定的：Token 里没有「实心底色上的字」，界面代码也不许写 `.white`，
-/// 所以照 `FundTypeIconView` 借按钮样式——`.borderedProminent` 在染了色的底上一定配白字。
+/// PositionSideBadge 是持仓卡片标题前的圆角方形方向徽标：多头红底「多」、空头绿底「空」。
 private struct PositionSideBadge: View {
     let side: BinanceSide
+    @ScaledMetric(relativeTo: .headline) private var sideLength: CGFloat = 22
+
+    private var fill: Color {
+        side == .long ? Token.riseSolid : Token.fallSolid
+    }
 
     var body: some View {
-        Button {
-        } label: {
-            Text(verbatim: BinancePresentation.positionBadge(side))
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
-                .fixedSize()
-                .frame(width: 20, height: 20)
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.circle)
-        .controlSize(.mini)
-        .tint(side == .long ? Token.riseSolid : Token.fallSolid)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .allowsHitTesting(false)
-        .accessibilityLabel(BinancePresentation.positionBadge(side))
-        .accessibilityRemoveTraits(.isButton)
+        Text(verbatim: BinancePresentation.positionBadge(side))
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(Token.onSolid)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(width: sideLength, height: sideLength)
+            .background(fill, in: RoundedRectangle(cornerRadius: sideLength * 0.25, style: .continuous))
+            .accessibilityLabel(BinancePresentation.positionBadge(side))
     }
 }
 
