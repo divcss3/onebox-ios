@@ -6,7 +6,7 @@ final class BinanceTradeTests: XCTestCase {
     @MainActor
     func testBuyLongTwoStep() {
         let app = launchTool("binance", .light, .standard, scenario: "flat")
-        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.order"])
+        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.price"])
         let qty = app.textFields["binance.order.qty"]
         XCTAssertTrue(qty.waitForExistence(timeout: 8))
         XCTAssertEqual(qty.value as? String, "10", "默认回显交易对的默认下单数量")
@@ -24,7 +24,7 @@ final class BinanceTradeTests: XCTestCase {
     @MainActor
     func testFailedOrderKeepsSheetAndShowsToastAboveIt() {
         let app = launchTool("binance", .light, .standard, scenario: "flat-refused")
-        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.order"])
+        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.price"])
         let qty = app.textFields["binance.order.qty"]
         XCTAssertTrue(qty.waitForExistence(timeout: 8))
         tapWhenSettled(app.buttons["买入做多 (Maker)"])
@@ -40,7 +40,7 @@ final class BinanceTradeTests: XCTestCase {
     @MainActor
     func testBuyLongWithLimitPrice() {
         let app = launchTool("binance", .light, .standard, scenario: "flat")
-        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.order"])
+        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.price"])
         let qty = app.textFields["binance.order.qty"]
         XCTAssertTrue(qty.waitForExistence(timeout: 8))
         let price = app.textFields["binance.order.price"]
@@ -60,7 +60,7 @@ final class BinanceTradeTests: XCTestCase {
     @MainActor
     func testOrderQuantityIsRequired() {
         let app = launchTool("binance", .light, .standard, scenario: "flat")
-        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.order"])
+        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.price"])
         let qty = app.textFields["binance.order.qty"]
         XCTAssertTrue(qty.waitForExistence(timeout: 8))
         tapWhenSettled(qty)
@@ -74,7 +74,7 @@ final class BinanceTradeTests: XCTestCase {
     @MainActor
     func testOrderFieldsDarkAccessibilityXL() {
         let app = launchTool("binance", .dark, .xl, scenario: "flat")
-        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.order"])
+        tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.price"])
         let price = app.textFields["binance.order.price"]
         XCTAssertTrue(price.waitForExistence(timeout: 8))
         reveal(price, in: app)

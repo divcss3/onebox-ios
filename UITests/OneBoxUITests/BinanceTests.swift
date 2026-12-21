@@ -7,7 +7,9 @@ final class BinanceTests: XCTestCase {
     func testDefaultLight() {
         let app = launch(.light, .standard)
         XCTAssertTrue(item("binance.pair.QQQUSDT", in: app).waitForExistence(timeout: 12))
+        XCTAssertEqual(item("binance.pair.QQQUSDT.symbol", in: app).label, "QQQ")
         XCTAssertEqual(item("binance.pair.QQQUSDT.price", in: app).label, "505.00")
+        XCTAssertEqual(item("binance.pair.QQQUSDT.offset", in: app).label, "平仓偏移 ±1.50")
         XCTAssertTrue(item("binance.balance.total", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("binance.balance.total", in: app).label, "125.50 USDT")
         XCTAssertTrue(app.segmentedControls["binance.tab"].buttons["持有仓位 2"].exists)
@@ -34,8 +36,8 @@ final class BinanceTests: XCTestCase {
     @MainActor
     func testStaleDisablesOrderButtons() {
         let app = launch(.light, .standard, scenario: "stale")
-        XCTAssertTrue(item("binance.pair.QQQUSDT.order", in: app).waitForExistence(timeout: 12))
-        tapWhenSettled(item("binance.pair.QQQUSDT.order", in: app))
+        XCTAssertTrue(item("binance.pair.QQQUSDT.price", in: app).waitForExistence(timeout: 12))
+        tapWhenSettled(item("binance.pair.QQQUSDT.price", in: app))
         XCTAssertTrue(item("binance.order.buy", in: app).waitForExistence(timeout: 8))
         XCTAssertFalse(item("binance.order.buy", in: app).isEnabled)
     }

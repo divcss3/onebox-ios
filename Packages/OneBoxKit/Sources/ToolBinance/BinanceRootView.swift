@@ -43,6 +43,7 @@ private struct BinancePage: View {
     @State private var cross: BinanceCrossModel
     @State private var history: BinanceHistoryModel
     @State private var balance: BinanceBalanceModel
+    @State private var spark: BinanceSparkModel
     @State private var sheet: BinanceSheet?
     @State private var expandedPositions: Set<String> = []
     @State private var closeStep = TwoStepController()
@@ -55,6 +56,7 @@ private struct BinancePage: View {
         _cross = State(initialValue: BinanceCrossModel(api: api))
         _history = State(initialValue: BinanceHistoryModel(api: api))
         _balance = State(initialValue: BinanceBalanceModel(api: api))
+        _spark = State(initialValue: BinanceSparkModel(api: api))
     }
 
     var body: some View {
@@ -87,20 +89,27 @@ private struct BinancePage: View {
                 model.start()
                 history.start()
                 balance.start()
+                spark.setSymbols(model.pairs.map(\.symbol))
+                spark.start()
             },
             pause: {
                 model.pause()
                 history.pause()
                 balance.pause()
                 chart.pause()
+                spark.pause()
             },
             resume: {
                 model.resume()
                 history.resume()
                 balance.resume()
                 chart.resume()
+                spark.resume()
             }
         )
+        .onChange(of: model.pairs.map(\.symbol)) { _, symbols in
+            spark.setSymbols(symbols)
+        }
         .onChange(of: model.stats?.total.pnl) { _, total in
             if let total { history.noteTotal(total) }
         }
@@ -149,6 +158,7 @@ private struct BinancePage: View {
             ForEach(model.pairs) { pair in
                 PairCardView(
                     pair: pair,
+                    sparkCloses: spark.closes[pair.symbol] ?? [],
                     onEdit: { sheet = .pair(PairEditorDraft(pair: pair)) },
                     onOrder: {
                         sheet = .order(OrderDraft(pair: pair))
@@ -244,7 +254,8 @@ private struct BinancePage: View {
         async let s: Void = model.refresh()
         async let h: Void = history.refresh()
         async let b: Void = balance.refresh()
-        _ = await (s, h, b)
+        async let p: Void = spark.refresh()
+        _ = await (s, h, b, p)
     }
 
     private func openAddPair() {

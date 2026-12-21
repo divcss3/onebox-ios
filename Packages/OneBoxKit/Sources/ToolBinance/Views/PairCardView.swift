@@ -1,11 +1,11 @@
 import OneBoxDesign
 import SwiftUI
 
-/// PairCardView 是交易对网格里的一张卡片。
+/// PairCardView 是交易对网格里的一张卡片：整张卡（编辑铅笔除外）点开下单弹层，标题只写币种。
 struct PairCardView: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     let pair: BinancePair
+    /// sparkCloses 是最近 96 根 15 分钟 K 线的收盘价；还没读到是空数组。
+    let sparkCloses: [Double]
     let onEdit: () -> Void
     let onOrder: () -> Void
 
@@ -16,25 +16,27 @@ struct PairCardView: View {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 titleRow
                 priceRow
-                footerRow
+                sparkline
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        // 整张卡片都能点开下单弹层；铅笔与「下单」是各自的按钮，读屏软件走它们，点按时它们先接住手势。
+        // 整张卡片都能点开下单弹层；铅笔是单独的按钮，点按时先接住手势。
         .contentShape(Rectangle())
         .onTapGesture(perform: onOrder)
+        .accessibilityAction(named: Text(BinanceMessages.orderPairA11y(pair.symbol))) { onOrder() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("binance.pair.\(pair.symbol)")
     }
 
     private var titleRow: some View {
         HStack(alignment: .center, spacing: Spacing.sm) {
-            Text(pair.symbol)
+            Text(BinanceFormat.pairName(pair.symbol))
                 .font(Typography.cardTitle)
                 .foregroundStyle(.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
+                .accessibilityIdentifier("binance.pair.\(pair.symbol).symbol")
             Spacer(minLength: Spacing.xs)
             Button(action: onEdit) {
                 Image(systemName: "pencil")
@@ -73,48 +75,15 @@ struct PairCardView: View {
         }
     }
 
-    /// 偏移与「下单」两样东西在窄卡片里放不下一行：平常让偏移的字缩一点，辅助功能字号下干脆分成两行，卡片不能比格子宽。
-    private var footerRow: some View {
-        let stacked = typeSize.isAccessibilitySize
-        let layout =
-            stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.xs))
-        return layout {
-            offsetPill
-            if !stacked { Spacer(minLength: 0) }
-            orderLink
-        }
-    }
-
-    private var offsetPill: some View {
-        Text(verbatim: BinanceMessages.offsetChip(quote.offsetText))
-            .font(Typography.caption)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .padding(.horizontal, Spacing.sm)
-            .padding(.vertical, Spacing.xs)
-            .background(Token.shade.opacity(0.06))
-            .foregroundStyle(.inkSoft)
-            .clipShape(Capsule())
-            .layoutPriority(1)
-    }
-
-    private var orderLink: some View {
-        Button(action: onOrder) {
-            HStack(spacing: Spacing.xs) {
-                Text(BinanceMessages.orderLink)
-                    .font(Typography.note.weight(.semibold))
-                    .lineLimit(1)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-            }
-            .foregroundStyle(.link)
-            .fixedSize(horizontal: true, vertical: false)
-        }
-        .buttonStyle(.plain)
-        .layoutPriority(2)
-        .accessibilityLabel(BinanceMessages.orderPairA11y(pair.symbol))
-        .accessibilityIdentifier("binance.pair.\(pair.symbol).order")
+    /// 平仓偏移不单独占视觉位置，由小图的读屏标签念出来；编辑弹窗里仍能看和改。
+    private var sparkline: some View {
+        let points: [Double] = pair.last == nil ? [] : BinanceSpark.points(closes: sparkCloses, last: pair.last)
+        let baseline = BinanceSpark.baseline(last: pair.last, changePct: pair.changePct)
+        return BinanceSparklineView(
+            points: points, baseline: baseline, tone: quote.tone.color,
+            accessibilityLabel: BinanceMessages.offsetChip(quote.offsetText),
+            identifier: "binance.pair.\(pair.symbol).offset"
+        )
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

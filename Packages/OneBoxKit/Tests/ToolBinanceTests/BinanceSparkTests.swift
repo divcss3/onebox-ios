@@ -1,0 +1,74 @@
+import Foundation
+import Testing
+
+@testable import ToolBinance
+
+/// 交易对卡片上的小折线图口径与 Web 的 `sparkline.ts` 一致：最近 96 个 15 分钟收盘价，
+/// 最新价叠在最后一个点上，基准价是由最新价与 24 小时涨跌幅反推出来的 24 小时前价格。
+struct BinanceSparkTests {
+    @Test func constantsMatchTheCardChart() {
+        #expect(BinanceSpark.pointCount == 96)
+        #expect(BinanceSpark.interval == .minutes15)
+    }
+
+    @Test func closesKeepsOnlyTheLast96Closes() {
+        let list = (0..<120).map { candle($0, close: Double($0)) }
+        let closes = BinanceSpark.closes(list)
+        #expect(closes.count == 96)
+        #expect(closes.first == 24)
+        #expect(closes.last == 119)
+    }
+
+    @Test func pointsOverlayTheLivePriceOnTheLastPoint() {
+        let closes = [1.0, 2.0, 3.0]
+        #expect(BinanceSpark.points(closes: closes, last: 4) == [1, 2, 4])
+        #expect(closes == [1, 2, 3])
+
+        let long = (0..<100).map { Double($0) }
+        #expect(BinanceSpark.points(closes: long, last: nil) == Array(long.suffix(96)))
+        #expect(BinanceSpark.points(closes: [1, 2, 3], last: .nan) == [1, 2, 3])
+        #expect(BinanceSpark.points(closes: [], last: 5).isEmpty)
+    }
+
+    @Test func baselineIsThePrice24HoursAgo() throws {
+        let up = try #require(BinanceSpark.baseline(last: 505, changePct: 1.36))
+        #expect(abs(up - 505 / 1.0136) < 1e-9)
+        let down = try #require(BinanceSpark.baseline(last: 8.42, changePct: -2.21))
+        #expect(abs(down - 8.42 / 0.9779) < 1e-9)
+
+        #expect(BinanceSpark.baseline(last: nil, changePct: 1) == nil)
+        #expect(BinanceSpark.baseline(last: 100, changePct: nil) == nil)
+        #expect(BinanceSpark.baseline(last: 100, changePct: .nan) == nil)
+        #expect(BinanceSpark.baseline(last: 100, changePct: -100) == nil)
+        #expect(BinanceSpark.baseline(last: 100, changePct: -120) == nil)
+    }
+
+    @Test func geometryMapsIntoNormalizedBoxAndIncludesTheBaseline() throws {
+        let rising = try #require(BinanceSparkGeometry.make(points: [100, 110, 105], baseline: 90))
+        #expect(rising.points.first?.x == 0)
+        #expect(rising.points.last?.x == 1)
+        #expect(rising.points.allSatisfy { $0.y >= 0 && $0.y <= 1 })
+        let risingBaseline = try #require(rising.baselineY)
+        let risingLast = try #require(rising.points.last)
+        #expect(risingBaseline > risingLast.y)
+
+        let falling = try #require(BinanceSparkGeometry.make(points: [110, 100, 105], baseline: 120))
+        let fallingBaseline = try #require(falling.baselineY)
+        let fallingLast = try #require(falling.points.last)
+        #expect(fallingBaseline < fallingLast.y)
+
+        let noBaseline = try #require(BinanceSparkGeometry.make(points: [1, 2], baseline: nil))
+        #expect(noBaseline.baselineY == nil)
+    }
+
+    @Test func flatSeriesKeepsFinitePoints() throws {
+        let flat = try #require(BinanceSparkGeometry.make(points: [10, 10, 10], baseline: nil))
+        #expect(flat.points.allSatisfy { $0.y.isFinite && $0.y >= 0 && $0.y <= 1 })
+    }
+
+    @Test func geometryNeedsAtLeastTwoFinitePoints() {
+        #expect(BinanceSparkGeometry.make(points: [], baseline: 1) == nil)
+        #expect(BinanceSparkGeometry.make(points: [10], baseline: 10) == nil)
+        #expect(BinanceSparkGeometry.make(points: [10, .nan], baseline: 10) == nil)
+    }
+}

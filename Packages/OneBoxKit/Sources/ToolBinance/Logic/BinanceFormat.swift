@@ -18,6 +18,11 @@ public enum BinanceFormat {
         return value < 0 ? "-" + body : body
     }
 
+    /// pairName 是卡片标题上写的币种：去掉合约名末尾的 USDT，别的业务文案仍用完整合约名。
+    public static func pairName(_ symbol: String) -> String {
+        symbol.hasSuffix("USDT") ? String(symbol.dropLast(4)) : symbol
+    }
+
     /// liquidationPrice 强平价格：大于 10 万说明价格永远碰不到（写 `--`），没有给（0）写 `—`。
     public static func liquidationPrice(_ value: Double, decimals: Int) -> String {
         if value > 100_000 { return "--" }

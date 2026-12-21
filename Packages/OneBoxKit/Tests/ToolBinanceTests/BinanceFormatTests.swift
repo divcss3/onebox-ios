@@ -19,6 +19,12 @@ struct BinanceFormatTests {
         #expect(BinanceFormat.dollar(-12.65) == "-$12.65")
     }
 
+    @Test func pairNameDropsUsdtOnTheCard() {
+        #expect(BinanceFormat.pairName("QQQUSDT") == "QQQ")
+        #expect(BinanceFormat.pairName("BTCUSDT") == "BTC")
+        #expect(BinanceFormat.pairName("ETHBTC") == "ETHBTC")
+    }
+
     @Test func liquidationPrice() {
         #expect(BinanceFormat.liquidationPrice(495.2, decimals: 2) == "495.20")
         #expect(BinanceFormat.liquidationPrice(100_000, decimals: 2) == "100000.00")

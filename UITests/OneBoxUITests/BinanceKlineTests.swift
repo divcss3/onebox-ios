@@ -26,7 +26,7 @@ final class BinanceKlineTests: XCTestCase {
 
     @MainActor
     private func openBtcOrder(_ app: XCUIApplication) {
-        tapWhenSettled(app.descendants(matching: .any)["binance.pair.BTCUSDT.order"])
+        tapWhenSettled(app.descendants(matching: .any)["binance.pair.BTCUSDT.price"])
         XCTAssertTrue(app.descendants(matching: .any)["binance.chart.interval"].waitForExistence(timeout: 10))
         let ema5 = app.descendants(matching: .any)["binance.chart.ema.5"]
         XCTAssertTrue(ema5.waitForExistence(timeout: 20))
@@ -38,7 +38,7 @@ final class BinanceKlineTests: XCTestCase {
     @MainActor
     func testCrossToggle() {
         let app = launchTool("binance", .light, .standard)
-        tapWhenSettled(app.descendants(matching: .any)["binance.pair.BTCUSDT.order"])
+        tapWhenSettled(app.descendants(matching: .any)["binance.pair.BTCUSDT.price"])
         let toggle = app.switches["binance.cross.switch"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
