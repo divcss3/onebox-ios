@@ -20,9 +20,10 @@ public struct SystemRootView: View {
     }
 }
 
-/// SystemRoute 是根页能推入的二级页：成员名单，或某一组设置（按组 id）。
+/// SystemRoute 是根页能推入的二级页：成员名单、日志，或某一组设置（按组 id）。
 private enum SystemRoute: Hashable {
     case members
+    case logs
     case group(String)
 }
 
@@ -30,10 +31,12 @@ private enum SystemRoute: Hashable {
 /// Web 是大屏左侧栏、手机右下角悬浮按钮切分区；iOS 的做法是分组列表加推入，和系统「设置」一样。
 /// 成员的入口不依赖设置读得到读不到：两者是各自的接口，一边失败不该挡住另一边。
 private struct SystemPage: View {
+    let context: ToolContext
     @State private var model: SystemViewModel
     @State private var members: MembersViewModel
 
     init(context: ToolContext) {
+        self.context = context
         _model = State(initialValue: SystemViewModel(context: context))
         _members = State(initialValue: MembersViewModel(context: context))
     }
@@ -49,6 +52,7 @@ private struct SystemPage: View {
         .navigationDestination(for: SystemRoute.self) { route in
             switch route {
             case .members: MembersPageView(model: members)
+            case .logs: SystemLogsPageView(context: context)
             case .group(let id): GroupPageView(model: model, id: id)
             }
         }
@@ -63,6 +67,13 @@ private struct SystemPage: View {
             }
             .buttonStyle(.groupedRow)
             .accessibilityIdentifier("system.row.members")
+            NavigationLink(value: SystemRoute.logs) {
+                GroupedRow(
+                    SystemMessages.logsTitle, subtitle: SystemMessages.logsIntro,
+                    systemImage: "doc.text.magnifyingglass", showsChevron: true)
+            }
+            .buttonStyle(.groupedRow)
+            .accessibilityIdentifier("system.row.logs")
         }
     }
 

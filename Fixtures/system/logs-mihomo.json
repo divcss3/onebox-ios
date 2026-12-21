@@ -1,0 +1,1 @@
+{"code":0,"message":"ok","data":{"unit":"mihomo","range":"1h","lines":200,"keyword":"","level":"all","entries":[{"time":"2026-12-22T07:59:50Z","unit":"mihomo","level":"info","message":"match DomainSuffix(live.com) using DIRECT"},{"time":"2026-12-22T07:59:30Z","unit":"mihomo","level":"info","message":"mihomo started"}],"truncated":false,"checked_at":"2026-12-22T08:00:00Z"}}
