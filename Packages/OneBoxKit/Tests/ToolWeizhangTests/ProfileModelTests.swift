@@ -167,7 +167,7 @@ struct ProfileModelTests {
         #expect(model.drafts["name"] == "坏名字")
         #expect(model.canSave)
         #expect(toastMessages(toasts, .success).isEmpty)
-        #expect(toastMessages(toasts, .error).isEmpty, "弹层盖住了提示，原因写在弹层里就够了")
+        #expect(toastMessages(toasts, .error).isEmpty, "失败原因就近写在弹层里，不弹提示")
         #expect(reported == 0)
 
         api.saveProfileResult = nil

@@ -13,7 +13,7 @@ public final class ProfileModel: Identifiable {
     public private(set) var state: LoadState<[WeizhangProfileField]> = .loading
     /// drafts 是每项资料输入框里的内容，键是字段名。
     public var drafts: [String: String] = [:]
-    /// failure 是保存失败的原因（服务器的原话）。弹层盖住了提示，所以写在弹层里；填的内容原样留着，改一改可以再存。
+    /// failure 是保存失败的原因（服务器的原话）。就近写在弹层里；填的内容原样留着，改一改可以再存。
     public private(set) var failure: String?
     public private(set) var saving = false
 

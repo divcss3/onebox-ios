@@ -119,7 +119,7 @@ final class FundManageTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["基金服务暂时无法保存"].exists, "写服务器的原话，写在弹层里")
         XCTAssertTrue(item("fund.add", in: app).exists, "失败了弹层不关")
         XCTAssertEqual(app.textFields["fund.add.code"].value as? String, "000001", "敲的字留着")
-        XCTAssertFalse(item("toast.error", in: app).exists, "弹层会挡住提示，失败写在弹层里，不弹提示")
+        XCTAssertFalse(item("toast.error", in: app).exists, "失败写在弹层里，不弹提示")
         attachScreenshot("fund-add-failure-light-standard")
     }
 

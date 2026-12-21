@@ -5,7 +5,7 @@ import OneBoxDesign
 
 /// TransactionsModel 是「流水」弹层背后的状态，规则对应 Web 的 `TransactionsDialog.vue`：
 /// 打开时读这只基金的全部流水，读失败带「重试」；每一笔可以撤销，撤销之后重读，并告诉页面持仓变了。
-/// 弹层盖住了页面最外层的提示，所以撤销失败写在弹层里（`failure`），不弹提示。
+/// 撤销失败写在弹层里（`failure`），不弹提示，就近看到。
 @MainActor @Observable
 public final class TransactionsModel: Identifiable {
     public nonisolated let id = UUID()

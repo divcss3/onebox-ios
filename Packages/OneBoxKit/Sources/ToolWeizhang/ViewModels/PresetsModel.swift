@@ -5,7 +5,7 @@ import OneBoxDesign
 
 /// PresetsModel 是「常用违法地址」弹层的状态，逻辑对应 Web 的 `PresetsDialog.vue`：新增放在最前面，修改就地换掉，
 /// 删除要点两次（删掉就找不回来了），同一刻只处理一条。
-/// 失败的原因（「已经有同样的预设地址了」）写在弹层里：弹层盖住了提示；输入框里的内容留着，改一改可以再试。
+/// 失败的原因（「已经有同样的预设地址了」）写在弹层里；输入框里的内容留着，改一改可以再试。
 @MainActor @Observable
 public final class PresetsModel {
     public private(set) var items: [WeizhangPreset]

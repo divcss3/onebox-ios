@@ -12,6 +12,8 @@ struct BinanceMessagesTests {
 
     @Test func fixedLabels() {
         #expect(BinanceMessages.buyLong == "买入做多 (Maker)")
+        #expect(BinanceMessages.longBadge == "多")
+        #expect(BinanceMessages.shortBadge == "空")
         #expect(BinanceMessages.offsetChip("1.50") == "平仓偏移 ±1.50")
         #expect(BinanceMessages.perpetual("BTCUSDT") == "BTCUSDT 永续")
         #expect(BinanceMessages.lastLabel == "最新价")

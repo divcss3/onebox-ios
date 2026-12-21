@@ -21,8 +21,8 @@ public enum BinancePresentation {
         return BinancePairQuote(priceText: priceText, changeText: changeText, tone: tone, offsetText: offsetText)
     }
 
-    public static func positionTitle(_ side: BinanceSide) -> String {
-        side == .long ? BinanceMessages.longPosition : BinanceMessages.shortPosition
+    public static func positionBadge(_ side: BinanceSide) -> String {
+        side == .long ? BinanceMessages.longBadge : BinanceMessages.shortBadge
     }
 
     public static func orderTime(_ millis: Int64) -> String {

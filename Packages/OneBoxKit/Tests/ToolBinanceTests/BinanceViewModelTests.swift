@@ -26,8 +26,9 @@ import Testing
         let api = ScriptedBinanceAPI()
         api.stateReply = .success(try decodeReply("state.json"))
         let vm = BinanceViewModel(api: api)
-        await vm.order(
+        let orderError = await vm.order(
             BinanceOrderRequest(symbol: "QQQUSDT", side: .long, qty: "2.5"), done: BinanceMessages.orderedLong)
+        #expect(orderError == nil)
         #expect(api.lastOrder?.qty == "2.5")
         let closeError = await vm.closeLimit(
             BinanceCloseLimitRequest(symbol: "QQQUSDT", side: .long, price: "507.00", qty: "5"))
@@ -37,6 +38,15 @@ import Testing
             BinanceModifyOrderRequest(symbol: "QQQUSDT", id: "o123456", price: "508.00", qty: "8"))
         #expect(modifyError == nil)
         #expect(api.lastModify?.id == "o123456")
+    }
+
+    @Test func failedOrderReturnsReasonSoTheSheetStaysOpen() async throws {
+        let api = ScriptedBinanceAPI()
+        api.stateReply = .failure(URLError(.timedOut))
+        let vm = BinanceViewModel(api: api)
+        let orderError = await vm.order(
+            BinanceOrderRequest(symbol: "QQQUSDT", side: .short, qty: "2.5"), done: BinanceMessages.orderedShort)
+        #expect(orderError != nil)
     }
 
     @Test func unreachableKeepsPairs() async throws {

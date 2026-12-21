@@ -4,7 +4,7 @@ import OneBoxCore
 import OneBoxDesign
 
 /// MarksNotice 是「打点记录」弹层里的一行提示，三种性质：全部成功是 `ok`，有保留是 `warn`，失败是 `error`。
-/// 它写在弹层里而不用 `ToastCenter`：弹层盖住了页面上的提示。
+/// 它写在弹层里而不用 `ToastCenter`：成功、有保留、失败三种结果都在弹层里就地看到。
 public struct MarksNotice: Equatable, Sendable {
     public enum Kind: Sendable, Equatable {
         case ok

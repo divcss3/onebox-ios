@@ -265,7 +265,7 @@ final class AgentTests: XCTestCase {
         tapWhenSettled(app.buttons["agent.rename.submit"])
 
         let failure = item("agent.rename.failure", in: app)
-        XCTAssertTrue(failure.waitForExistence(timeout: 10), "失败写在弹层里，提示会被弹层挡住")
+        XCTAssertTrue(failure.waitForExistence(timeout: 10), "失败就近写在弹层里")
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "没连上 Codex 服务")).firstMatch.exists)
         XCTAssertEqual(field.value as? String, "renamed", "输入的内容留着，改一改还能再存")

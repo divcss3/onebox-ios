@@ -2,7 +2,7 @@ import OneBoxDesign
 import SwiftUI
 
 /// AgentRenameSheet 是「重命名会话」弹层：一个输入框，从现在的名字开始。保存失败的原话写在输入框下面
-/// （弹层盖住了页面上的提示），输入的内容留着，改一改还能再存。
+/// 输入的内容留着，改一改还能再存。
 struct AgentRenameSheet: View {
     @Bindable var model: AgentRenameModel
 

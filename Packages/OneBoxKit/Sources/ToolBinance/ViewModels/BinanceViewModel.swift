@@ -119,8 +119,10 @@ public final class BinanceViewModel {
         }
     }
 
-    public func order(_ request: BinanceOrderRequest, done: String) async {
-        _ = await perform(.order, done: done) { try await $0.order(request) }
+    /// order 交回失败原因；nil 表示下单成功，调用方据此关掉下单弹层，失败时把弹层与输入留着。
+    @discardableResult
+    public func order(_ request: BinanceOrderRequest, done: String) async -> String? {
+        await perform(.order, done: done) { try await $0.order(request) }
     }
 
     public func close(_ request: BinanceCloseRequest) async {

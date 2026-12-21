@@ -3,7 +3,7 @@ import SwiftUI
 
 /// ProfileSheet 是「举报人资料」弹层：提交举报时以这个人的名义，内容直接显示。
 /// 取消在左上、保存在右上；改完才能点保存，只存改过的项，把某一项清空再保存就是清除它。
-/// 失败写在弹层里（弹层盖住了页面上的提示），填的内容原样留着。
+/// 失败写在弹层里，填的内容原样留着。
 struct ProfileSheet: View {
     let model: ProfileModel
 

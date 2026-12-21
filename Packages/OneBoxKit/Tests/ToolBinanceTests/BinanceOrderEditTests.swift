@@ -71,6 +71,12 @@ import Testing
         #expect(draft.priceError == "")
         let request = try #require(draft.request(side: .long))
         #expect(request == BinanceOrderRequest(symbol: "QQQUSDT", side: .long, qty: "10"))
+        let resetKey = draft.resetKey(writesBlocked: false)
+        #expect(draft.resetKey(writesBlocked: false) == resetKey)
+        #expect(draft.resetKey(writesBlocked: true) != resetKey)
+        draft.priceText = "499.50"
+        #expect(draft.resetKey(writesBlocked: false) != resetKey)
+        draft.priceText = ""
 
         draft.qtyText = " "
         #expect(draft.qtyError == "请输入有效的数字")

@@ -107,7 +107,6 @@ private struct BinancePage: View {
         .onChange(of: model.writesBlocked) { _, blocked in
             if blocked { cancelCloseArm() }
         }
-        .onChange(of: model.state?.observedAt) { _, _ in cancelCloseArm() }
         .onChange(of: model.positions) { _, positions in syncManualCloseDraft(positions) }
         .onChange(of: model.orders) { _, orders in syncModifyDraft(orders) }
         .sheet(item: $sheet) { present in
@@ -280,7 +279,9 @@ private struct BinancePage: View {
     private func order(_ draft: OrderDraft, side: BinanceSide) async {
         guard let request = draft.request(side: side) else { return }
         let done = side == .long ? BinanceMessages.orderedLong : BinanceMessages.orderedShort
-        await model.order(request, done: done)
+        if await model.order(request, done: done) == nil {
+            sheet = nil
+        }
     }
 
     private func syncManualCloseDraft(_ positions: [BinancePosition]) {

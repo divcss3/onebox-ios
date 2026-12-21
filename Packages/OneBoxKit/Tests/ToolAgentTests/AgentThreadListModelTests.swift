@@ -273,7 +273,7 @@ struct AgentThreadListModelTests {
         #expect(toasts.toasts.map(\.message) == ["已删除"])
     }
 
-    @Test("删除失败：服务器的原话留在列表上面，会话原地留着，不弹提示（弹层会挡住它）")
+    @Test("删除失败：服务器的原话留在列表上面，会话原地留着，不弹提示（就近显示）")
     func removeFailure() async {
         let api = ScriptedAgentAPI()
         api.threadsAnswer = { _ in .success(threadPage([self.threadA])) }

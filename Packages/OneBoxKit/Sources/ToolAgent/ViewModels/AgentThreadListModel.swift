@@ -24,7 +24,7 @@ public final class AgentThreadListModel {
     public private(set) var moreError = ""
     /// removingID 是删除请求在路上的会话；同一时刻只删一个。
     public private(set) var removingID: String?
-    /// actionFailure 是最近一次改名或删除失败的原因（服务器的原话）。列表在弹层里，提示会被弹层挡住，所以写在列表自己上面。
+    /// actionFailure 是最近一次改名或删除失败的原因（服务器的原话）。列表在弹层里，所以写在列表自己上面，就近看到。
     public private(set) var actionFailure: String?
 
     private var firstPage: [AgentThread] = []

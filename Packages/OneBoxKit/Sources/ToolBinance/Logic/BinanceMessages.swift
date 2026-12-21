@@ -23,8 +23,8 @@ public enum BinanceMessages {
 
     // MARK: 持仓
 
-    public static let longPosition = "多头持仓"
-    public static let shortPosition = "空头持仓"
+    public static let longBadge = "多"
+    public static let shortBadge = "空"
     public static let positionDetails = "仓位详情"
     public static let closePosition = "一键平仓"
     public static let confirmClose = "确认平仓"

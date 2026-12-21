@@ -74,6 +74,8 @@ public struct ShellView: View {
         .onChange(of: showsLeaveDialog) { _, shown in
             if !shown { leaveDialogDismissed() }
         }
+        // 提示放进高出弹层与 alert 的独立窗口，整个外壳只挂一次。
+        .background { ToastOverlayHost(runtime.toasts) }
         // 退出登录或换人时整座外壳会消失；把任何页面临时放开的横屏收回，登录页始终保持竖屏。
         .onDisappear { runtime.context.orientation.reset() }
     }
@@ -103,7 +105,6 @@ private struct ToolTabPage: View {
         }
         .environment(\.toolContext, runtime.context)
         .environment(\.toolIsActive, runtime.model.selection == .tool(tool.meta.id))
-        .toastHost(runtime.toasts)
     }
 }
 
@@ -127,7 +128,6 @@ private struct MoreTabPage: View {
             }
         }
         .environment(\.toolContext, runtime.context)
-        .toastHost(runtime.toasts)
     }
 }
 

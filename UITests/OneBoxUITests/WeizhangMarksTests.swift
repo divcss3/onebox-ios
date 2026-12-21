@@ -112,7 +112,7 @@ final class WeizhangMarksTests: XCTestCase {
         XCTAssertTrue(item("weizhang.mark.12.time", in: app).waitForExistence(timeout: 10))
         tapWhenSettled(app.buttons["weizhang.mark.12.delete"])
         let notice = item("weizhang.marks.notice", in: app)
-        XCTAssertTrue(notice.waitForExistence(timeout: 10), "弹层盖住了页面上的提示，错误写在弹层里")
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), "错误就近写在弹层里")
         XCTAssertEqual(notice.label, "连不上打点服务，请稍后再试")
         XCTAssertTrue(item("weizhang.mark.12.time", in: app).exists, "没删成，这一条还在")
         attachScreenshot("weizhang-marks-delete-failed-light-standard")

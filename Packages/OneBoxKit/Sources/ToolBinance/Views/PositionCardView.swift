@@ -45,26 +45,20 @@ struct PositionCardView: View {
         .accessibilityIdentifier("binance.position.\(idKey)")
     }
 
-    /// 辅助功能字号下标题、符号与浮盈放不进一行，分成两行；平常是一行，浮盈靠右。
+    /// 辅助功能字号下方向徽标、币种与浮盈放不进一行，分成两行；平常是一行，浮盈靠右。
     private var header: some View {
         let layout =
             stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.sm))
         return layout {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                Text(BinancePresentation.positionTitle(position.side))
+            HStack(alignment: .center, spacing: Spacing.sm) {
+                PositionSideBadge(side: position.side)
+                Text(position.symbol)
                     .font(Typography.cardTitle)
                     .foregroundStyle(.ink)
                     .lineLimit(1)
-                Text(position.symbol)
-                    .font(Typography.caption)
-                    .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .padding(.horizontal, Spacing.sm)
-                    .padding(.vertical, Spacing.xs)
-                    .background(Token.shade.opacity(0.06))
-                    .clipShape(Capsule())
             }
             if !stacked { Spacer(minLength: Spacing.sm) }
             Text(BinanceFormat.dollar(position.unrealized))
@@ -182,6 +176,32 @@ struct PositionCardView: View {
                 .accessibilityIdentifier(identifier ?? "")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// PositionSideBadge 是持仓卡片标题前的圆形方向徽标：多头红底「多」、空头绿底「空」。
+/// 白字不是自己指定的：Token 里没有「实心底色上的字」，界面代码也不许写 `.white`，
+/// 所以照 `FundTypeIconView` 借按钮样式——`.borderedProminent` 在染了色的底上一定配白字。
+private struct PositionSideBadge: View {
+    let side: BinanceSide
+
+    var body: some View {
+        Button {
+        } label: {
+            Text(verbatim: BinancePresentation.positionBadge(side))
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .fixedSize()
+                .frame(width: 20, height: 20)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.circle)
+        .controlSize(.mini)
+        .tint(side == .long ? Token.riseSolid : Token.fallSolid)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .allowsHitTesting(false)
+        .accessibilityLabel(BinancePresentation.positionBadge(side))
+        .accessibilityRemoveTraits(.isButton)
     }
 }
 
