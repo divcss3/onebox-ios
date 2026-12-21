@@ -7,6 +7,7 @@ public protocol BinanceStateAPI: Sendable {
     func addPair(_ body: BinancePairWrite) async throws -> BinanceReply
     func updatePair(symbol: String, body: BinancePairPatch) async throws -> BinanceReply
     func deletePair(symbol: String) async throws -> BinanceReply
+    func reorderPairs(_ body: BinancePairOrderRequest) async throws -> BinanceReply
 }
 
 /// BinanceTradeAPI 是开仓、平仓与撤单。
@@ -73,6 +74,10 @@ public struct LiveBinanceAPI: BinanceStateAPI, BinanceTradeAPI, BinanceKlineAPI,
 
     public func deletePair(symbol: String) async throws -> BinanceReply {
         try await client.delete("/binance/pairs/\(symbol)", options: RequestOptions(timeout: Self.actionTimeout))
+    }
+
+    public func reorderPairs(_ body: BinancePairOrderRequest) async throws -> BinanceReply {
+        try await act("/binance/pairs/order", body)
     }
 
     public func order(_ request: BinanceOrderRequest) async throws -> BinanceReply {

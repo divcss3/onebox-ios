@@ -104,6 +104,11 @@ public enum BinanceMessages {
     public static let add = "添加"
     public static let cancel = "取消"
 
+    // MARK: 交易对排序
+
+    public static let sortPairs = "交易对排序"
+    public static let done = "完成"
+
     // MARK: 成功提示
 
     public static let orderedLong = "已挂出买入做多委托"

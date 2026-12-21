@@ -30,6 +30,24 @@ extension XCTestCase {
         return app
     }
 
+    /// revealPair 把币安页横滑条里指定的交易对卡片滑进屏幕并返回它；卡片在屏幕外时先在一张看得见的卡片上向左滑。
+    @MainActor
+    func revealPair(_ symbol: String, in app: XCUIApplication) -> XCUIElement {
+        let target = app.descendants(matching: .any)["binance.pair.\(symbol)"]
+        XCTAssertTrue(target.waitForExistence(timeout: 12), "交易对卡片得先出现：\(symbol)")
+        let cards = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier MATCHES %@", "binance\\.pair\\.[A-Z]+USDT"))
+        for _ in 0..<8 {
+            if target.isHittable { break }
+            if let visible = cards.allElementsBoundByIndex.first(where: { $0.isHittable }) {
+                visible.swipeLeft()
+            } else {
+                app.swipeLeft()
+            }
+        }
+        return target
+    }
+
     /// waitForToast 等一条提示出现：提示的无障碍标识是 `toast.<类型>`，文字读作「成功：已删除」这样的整句。
     @MainActor
     func waitForToast(

@@ -29,6 +29,7 @@ public final class BinanceViewModel {
     public private(set) var failure = ""
     public private(set) var busy: BinanceBusy?
     public private(set) var uncertain = ""
+    public private(set) var pairOrderError = ""
     public var selectedTab: BinanceMainTab = .positions
 
     let api: any BinanceAPI
@@ -36,6 +37,12 @@ public final class BinanceViewModel {
     private let clock: any Clock<Duration>
     let gate = LatestGate()
     @ObservationIgnored private var polling: PollingLoop?
+    // 排序是乐观更新：pending 是本地想排成的顺序（还没被服务端确认），confirmed 是最近一次服务端给的顺序，失败就退回它。
+    @ObservationIgnored private var pairOrderPending: [String]?
+    @ObservationIgnored private var pairOrderQueue: [String]?
+    @ObservationIgnored private var pairOrderSaving = false
+    @ObservationIgnored private var confirmedPairOrder: [String] = []
+    @ObservationIgnored private var pairOrderTask: Task<Void, Never>?
 
     public init(
         api: any BinanceAPI, toasts: ToastCenter = ToastCenter(), clock: any Clock<Duration> = ContinuousClock()
@@ -45,7 +52,10 @@ public final class BinanceViewModel {
         self.clock = clock
     }
 
-    isolated deinit { polling?.stop() }
+    isolated deinit {
+        polling?.stop()
+        pairOrderTask?.cancel()
+    }
 
     public var isDegraded: Bool {
         !failure.isEmpty || (link.map { $0.status != BinanceLink.ok } ?? false)
@@ -110,7 +120,12 @@ public final class BinanceViewModel {
     func apply(_ reply: BinanceReply) {
         failure = ""
         link = reply.link
-        pairs = reply.pairs
+        confirmedPairOrder = reply.pairs.map(\.symbol)
+        if let pending = pairOrderPending {
+            pairs = BinancePairOrder.ordered(reply.pairs, symbols: pending)
+        } else {
+            pairs = reply.pairs
+        }
         if let stats = reply.stats { self.stats = stats }
         if reply.link.status == BinanceLink.notConfigured || reply.link.status == BinanceLink.invalidConfig {
             state = nil
@@ -151,6 +166,51 @@ public final class BinanceViewModel {
 
     public func deletePair(symbol: String) async -> String? {
         await pairWrite(done: BinanceMessages.pairDeleted) { try await $0.deletePair(symbol: symbol) }
+    }
+
+    public func clearPairOrderError() { pairOrderError = "" }
+
+    /// movePair 先把本地顺序改掉再排队保存；连续拖动只保留最后一份待保存顺序，失败恢复成最近确认的顺序。
+    public func movePair(fromOffsets: IndexSet, toOffset: Int) {
+        guard pairs.count > 1 else { return }
+        let next = BinancePairOrder.move(fromOffsets: fromOffsets, toOffset: toOffset, in: pairs)
+        let symbols = next.map(\.symbol)
+        guard symbols != pairs.map(\.symbol) else { return }
+        pairOrderError = ""
+        pairs = next
+        pairOrderPending = symbols
+        pairOrderQueue = symbols
+        guard !pairOrderSaving else { return }
+        pairOrderSaving = true
+        pairOrderTask = Task<Void, Never> { [weak self] in
+            await self?.drainPairOrders()
+        }
+    }
+
+    private func drainPairOrders() async {
+        defer {
+            pairOrderSaving = false
+            pairOrderTask = nil
+        }
+        while let next = pairOrderQueue {
+            pairOrderQueue = nil
+            do {
+                let reply = try await api.reorderPairs(BinancePairOrderRequest(symbols: next))
+                _ = gate.begin()
+                pairOrderPending = pairOrderQueue
+                apply(reply)
+            } catch is CancellationError {
+                break
+            } catch {
+                pairOrderQueue = nil
+                pairOrderPending = nil
+                let fallback = confirmedPairOrder.isEmpty ? pairs.map(\.symbol) : confirmedPairOrder
+                pairs = BinancePairOrder.ordered(pairs, symbols: fallback)
+                pairOrderError = describeError(error)
+                await load()
+                break
+            }
+        }
     }
 
     public func dismissUncertainty() { uncertain = "" }

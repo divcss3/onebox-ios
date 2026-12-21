@@ -1,7 +1,7 @@
 import OneBoxDesign
 import SwiftUI
 
-/// PairCardView 是交易对网格里的一张卡片：整张卡（编辑铅笔除外）点开下单弹层，标题只写币种。
+/// PairCardView 是交易对横滑条里的一张卡片：整张卡（编辑铅笔除外）点开下单弹层，长按打开排序弹层，标题只写币种。
 struct PairCardView: View {
     let pair: BinancePair
     /// sparkCloses 是最近 288 根 5 分钟 K 线的收盘价；还没读到是空数组。
@@ -12,6 +12,9 @@ struct PairCardView: View {
     let serverTime: Int64
     let onEdit: () -> Void
     let onOrder: () -> Void
+    let onSort: () -> Void
+
+    @State private var sortHaptic = 0
 
     private var quote: BinancePairQuote { BinancePresentation.pairQuote(pair) }
     private var sessionText: String { BinanceMessages.sessionLabel(pair.session?.type) }
@@ -26,10 +29,25 @@ struct PairCardView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        // 整张卡片都能点开下单弹层；铅笔是单独的按钮，点按时先接住手势。
+        // 整张卡片都能点开下单弹层；铅笔是单独的按钮，点按时先接住手势；长按弹出排序。
+        // 点按与长按写成互斥手势：分开挂时长按松手也会触发点按，把排序弹层换回下单弹层。
         .contentShape(Rectangle())
-        .onTapGesture(perform: onOrder)
+        .gesture(
+            LongPressGesture(minimumDuration: 0.5)
+                .exclusively(before: TapGesture())
+                .onEnded { value in
+                    switch value {
+                    case .first:
+                        sortHaptic += 1
+                        onSort()
+                    case .second:
+                        onOrder()
+                    }
+                }
+        )
+        .haptic(.medium, trigger: sortHaptic)
         .accessibilityAction(named: Text(BinanceMessages.orderPairA11y(pair.symbol))) { onOrder() }
+        .accessibilityAction(named: Text(BinanceMessages.sortPairs)) { onSort() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("binance.pair.\(pair.symbol)")
     }

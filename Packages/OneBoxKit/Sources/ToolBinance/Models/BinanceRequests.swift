@@ -141,6 +141,19 @@ public struct BinancePairPatch: Sendable, Equatable, Encodable {
     }
 }
 
+/// BinancePairOrderRequest 是 `POST /api/binance/pairs/order`：提交全部交易对的新顺序。
+public struct BinancePairOrderRequest: Sendable, Equatable, Encodable {
+    public let symbols: [String]
+
+    public init(symbols: [String]) {
+        self.symbols = symbols
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case symbols
+    }
+}
+
 /// BinanceCrossRequest 是改订某交易对的金叉死叉周期。
 public struct BinanceCrossRequest: Sendable, Equatable, Encodable {
     public let symbol: String

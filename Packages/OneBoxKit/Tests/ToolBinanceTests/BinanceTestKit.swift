@@ -26,6 +26,10 @@ final class ScriptedBinanceAPI: BinanceAPI {
     var lastCloseLimit: BinanceCloseLimitRequest?
     var lastModify: BinanceModifyOrderRequest?
     var lastCancel: BinanceCancelRequest?
+    var pairOrderRequests: [BinancePairOrderRequest] = []
+    /// pairOrderReplies 依次回答排序请求；用完（或空着）就回 stateReply。
+    var pairOrderReplies: [Result<BinanceReply, Error>] = []
+    let pairOrderHold = Hold()
 
     func state() async throws -> BinanceReply { try stateReply.get() }
     func balance() async throws -> BinanceBalanceReply {
@@ -35,6 +39,14 @@ final class ScriptedBinanceAPI: BinanceAPI {
     func addPair(_ body: BinancePairWrite) async throws -> BinanceReply { try stateReply.get() }
     func updatePair(symbol: String, body: BinancePairPatch) async throws -> BinanceReply { try stateReply.get() }
     func deletePair(symbol: String) async throws -> BinanceReply { try stateReply.get() }
+    func reorderPairs(_ body: BinancePairOrderRequest) async throws -> BinanceReply {
+        pairOrderRequests.append(body)
+        await pairOrderHold.wait()
+        if !pairOrderReplies.isEmpty {
+            return try pairOrderReplies.removeFirst().get()
+        }
+        return try stateReply.get()
+    }
     func order(_ request: BinanceOrderRequest) async throws -> BinanceReply {
         lastOrder = request
         return try stateReply.get()

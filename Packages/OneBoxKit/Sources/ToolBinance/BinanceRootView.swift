@@ -23,6 +23,7 @@ public struct BinanceRootView: View {
 /// 弹层里放的永远是点按那一刻建好的草稿，不会和页面上另存的一份对不上。
 private enum BinanceSheet: Identifiable {
     case pair(PairEditorDraft)
+    case sort
     case order(OrderDraft)
     case manualClose(ManualCloseDraft)
     case modify(ModifyOrderDraft)
@@ -30,6 +31,7 @@ private enum BinanceSheet: Identifiable {
     var id: String {
         switch self {
         case .pair(let draft): "pair-\(draft.id)"
+        case .sort: "sort"
         case .order(let draft): "order-\(draft.id.uuidString)"
         case .manualClose(let draft): "manualClose-\(draft.id)"
         case .modify(let draft): "modify-\(draft.id)"
@@ -66,7 +68,7 @@ private struct BinancePage: View {
             BalanceCardView(balance: balance.balance, error: balance.error)
             if model.isLoading { BinancePlaceholder() }
             if !model.pairs.isEmpty {
-                pairGrid
+                pairRow
             }
             if model.state != nil || !model.pairs.isEmpty {
                 BinanceTabBar(
@@ -127,6 +129,8 @@ private struct BinancePage: View {
                     onCancel: { sheet = nil },
                     onSave: { Task { await savePair(draft) } },
                     onDelete: { Task { await deletePair(draft) } })
+            case .sort:
+                PairSortSheet(model: model, onDone: { sheet = nil })
             case .order(let draft):
                 OrderSheetView(
                     draft: draft, model: model, writesBlocked: model.writesBlocked, blockReason: model.blockReason,
@@ -147,27 +151,31 @@ private struct BinancePage: View {
         }
     }
 
-    private var pairGrid: some View {
-        let columns =
-            dynamicTypeSize.isAccessibilitySize
-            ? [GridItem(.flexible(), spacing: Spacing.md, alignment: .top)]
-            : [
-                GridItem(.flexible(), spacing: Spacing.md, alignment: .top),
-                GridItem(.flexible(), spacing: Spacing.md, alignment: .top),
-            ]
-        return LazyVGrid(columns: columns, spacing: Spacing.md) {
-            ForEach(model.pairs) { pair in
-                PairCardView(
-                    pair: pair,
-                    sparkCloses: spark.closes[pair.symbol] ?? [],
-                    sparkSession: spark.sessionSeries[pair.symbol],
-                    serverTime: model.state?.serverTime ?? Int64(Date().timeIntervalSince1970 * 1000),
-                    onEdit: { sheet = .pair(PairEditorDraft(pair: pair)) },
-                    onOrder: {
-                        sheet = .order(OrderDraft(pair: pair))
-                    })
+    private var pairRow: some View {
+        // 一屏正好两张（辅助功能字号下卡片加宽到八成，仍然横滑不换行）；横向滚动条在滑动时出现。
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: Spacing.md) {
+                ForEach(model.pairs) { pair in
+                    PairCardView(
+                        pair: pair,
+                        sparkCloses: spark.closes[pair.symbol] ?? [],
+                        sparkSession: spark.sessionSeries[pair.symbol],
+                        serverTime: model.state?.serverTime ?? Int64(Date().timeIntervalSince1970 * 1000),
+                        onEdit: { sheet = .pair(PairEditorDraft(pair: pair)) },
+                        onOrder: {
+                            sheet = .order(OrderDraft(pair: pair))
+                        },
+                        onSort: openPairSort
+                    )
+                    .containerRelativeFrame(.horizontal) { width, _ in
+                        dynamicTypeSize.isAccessibilitySize
+                            ? width * 0.85
+                            : (width - Spacing.md) / 2
+                    }
+                }
             }
         }
+        .scrollIndicators(.visible)
     }
 
     @ViewBuilder private var tabContent: some View {
@@ -263,6 +271,12 @@ private struct BinancePage: View {
 
     private func openAddPair() {
         sheet = .pair(PairEditorDraft(pair: nil))
+    }
+
+    private func openPairSort() {
+        guard model.pairs.count > 1 else { return }
+        model.clearPairOrderError()
+        sheet = .sort
     }
 
     private func savePair(_ draft: PairEditorDraft) async {

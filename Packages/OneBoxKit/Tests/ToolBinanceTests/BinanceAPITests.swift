@@ -24,6 +24,25 @@ import Testing
         #expect(reply.error == "")
     }
 
+    @Test func postsPairOrder() async throws {
+        let h = APIHarness()
+        let body = String(decoding: try Fixture.data("binance/state-reordered.json"), as: UTF8.self)
+        h.transport.stub("POST", "/api/binance/pairs/order", .json(body))
+        let reply = try await LiveBinanceAPI(client: h.api).reorderPairs(
+            BinancePairOrderRequest(symbols: ["ANTUSDT", "QQQUSDT", "BTCUSDT", "SOLUSDT"]))
+        #expect(reply.pairs.map(\.symbol) == ["ANTUSDT", "QQQUSDT", "BTCUSDT", "SOLUSDT"])
+        let sent = try #require(h.transport.lastRequest)
+        #expect(sent.path == "/api/binance/pairs/order")
+        #expect(sent.urlRequest.httpMethod == "POST")
+        #expect(sent.urlRequest.timeoutInterval == 45)
+        let data = try #require(sent.urlRequest.httpBody)
+        let sentBody = try JSONSerialization.jsonObject(with: data) as? [String: [String]]
+        #expect(
+            sentBody == [
+                "symbols": ["ANTUSDT", "QQQUSDT", "BTCUSDT", "SOLUSDT"]
+            ])
+    }
+
     @Test func postsOrder() async throws {
         let h = APIHarness()
         let body = String(decoding: try Fixture.data("binance/reply-order-long.json"), as: UTF8.self)
