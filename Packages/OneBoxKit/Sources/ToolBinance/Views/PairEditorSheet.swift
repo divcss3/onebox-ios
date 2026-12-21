@@ -27,7 +27,7 @@ final class PairEditorDraft: Identifiable {
             symbol = ""
             qty = "10"
             offset = "1"
-            spread = "10"
+            spread = "1"
         }
     }
 
@@ -88,7 +88,7 @@ struct PairEditorSheet: View {
                         unit: BinanceMessages.usdt, id: "offset")
                     field(
                         BinanceMessages.targetSpread, hint: BinanceMessages.targetSpreadHint, text: $draft.spread,
-                        unit: BinanceMessages.usdt, id: "spread")
+                        unit: BinanceMessages.percent, id: "spread")
                     actions
                 }
                 .padding(Spacing.lg)

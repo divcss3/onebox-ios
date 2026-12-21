@@ -413,7 +413,7 @@ const TOOL_TESTS = {
   agent: ['AgentTests', 'AgentConversationTests'],
   backup: ['BackupTests'],
   binance: [
-    'BinanceTests', 'BinanceTradeTests', 'BinanceKlineTests', 'BinanceHistoryTests', 'BinancePairTests',
+    'BinanceTests', 'BinanceTradeTests', 'BinanceKlineTests', 'BinanceStatsTests', 'BinancePairTests',
   ],
   clash: ['ClashTests'],
   files: ['FilesTests'],

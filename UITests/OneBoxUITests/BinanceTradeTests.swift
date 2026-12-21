@@ -86,7 +86,12 @@ final class BinanceTradeTests: XCTestCase {
         let app = launchTool("binance", .light, .standard)
         let card = app.descendants(matching: .any)["binance.position.QQQUSDT-long"]
         XCTAssertTrue(card.waitForExistence(timeout: 12))
+        XCTAssertFalse(card.buttons["一键平仓"].exists, "一键平仓在仓位详情里面")
+        let toggle = app.descendants(matching: .any)["binance.position.QQQUSDT-long.details.toggle"]
+        reveal(toggle, in: app)
+        tapWhenSettled(toggle)
         let close = card.buttons["一键平仓"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
         reveal(close, in: app)
         tapWhenSettled(close)
         let confirm = card.buttons["确认平仓"]

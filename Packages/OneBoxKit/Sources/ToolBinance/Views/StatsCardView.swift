@@ -1,42 +1,24 @@
 import OneBoxDesign
 import SwiftUI
 
-/// StatsCardView 是「收益」与「历史」两块：本地账本算的四个周期的收益（今日、本月、本年、累计），和下面的盈亏日历，
-/// 各是一张卡片，小标题在卡片外面。
-/// 账本还没开始记账时统计与日历各有一句话占着位置，不画 0：一排零会被当成「今天没赚没亏」。
-/// 它不依赖云服务：云服务连不上时，统计与日历照样在。
+/// StatsCardView 是「收益」卡：本地账本算的四个周期的收益（今日、本月、本年、累计）。
+/// 账本还没开始记账时有一句话占着位置，不画 0：一排零会被当成「今天没赚没亏」。
+/// 它不依赖云服务：云服务连不上时统计照样在。
 struct StatsCardView: View {
     let stats: BinanceStats?
-    let history: BinanceHistory?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xl) {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                GroupedHeader(BinanceStatsMessages.title)
-                    .padding(.horizontal, Spacing.lg)
-                OneBoxCard {
-                    if let stats {
-                        StatsFiguresView(stats: stats)
-                    } else {
-                        Text(BinanceStatsMessages.pending)
-                            .font(Typography.rowDetail)
-                            .foregroundStyle(.inkSoft)
-                            .accessibilityIdentifier("binance.stats.pending")
-                    }
-                }
-            }
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                GroupedHeader(BinanceStatsMessages.historyTitle)
-                    .padding(.horizontal, Spacing.lg)
-                OneBoxCard {
-                    if let history {
-                        PnlCalendarView(history: history)
-                    } else {
-                        Text(BinanceStatsMessages.calendarLoading)
-                            .font(Typography.rowDetail)
-                            .foregroundStyle(.inkSoft)
-                            .accessibilityIdentifier("binance.calendar.loading")
-                    }
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            GroupedHeader(BinanceStatsMessages.title)
+                .padding(.horizontal, Spacing.lg)
+            OneBoxCard {
+                if let stats {
+                    StatsFiguresView(stats: stats)
+                } else {
+                    Text(BinanceStatsMessages.pending)
+                        .font(Typography.rowDetail)
+                        .foregroundStyle(.inkSoft)
+                        .accessibilityIdentifier("binance.stats.pending")
                 }
             }
         }

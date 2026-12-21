@@ -44,7 +44,6 @@ private struct BinancePage: View {
     @State private var model: BinanceViewModel
     @State private var chart: BinanceChartModel
     @State private var cross: BinanceCrossModel
-    @State private var history: BinanceHistoryModel
     @State private var balance: BinanceBalanceModel
     @State private var spark: BinanceSparkModel
     @State private var sheet: BinanceSheet?
@@ -57,7 +56,6 @@ private struct BinancePage: View {
         _model = State(initialValue: BinanceViewModel(api: api, toasts: context.toasts))
         _chart = State(initialValue: BinanceChartModel(api: api))
         _cross = State(initialValue: BinanceCrossModel(api: api))
-        _history = State(initialValue: BinanceHistoryModel(api: api))
         _balance = State(initialValue: BinanceBalanceModel(api: api))
         _spark = State(initialValue: BinanceSparkModel(api: api))
     }
@@ -76,8 +74,8 @@ private struct BinancePage: View {
                     orderCount: model.orders.count)
                 tabContent
             }
-            if model.state != nil || model.stats != nil || history.history != nil {
-                StatsCardView(stats: model.stats, history: history.history)
+            if model.state != nil || model.stats != nil {
+                StatsCardView(stats: model.stats)
             }
         }
         .refreshable { await refreshAll() }
@@ -90,21 +88,18 @@ private struct BinancePage: View {
         .onToolRunning(
             start: {
                 model.start()
-                history.start()
                 balance.start()
                 spark.setPairs(model.pairs)
                 spark.start()
             },
             pause: {
                 model.pause()
-                history.pause()
                 balance.pause()
                 chart.pause()
                 spark.pause()
             },
             resume: {
                 model.resume()
-                history.resume()
                 balance.resume()
                 chart.resume()
                 spark.resume()
@@ -112,9 +107,6 @@ private struct BinancePage: View {
         )
         .onChange(of: model.pairs.map { "\($0.symbol):\(BinanceSpark.sessionKey($0.session))" }) { _, _ in
             spark.setPairs(model.pairs)
-        }
-        .onChange(of: model.stats?.total.pnl) { _, total in
-            if let total { history.noteTotal(total) }
         }
         .onChange(of: model.writesBlocked) { _, blocked in
             if blocked { cancelCloseArm() }
@@ -263,10 +255,9 @@ private struct BinancePage: View {
 
     private func refreshAll() async {
         async let s: Void = model.refresh()
-        async let h: Void = history.refresh()
         async let b: Void = balance.refresh()
         async let p: Void = spark.refresh()
-        _ = await (s, h, b, p)
+        _ = await (s, b, p)
     }
 
     private func openAddPair() {

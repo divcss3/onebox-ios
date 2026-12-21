@@ -9,7 +9,6 @@ public enum BinanceTone: Sendable, Equatable {
 /// BinanceFormat 对齐 Web 的 `format.ts` 与设计文档第 5 节数字格式。
 public enum BinanceFormat {
     private static let zero = "0.00"
-    private static let calendarZero = "0.0"
 
     /// price 按小数位写、不加千分位。
     public static func price(_ value: Double, decimals: Int) -> String {
@@ -66,28 +65,6 @@ public enum BinanceFormat {
         if value > 0 { return "+" + body }
         if value < 0 { return "-" + body }
         return body
-    }
-
-    public static func calendarPnl(_ value: Double) -> String {
-        Format.grouped(abs(value), minFraction: 1, maxFraction: 1)
-    }
-
-    public static func calendarTone(_ value: Double) -> BinanceTone {
-        if calendarPnl(value) == calendarZero { return .neutral }
-        return value > 0 ? .rise : .fall
-    }
-
-    public static func calendarSense(_ value: Double) -> String {
-        if calendarPnl(value) == calendarZero { return "" }
-        return value > 0 ? BinanceStatsMessages.profit : BinanceStatsMessages.loss
-    }
-
-    public static func abbreviatedCalendarPnl(_ value: Double) -> String {
-        guard value.isFinite else { return Format.noFigure }
-        let rounded = (abs(value) * 10).rounded(.toNearestOrAwayFromZero) / 10
-        if rounded < 1000 { return calendarPnl(value) }
-        let thousands = Format.toFixed(rounded / 1000, 1)
-        return (thousands.hasSuffix(".0") ? String(thousands.dropLast(2)) : thousands) + "k"
     }
 
     public static func sideName(_ side: BinanceSide) -> String {

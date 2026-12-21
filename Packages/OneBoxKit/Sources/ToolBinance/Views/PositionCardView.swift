@@ -37,6 +37,10 @@ struct PositionCardView: View {
                 }
                 if detailsOpen {
                     detailsGrid
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        outlineClose
+                    }
                 }
             }
         }
@@ -83,10 +87,7 @@ struct PositionCardView: View {
                 action: onToggleDetails
             )
             if !stacked { Spacer(minLength: 0) }
-            HStack(spacing: Spacing.sm) {
-                manualClose
-                outlineClose
-            }
+            manualClose
         }
     }
 
@@ -212,9 +213,11 @@ private struct DisclosureButton: View {
             HStack(spacing: Spacing.xs) {
                 Text(title)
                     .foregroundStyle(.ink)
-                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                Image(systemName: "chevron.down")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.inkSoft)
+                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    .transaction { $0.animation = nil }
             }
         }
         .buttonStyle(.plain)

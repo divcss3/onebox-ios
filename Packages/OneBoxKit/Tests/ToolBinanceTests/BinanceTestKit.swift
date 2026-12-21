@@ -1,4 +1,5 @@
 import Foundation
+import OneBoxCore
 import OneBoxTestSupport
 
 @testable import ToolBinance
@@ -14,6 +15,21 @@ func decodeReply(_ name: String) throws -> BinanceReply {
 
 struct FixtureEnvelope<T: Decodable>: Decodable {
     let data: T
+}
+
+func makePeriod(_ label: String, _ pnl: Double, opening: Double = 1000) -> BinancePeriod {
+    BinancePeriod(label: label, pnl: pnl, opening: opening, ratio: pnl / opening)
+}
+
+func makeStats(total: Double = 12.5) -> BinanceStats {
+    let start = 1000.0
+    return BinanceStats(
+        startCapital: start, capital: start + total, total: makePeriod("total", total),
+        today: makePeriod("2026-11-24", 3.2), month: makePeriod("2026-11", 12.5), year: makePeriod("2026", 12.5))
+}
+
+func refusal(_ status: Int, _ code: String, _ message: String) -> ApiError {
+    ApiError(status: status, message: message, data: ["code": JSONValue.string(code)])
 }
 
 @MainActor

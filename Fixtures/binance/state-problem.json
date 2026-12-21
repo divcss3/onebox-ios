@@ -8,7 +8,7 @@
         "symbol": "QQQUSDT",
         "qty": 10,
         "offset": 1.5,
-        "spread": 10,
+        "spread": 2,
         "last": null,
         "change_pct": null,
         "price_decimals": 2,
