@@ -8,6 +8,8 @@ final class BinanceTests: XCTestCase {
         let app = launch(.light, .standard)
         XCTAssertTrue(item("binance.pair.QQQUSDT", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("binance.pair.QQQUSDT.symbol", in: app).label, "QQQ")
+        XCTAssertEqual(item("binance.pair.QQQUSDT.session", in: app).label, "盘中")
+        XCTAssertFalse(item("binance.pair.BTCUSDT.session", in: app).exists)
         XCTAssertEqual(item("binance.pair.QQQUSDT.price", in: app).label, "505.00")
         XCTAssertEqual(item("binance.pair.QQQUSDT.offset", in: app).label, "平仓偏移 ±1.50")
         XCTAssertTrue(item("binance.balance.total", in: app).waitForExistence(timeout: 12))

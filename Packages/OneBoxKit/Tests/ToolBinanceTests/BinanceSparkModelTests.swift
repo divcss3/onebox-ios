@@ -15,13 +15,16 @@ final class ScriptedSparkAPI: BinanceKlineAPI {
     }
 
     var answers: [String: Result<[BinanceCandle], ApiError>] = [:]
+    var queuedAnswers: [Result<[BinanceCandle], ApiError>] = []
     private(set) var calls: [Call] = []
+    private(set) var completed = 0
     let hold = Hold()
 
     func klines(symbol: String, interval: BinanceKlineInterval, from: Int64?) async throws -> BinanceKlines {
         calls.append(Call(symbol: symbol, interval: interval, from: from))
-        let result = answers[symbol] ?? .success([])
+        let result = queuedAnswers.isEmpty ? (answers[symbol] ?? .success([])) : queuedAnswers.removeFirst()
         await hold.wait()
+        completed += 1
         return BinanceKlines(interval: interval.rawValue, candles: try result.get())
     }
 }
@@ -134,5 +137,60 @@ struct BinanceSparkModelTests {
         model.setSymbols(["QQQUSDT"])
         #expect(model.closes["BTCUSDT"] == nil)
         #expect(model.closes["QQQUSDT"] != nil)
+    }
+
+    private func sessionCandles(count: Int, session: BinanceMarketSession, start: Double) -> [BinanceCandle] {
+        (0..<count).map { index in
+            let close = start + Double(index)
+            return BinanceCandle(
+                openTime: session.startTime + Int64(index) * 300_000,
+                open: close - 0.5, high: close + 1, low: close - 1, close: close, volume: 1)
+        }
+    }
+
+    @Test func readsAUsEquitySessionFromItsStart() async {
+        let api = ScriptedSparkAPI()
+        let session = BinanceMarketSession(type: "REGULAR", startTime: 1_000_000, endTime: 3_340_000)
+        api.answers["QQQUSDT"] = .success(sessionCandles(count: 3, session: session, start: 100))
+        let model = make(api)
+        model.setSymbols(["QQQUSDT"], sessions: ["QQQUSDT": session])
+        await model.refresh()
+
+        #expect(api.calls.first?.from == session.startTime)
+        #expect(model.closes["QQQUSDT"] == nil)
+        #expect(model.sessionSeries["QQQUSDT"]?.key == BinanceSpark.sessionKey(session))
+        #expect(model.sessionSeries["QQQUSDT"]?.baseline == 99.5)
+        #expect(model.sessionSeries["QQQUSDT"]?.points.map(\.value) == [100, 101, 102])
+    }
+
+    @Test func switchingSessionsClearsTheOldCurveAndDropsTheLateAnswer() async {
+        let clock = ManualClock()
+        let api = ScriptedSparkAPI()
+        let regular = BinanceMarketSession(type: "REGULAR", startTime: 1_000_000, endTime: 3_340_000)
+        let after = BinanceMarketSession(type: "AFTER_MARKET", startTime: 3_340_000, endTime: 4_780_000)
+        api.queuedAnswers = [
+            .success(sessionCandles(count: 3, session: regular, start: 100)),
+            .success(sessionCandles(count: 3, session: after, start: 200)),
+        ]
+        api.hold.isOn = true
+        let model = make(api, clock: clock)
+        model.setSymbols(["QQQUSDT"], sessions: ["QQQUSDT": regular])
+        model.start()
+        #expect(await eventually { api.calls.count == 1 && api.hold.count == 1 })
+
+        model.setSymbols(["QQQUSDT"], sessions: ["QQQUSDT": after])
+        #expect(model.sessionSeries["QQQUSDT"] == nil)
+        #expect(await eventually { api.calls.count == 2 && api.hold.count == 2 })
+        #expect(api.calls.map(\.from) == [regular.startTime, after.startTime])
+
+        api.hold.releaseFirst()
+        #expect(await eventually { api.completed == 1 })
+        await Task.yield()
+        #expect(model.sessionSeries["QQQUSDT"] == nil)
+
+        api.hold.releaseFirst()
+        #expect(await eventually { model.sessionSeries["QQQUSDT"]?.key == BinanceSpark.sessionKey(after) })
+        #expect(model.sessionSeries["QQQUSDT"]?.points.map(\.value) == [200, 201, 202])
+        model.stop()
     }
 }

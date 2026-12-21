@@ -20,6 +20,22 @@ public enum BinanceMessages {
 
     public static func editPairA11y(_ symbol: String) -> String { "编辑 \(symbol)" }
     public static func orderPairA11y(_ symbol: String) -> String { "下单 \(symbol)" }
+    public static let sessionPreMarket = "盘前"
+    public static let sessionRegular = "盘中"
+    public static let sessionAfterMarket = "盘后"
+    public static let sessionOvernight = "暗盘"
+    public static let sessionNoTrading = "休市"
+
+    public static func sessionLabel(_ type: String?) -> String {
+        switch type {
+        case "PRE_MARKET": sessionPreMarket
+        case "REGULAR": sessionRegular
+        case "AFTER_MARKET": sessionAfterMarket
+        case "OVERNIGHT": sessionOvernight
+        case "NO_TRADING": sessionNoTrading
+        default: ""
+        }
+    }
 
     // MARK: 持仓
 

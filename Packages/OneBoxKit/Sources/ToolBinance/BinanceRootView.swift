@@ -1,3 +1,4 @@
+import Foundation
 import OneBoxCore
 import OneBoxDesign
 import SwiftUI
@@ -89,7 +90,7 @@ private struct BinancePage: View {
                 model.start()
                 history.start()
                 balance.start()
-                spark.setSymbols(model.pairs.map(\.symbol))
+                spark.setPairs(model.pairs)
                 spark.start()
             },
             pause: {
@@ -107,8 +108,8 @@ private struct BinancePage: View {
                 spark.resume()
             }
         )
-        .onChange(of: model.pairs.map(\.symbol)) { _, symbols in
-            spark.setSymbols(symbols)
+        .onChange(of: model.pairs.map { "\($0.symbol):\(BinanceSpark.sessionKey($0.session))" }) { _, _ in
+            spark.setPairs(model.pairs)
         }
         .onChange(of: model.stats?.total.pnl) { _, total in
             if let total { history.noteTotal(total) }
@@ -159,6 +160,8 @@ private struct BinancePage: View {
                 PairCardView(
                     pair: pair,
                     sparkCloses: spark.closes[pair.symbol] ?? [],
+                    sparkSession: spark.sessionSeries[pair.symbol],
+                    serverTime: model.state?.serverTime ?? Int64(Date().timeIntervalSince1970 * 1000),
                     onEdit: { sheet = .pair(PairEditorDraft(pair: pair)) },
                     onOrder: {
                         sheet = .order(OrderDraft(pair: pair))

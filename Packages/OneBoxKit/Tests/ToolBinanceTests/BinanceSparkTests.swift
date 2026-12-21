@@ -71,4 +71,72 @@ struct BinanceSparkTests {
         #expect(BinanceSparkGeometry.make(points: [10], baseline: 10) == nil)
         #expect(BinanceSparkGeometry.make(points: [10, .nan], baseline: 10) == nil)
     }
+
+    private func sessionCandle(_ time: Int64, open: Double, close: Double) -> BinanceCandle {
+        BinanceCandle(
+            openTime: time, open: open, high: max(open, close), low: min(open, close), close: close, volume: 1)
+    }
+
+    private var regularSession: BinanceMarketSession {
+        BinanceMarketSession(type: "REGULAR", startTime: 1_000, endTime: 11_000)
+    }
+
+    @Test func sessionBaseKeepsOnlyTheSessionAndUsesItsFirstOpenAsBaseline() {
+        let list = [
+            sessionCandle(500, open: 90, close: 90),
+            sessionCandle(1_000, open: 100, close: 100.5),
+            sessionCandle(6_000, open: 101, close: 101.5),
+            sessionCandle(11_000, open: 102, close: 102),
+        ]
+        let base = BinanceSpark.sessionBase(candles: list, session: regularSession)
+        #expect(base.key == "REGULAR:1000:11000")
+        #expect(base.points == [.init(time: 1_000, value: 100.5), .init(time: 6_000, value: 101.5)])
+        #expect(base.baseline == 100)
+    }
+
+    @Test func sessionSeriesPlacesTheLivePriceAtTheCurrentProgressAndClampsWhenClosed() {
+        let base = BinanceSpark.SessionBase(
+            key: "REGULAR:1000:11000",
+            points: [.init(time: 1_000, value: 100), .init(time: 6_000, value: 101)],
+            baseline: 100)
+        let live = BinanceSpark.sessionSeries(base: base, last: 102, now: 8_000, session: regularSession)
+        #expect(
+            live.points == [
+                .init(time: 1_000, value: 100), .init(time: 6_000, value: 101), .init(time: 8_000, value: 102),
+            ])
+        #expect(live.baseline == 100)
+        #expect(live.change == 2)
+
+        let closed = BinanceSpark.sessionSeries(base: base, last: 99, now: 20_000, session: regularSession)
+        #expect(closed.points.last == .init(time: 11_000, value: 99))
+        #expect(closed.change == -1)
+    }
+
+    @Test func sessionGeometryPositionsPointsByTimeInsideTheSession() throws {
+        let points = [
+            BinanceSpark.TimedPoint(time: 1_000, value: 100),
+            BinanceSpark.TimedPoint(time: 3_000, value: 102),
+            BinanceSpark.TimedPoint(time: 6_000, value: 101),
+        ]
+        let geometry = try #require(
+            BinanceSparkGeometry.make(sessionPoints: points, baseline: 100, session: regularSession))
+        #expect(geometry.points.map(\.x) == [0, 0.2, 0.5])
+        #expect(geometry.points.allSatisfy { $0.y >= 0 && $0.y <= 1 })
+        #expect(geometry.baselineY != nil)
+
+        let full = try #require(
+            BinanceSparkGeometry.make(
+                sessionPoints: [.init(time: 1_000, value: 100), .init(time: 11_000, value: 103)],
+                baseline: 100, session: regularSession))
+        #expect(full.points.map(\.x) == [0, 1])
+    }
+
+    @Test func sessionGeometryRejectsAnEmptyWindowOrTooFewPoints() {
+        let points = [BinanceSpark.TimedPoint(time: 1_000, value: 100), .init(time: 2_000, value: 101)]
+        let emptyWindow = BinanceMarketSession(type: "REGULAR", startTime: 1_000, endTime: 1_000)
+        #expect(BinanceSparkGeometry.make(sessionPoints: points, baseline: 100, session: emptyWindow) == nil)
+        #expect(
+            BinanceSparkGeometry.make(
+                sessionPoints: [points[0]], baseline: 100, session: regularSession) == nil)
+    }
 }

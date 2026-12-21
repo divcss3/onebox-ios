@@ -42,6 +42,19 @@ public struct BinanceProblem: Sendable, Equatable, Decodable {
     }
 }
 
+/// BinanceMarketSession 是美股合约当前所处的交易时段；休市时起止时间是刚结束那段的窗口。
+public struct BinanceMarketSession: Sendable, Equatable, Decodable {
+    public let type: String
+    public let startTime: Int64
+    public let endTime: Int64
+
+    enum CodingKeys: String, CodingKey {
+        case type
+        case startTime = "start_time"
+        case endTime = "end_time"
+    }
+}
+
 /// BinancePair 是 OneBox 库里的一条交易对配置，并带上行情读数。
 public struct BinancePair: Sendable, Equatable, Decodable, Identifiable {
     public var id: String { symbol }
@@ -53,6 +66,7 @@ public struct BinancePair: Sendable, Equatable, Decodable, Identifiable {
     public let changePct: Double?
     public let priceDecimals: Int
     public let qtyDecimals: Int
+    public let session: BinanceMarketSession?
 
     enum CodingKeys: String, CodingKey {
         case symbol
@@ -63,6 +77,7 @@ public struct BinancePair: Sendable, Equatable, Decodable, Identifiable {
         case changePct = "change_pct"
         case priceDecimals = "price_decimals"
         case qtyDecimals = "qty_decimals"
+        case session
     }
 
     public init(from decoder: any Decoder) throws {
@@ -75,6 +90,7 @@ public struct BinancePair: Sendable, Equatable, Decodable, Identifiable {
         changePct = try c.decodeIfPresent(Double.self, forKey: .changePct)
         priceDecimals = try c.decodeIfPresent(Int.self, forKey: .priceDecimals) ?? 2
         qtyDecimals = try c.decodeIfPresent(Int.self, forKey: .qtyDecimals) ?? 2
+        session = try c.decodeIfPresent(BinanceMarketSession.self, forKey: .session)
     }
 }
 

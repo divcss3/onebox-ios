@@ -6,10 +6,15 @@ struct PairCardView: View {
     let pair: BinancePair
     /// sparkCloses 是最近 288 根 5 分钟 K 线的收盘价；还没读到是空数组。
     let sparkCloses: [Double]
+    /// sparkSession 是当前交易时段的基础序列；没有时段或还没读到时为 nil。
+    let sparkSession: BinanceSpark.SessionBase?
+    /// serverTime 是云服务的当前时刻（毫秒），用来把最新价摆在时段进度的当前位置。
+    let serverTime: Int64
     let onEdit: () -> Void
     let onOrder: () -> Void
 
     private var quote: BinancePairQuote { BinancePresentation.pairQuote(pair) }
+    private var sessionText: String { BinanceMessages.sessionLabel(pair.session?.type) }
 
     var body: some View {
         OneBoxCard {
@@ -37,6 +42,18 @@ struct PairCardView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .accessibilityIdentifier("binance.pair.\(pair.symbol).symbol")
+            if !sessionText.isEmpty {
+                Text(sessionText)
+                    .font(Typography.caption)
+                    .foregroundStyle(.inkSoft)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, Spacing.sm)
+                    .padding(.vertical, Spacing.xs)
+                    .background(Token.shade.opacity(0.08))
+                    .clipShape(Capsule())
+                    .accessibilityIdentifier("binance.pair.\(pair.symbol).session")
+            }
             Spacer(minLength: Spacing.xs)
             Button(action: onEdit) {
                 Image(systemName: "pencil")
@@ -76,14 +93,31 @@ struct PairCardView: View {
     }
 
     /// 平仓偏移不单独占视觉位置，由小图的读屏标签念出来；编辑弹窗里仍能看和改。
-    private var sparkline: some View {
-        let points: [Double] = pair.last == nil ? [] : BinanceSpark.points(closes: sparkCloses, last: pair.last)
-        let baseline = BinanceSpark.baseline(last: pair.last, changePct: pair.changePct)
-        return BinanceSparklineView(
-            points: points, baseline: baseline, tone: quote.tone.color,
-            accessibilityLabel: BinanceMessages.offsetChip(quote.offsetText),
-            identifier: "binance.pair.\(pair.symbol).offset"
-        )
+    @ViewBuilder private var sparkline: some View {
+        let label = BinanceMessages.offsetChip(quote.offsetText)
+        let identifier = "binance.pair.\(pair.symbol).offset"
+        Group {
+            if let session = pair.session {
+                if pair.last != nil, let base = sparkSession, base.key == BinanceSpark.sessionKey(session) {
+                    let series = BinanceSpark.sessionSeries(
+                        base: base, last: pair.last, now: serverTime, session: session)
+                    BinanceSparklineView(
+                        points: [], timedPoints: series.points, session: session, baseline: series.baseline,
+                        tone: BinanceFormat.tone(series.change).color,
+                        accessibilityLabel: label, identifier: identifier)
+                } else {
+                    BinanceSparklineView(
+                        points: [], timedPoints: [], session: session, baseline: sparkSession?.baseline,
+                        tone: Token.ink, accessibilityLabel: label, identifier: identifier)
+                }
+            } else {
+                let points: [Double] = pair.last == nil ? [] : BinanceSpark.points(closes: sparkCloses, last: pair.last)
+                let baseline = BinanceSpark.baseline(last: pair.last, changePct: pair.changePct)
+                BinanceSparklineView(
+                    points: points, baseline: baseline, tone: quote.tone.color,
+                    accessibilityLabel: label, identifier: identifier)
+            }
+        }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

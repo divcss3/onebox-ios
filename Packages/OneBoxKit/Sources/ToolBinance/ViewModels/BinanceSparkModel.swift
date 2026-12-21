@@ -2,9 +2,10 @@ import Foundation
 import Observation
 import OneBoxCore
 
-/// BinanceSparkModel 管交易对卡片上的小折线图数据：按交易对读 5 分钟 K 线的最近 288 个收盘价，
-/// 页面可见时每 60 秒刷新一次；最新价不在这里轮询，由卡片把每 2 秒 `/state` 读到的最新价叠到最后一个点上。
-/// 读失败保留上一次；新出现的交易对立刻补读，删掉的交易对丢掉旧数据。
+/// BinanceSparkModel 管交易对卡片上的小折线图数据：按交易对读 5 分钟 K 线，
+/// 页面可见时每 60 秒刷新一次；最新价不在这里轮询，由卡片把每 2 秒 `/state` 读到的最新价叠上去。
+/// 美股合约按当前交易时段读（从时段开盘起）并在换盘时清空旧曲线；其他合约仍读最近 288 个收盘价。
+/// 读失败保留上一次；新出现的交易对和换盘的交易对立刻补读，删掉的交易对丢掉旧数据。
 @MainActor @Observable
 public final class BinanceSparkModel {
     /// refreshInterval 是整段 K 线序列的刷新间隔：5 分钟取一个点，60 秒重读已够；最新价另有 2 秒叠加。
@@ -14,12 +15,17 @@ public final class BinanceSparkModel {
 
     /// closes 按交易对存最近 288 个 5 分钟收盘价；还没读到就是没有这个键。
     public private(set) var closes: [String: [Double]] = [:]
+    /// sessionSeries 按交易对存当前交易时段的序列；旧时段或读到新回答前的空档里没有这个键。
+    private(set) var sessionSeries: [String: BinanceSpark.SessionBase] = [:]
 
     private let api: any BinanceKlineAPI
     private let clock: any Clock<Duration>
     let gate = LatestGate()
     @ObservationIgnored private var polling: PollingLoop?
     @ObservationIgnored private var symbols: [String] = []
+    @ObservationIgnored private var sessions: [String: BinanceMarketSession] = [:]
+    @ObservationIgnored private var sessionKeys: [String: String] = [:]
+    @ObservationIgnored private var requestSeq: [String: Int] = [:]
     @ObservationIgnored private var paused = false
 
     public init(api: any BinanceKlineAPI, clock: any Clock<Duration> = ContinuousClock()) {
@@ -58,20 +64,52 @@ public final class BinanceSparkModel {
         polling?.resume()
     }
 
-    /// setSymbols 换交易对列表：删掉的丢掉旧图；新出现的在页面看得到时立刻补读，不等下一分钟。
-    public func setSymbols(_ next: [String]) {
-        let previous = symbols
-        symbols = next
-        let keep = Set(next)
-        var pruned: [String: [Double]] = [:]
-        for (symbol, values) in closes where keep.contains(symbol) {
-            pruned[symbol] = values
+    /// setPairs 换交易对列表与它们的交易时段：删掉的丢掉旧图；新出现的或换盘的立即补读。
+    public func setPairs(_ next: [BinancePair]) {
+        var map: [String: BinanceMarketSession] = [:]
+        for pair in next {
+            if let session = pair.session {
+                map[pair.symbol] = session
+            }
         }
-        if pruned.count != closes.count { closes = pruned }
-        guard polling != nil, !paused, next.contains(where: { !previous.contains($0) }) else { return }
-        Task { [weak self] in
-            guard let self else { return }
-            await self.refresh()
+        setSymbols(next.map(\.symbol), sessions: map)
+    }
+
+    /// setSymbols 换交易对列表（不带交易时段，按 24 小时小图处理）。
+    public func setSymbols(_ next: [String]) {
+        setSymbols(next, sessions: [:])
+    }
+
+    /// setSymbols 换交易对列表与各自的交易时段：换盘时清掉旧曲线并让在途的旧回答作废。
+    public func setSymbols(_ next: [String], sessions nextSessions: [String: BinanceMarketSession]) {
+        let previousKeys = sessionKeys
+        let keep = Set(next)
+        var nextKeys: [String: String] = [:]
+        for symbol in next {
+            nextKeys[symbol] = BinanceSpark.sessionKey(nextSessions[symbol])
+        }
+        symbols = next
+        sessions = nextSessions.filter { keep.contains($0.key) }
+        sessionKeys = nextKeys
+
+        var nextCloses = closes.filter { keep.contains($0.key) }
+        var nextSeries = sessionSeries.filter { keep.contains($0.key) }
+        var changed: [String] = []
+        for symbol in next where previousKeys[symbol] != nextKeys[symbol] {
+            changed.append(symbol)
+            requestSeq[symbol, default: 0] += 1
+            nextCloses.removeValue(forKey: symbol)
+            nextSeries.removeValue(forKey: symbol)
+        }
+        closes = nextCloses
+        sessionSeries = nextSeries
+
+        guard polling != nil, !paused, !changed.isEmpty else { return }
+        for symbol in changed {
+            Task { [weak self] in
+                guard let self else { return }
+                await self.fetch(symbol)
+            }
         }
     }
 
@@ -101,12 +139,26 @@ public final class BinanceSparkModel {
     }
 
     private func fetch(_ symbol: String) async {
+        guard symbols.contains(symbol) else { return }
+        let session = sessions[symbol]
+        let key = BinanceSpark.sessionKey(session)
+        requestSeq[symbol, default: 0] += 1
+        let mine = requestSeq[symbol]!
         do {
-            let reply = try await api.klines(symbol: symbol, interval: BinanceSpark.interval, from: nil)
-            guard symbols.contains(symbol), !Task.isCancelled else { return }
-            var next = closes
-            next[symbol] = BinanceSpark.closes(reply.candles)
-            closes = next
+            let reply = try await api.klines(symbol: symbol, interval: BinanceSpark.interval, from: session?.startTime)
+            guard symbols.contains(symbol), !Task.isCancelled, requestSeq[symbol] == mine, sessionKeys[symbol] == key
+            else {
+                return
+            }
+            if let session {
+                var next = sessionSeries
+                next[symbol] = BinanceSpark.sessionBase(candles: reply.candles, session: session)
+                sessionSeries = next
+            } else {
+                var next = closes
+                next[symbol] = BinanceSpark.closes(reply.candles)
+                closes = next
+            }
         } catch is CancellationError {
             return
         } catch {

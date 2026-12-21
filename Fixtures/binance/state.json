@@ -12,7 +12,12 @@
         "last": 505.0,
         "change_pct": 1.36,
         "price_decimals": 2,
-        "qty_decimals": 2
+        "qty_decimals": 2,
+        "session": {
+          "type": "REGULAR",
+          "start_time": 1796635800000,
+          "end_time": 1796659200000
+        }
       },
       {
         "symbol": "ANTUSDT",
@@ -46,8 +51,8 @@
       }
     ],
     "state": {
-      "server_time": 1766077200123,
-      "observed_at": 1766077199800,
+      "server_time": 1796652000000,
+      "observed_at": 1796651999000,
       "stale": false,
       "problem": null,
       "positions": [

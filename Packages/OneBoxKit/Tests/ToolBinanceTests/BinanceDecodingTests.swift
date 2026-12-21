@@ -9,6 +9,10 @@ import Testing
         #expect(reply.link.status == BinanceLink.ok)
         #expect(reply.pairs.count == 4)
         #expect(reply.pairs[0].symbol == "QQQUSDT")
+        #expect(reply.pairs[0].session?.type == "REGULAR")
+        #expect(reply.pairs[0].session?.startTime == 1_796_635_800_000)
+        #expect(reply.pairs[0].session?.endTime == 1_796_659_200_000)
+        #expect(reply.pairs[1].session == nil)
         let account = try #require(reply.state)
         #expect(account.positions.count == 2)
         #expect(account.orders.count == 2)
@@ -33,6 +37,15 @@ import Testing
         #expect(reply.link.status == "unreachable")
         #expect(reply.state == nil)
         #expect(reply.pairs.count == 1)
+    }
+
+    @Test func decodesPairsWithoutSessionFromOldCloud() throws {
+        let json = """
+            {"link":{"status":"ok","message":""},"pairs":[{"symbol":"QQQUSDT","qty":1,"offset":1,"spread":10,"last":505,"change_pct":1.2,"price_decimals":2,"qty_decimals":2}],"state":null,"stats":null}
+            """
+        let reply = try JSONDecoder().decode(BinanceReply.self, from: Data(json.utf8))
+        #expect(reply.pairs.count == 1)
+        #expect(reply.pairs[0].session == nil)
     }
 
     @Test func nullArraysBecomeEmpty() throws {

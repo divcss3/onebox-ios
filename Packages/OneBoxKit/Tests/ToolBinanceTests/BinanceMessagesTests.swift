@@ -20,4 +20,14 @@ struct BinanceMessagesTests {
         #expect(BinanceMessages.manualCloseTitle("QQQUSDT") == "平仓 · QQQUSDT")
         #expect(BinanceMessages.priceTooPrecise(2) == "价格最多 2 位小数")
     }
+
+    @Test func sessionLabels() {
+        #expect(BinanceMessages.sessionLabel("PRE_MARKET") == "盘前")
+        #expect(BinanceMessages.sessionLabel("REGULAR") == "盘中")
+        #expect(BinanceMessages.sessionLabel("AFTER_MARKET") == "盘后")
+        #expect(BinanceMessages.sessionLabel("OVERNIGHT") == "暗盘")
+        #expect(BinanceMessages.sessionLabel("NO_TRADING") == "休市")
+        #expect(BinanceMessages.sessionLabel(nil) == "")
+        #expect(BinanceMessages.sessionLabel("SOMETHING_ELSE") == "")
+    }
 }
