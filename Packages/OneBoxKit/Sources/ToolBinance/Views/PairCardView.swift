@@ -4,7 +4,7 @@ import SwiftUI
 /// PairCardView 是交易对网格里的一张卡片：整张卡（编辑铅笔除外）点开下单弹层，标题只写币种。
 struct PairCardView: View {
     let pair: BinancePair
-    /// sparkCloses 是最近 96 根 15 分钟 K 线的收盘价；还没读到是空数组。
+    /// sparkCloses 是最近 288 根 5 分钟 K 线的收盘价；还没读到是空数组。
     let sparkCloses: [Double]
     let onEdit: () -> Void
     let onOrder: () -> Void

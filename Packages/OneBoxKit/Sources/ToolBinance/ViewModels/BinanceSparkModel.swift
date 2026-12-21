@@ -2,17 +2,17 @@ import Foundation
 import Observation
 import OneBoxCore
 
-/// BinanceSparkModel 管交易对卡片上的小折线图数据：按交易对读 15 分钟 K 线的最近 96 个收盘价，
+/// BinanceSparkModel 管交易对卡片上的小折线图数据：按交易对读 5 分钟 K 线的最近 288 个收盘价，
 /// 页面可见时每 60 秒刷新一次；最新价不在这里轮询，由卡片把每 2 秒 `/state` 读到的最新价叠到最后一个点上。
 /// 读失败保留上一次；新出现的交易对立刻补读，删掉的交易对丢掉旧数据。
 @MainActor @Observable
 public final class BinanceSparkModel {
-    /// refreshInterval 是整段 K 线序列的刷新间隔：15 分钟取一个点，60 秒重读已够；最新价另有 2 秒叠加。
+    /// refreshInterval 是整段 K 线序列的刷新间隔：5 分钟取一个点，60 秒重读已够；最新价另有 2 秒叠加。
     public static let refreshInterval: Duration = .seconds(60)
     /// pointCount 与 Web 的 `SPARK_POINTS` 一致。
-    public static let pointCount = 96
+    public static let pointCount = 288
 
-    /// closes 按交易对存最近 96 个 15 分钟收盘价；还没读到就是没有这个键。
+    /// closes 按交易对存最近 288 个 5 分钟收盘价；还没读到就是没有这个键。
     public private(set) var closes: [String: [Double]] = [:]
 
     private let api: any BinanceKlineAPI

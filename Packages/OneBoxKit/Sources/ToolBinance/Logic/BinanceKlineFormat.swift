@@ -30,7 +30,7 @@ enum BinanceKlineFormat {
     static func axisLabel(_ openTime: Int64, interval: BinanceKlineInterval) -> String {
         let p = parts(openTime)
         switch interval {
-        case .minutes3, .minutes15:
+        case .minutes3, .minutes5, .minutes15:
             return String(format: "%02d:%02d", p.hour ?? 0, p.minute ?? 0)
         case .hours4:
             return String(format: "%02d-%02d %02d:%02d", p.month ?? 0, p.day ?? 0, p.hour ?? 0, p.minute ?? 0)

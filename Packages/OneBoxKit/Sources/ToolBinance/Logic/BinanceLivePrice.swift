@@ -18,6 +18,7 @@ enum BinanceLivePrice {
     static func span(of interval: BinanceKlineInterval) -> Int64 {
         switch interval {
         case .minutes3: 3 * 60_000
+        case .minutes5: 5 * 60_000
         case .minutes15: 15 * 60_000
         case .hours4: 4 * 3_600_000
         case .day1: 24 * 3_600_000

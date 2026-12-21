@@ -71,6 +71,7 @@ struct BinanceLivePriceTests {
     @Test("一根 K 线占多久：与周期一致（币安的 K 线按周期对齐）")
     func spans() {
         #expect(BinanceLivePrice.span(of: .minutes3) == 180_000)
+        #expect(BinanceLivePrice.span(of: .minutes5) == 300_000)
         #expect(BinanceLivePrice.span(of: .minutes15) == 900_000)
         #expect(BinanceLivePrice.span(of: .hours4) == 14_400_000)
         #expect(BinanceLivePrice.span(of: .day1) == 86_400_000)

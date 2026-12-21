@@ -13,7 +13,7 @@ struct KlineSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             SegmentedChoice(
-                label: BinanceMessages.klineIntervalLabel, options: BinanceKlineInterval.allCases,
+                label: BinanceMessages.klineIntervalLabel, options: BinanceKlineInterval.pickerChoices,
                 selection: Binding(get: { chart.interval }, set: { chart.choose($0) }), title: { $0.label },
                 identifier: "binance.chart.interval")
             averages(chart.readout?.averages ?? BinanceKlineReadout.blankAverages)

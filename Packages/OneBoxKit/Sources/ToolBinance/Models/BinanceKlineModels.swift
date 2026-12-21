@@ -2,21 +2,25 @@ import Foundation
 
 // 这几个类型的形状抄自后端的 `klines.go`、`cross.go` 与 Web 的 `types.ts`；键都显式写出，不靠命名策略。
 
-/// BinanceKlineInterval 是图上能选的 K 线周期。写法是币安的（`3m` 三分钟、`4h` 四小时、`1d` 一天），也是接口 `interval` 参数的取值。
-/// 后端放行的周期比这四个多，页面只给这四个，与 Web 的 `KLINE_INTERVALS` 一致。
+/// BinanceKlineInterval 是接口 `interval` 参数的取值，写法是币安的（`3m` 三分钟、`5m` 五分钟、`4h` 四小时、`1d` 一天）。
+/// 后端放行的周期比图上能选的四个多：`5m` 只给交易对卡片的小折线图用，下单弹窗的周期选择器只列 `pickerChoices`。
 public enum BinanceKlineInterval: String, CaseIterable, Sendable, Hashable {
     case minutes3 = "3m"
+    case minutes5 = "5m"
     case minutes15 = "15m"
     case hours4 = "4h"
     case day1 = "1d"
 
     /// standard 是第一次展开图时看的周期。
     public static let standard = BinanceKlineInterval.minutes15
+    /// pickerChoices 是下单弹窗 K 线周期选择器里的四项，与 Web 的 `KLINE_INTERVALS` 一致。
+    public static let pickerChoices: [BinanceKlineInterval] = [.minutes3, .minutes15, .hours4, .day1]
 
     /// label 是周期选择器上的字，写法与币安 App 一致。
     public var label: String {
         switch self {
         case .minutes3: "3分"
+        case .minutes5: "5分"
         case .minutes15: "15分"
         case .hours4: "4小时"
         case .day1: "1天"

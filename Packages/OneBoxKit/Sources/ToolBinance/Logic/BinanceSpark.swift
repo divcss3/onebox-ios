@@ -3,12 +3,12 @@ import Foundation
 /// BinanceSpark 是交易对卡片上 24 小时小折线图的取点与基准价口径，对应 Web 的 `sparkline.ts`。
 /// 小图只画收盘价连成的折线，不画蜡烛：一条折线加下方渐变，再加一条 24 小时前价格的虚线基准。
 enum BinanceSpark {
-    /// pointCount 是图上最多画多少个点：24 小时按 15 分钟取，正好 96 个。
-    static let pointCount = 96
+    /// pointCount 是图上最多画多少个点：24 小时按 5 分钟取，正好 288 个。
+    static let pointCount = 288
     /// interval 是取点的 K 线周期，与 Web 的 `SPARK_INTERVAL` 一致。
-    static let interval: BinanceKlineInterval = .minutes15
+    static let interval: BinanceKlineInterval = .minutes5
 
-    /// closes 从一系列 15 分钟 K 线里只取最近 96 根的收盘价。
+    /// closes 从一系列 5 分钟 K 线里只取最近 288 根的收盘价。
     static func closes(_ candles: [BinanceCandle]) -> [Double] {
         candles.suffix(pointCount).map(\.close)
     }

@@ -29,6 +29,7 @@ struct BinanceKlineFormatTests {
     @Test("横轴的字：三分与十五分只写时刻，四小时带日期，日线只写月日")
     func axisLabel() {
         #expect(BinanceKlineFormat.axisLabel(evening, interval: .minutes3) == "18:30")
+        #expect(BinanceKlineFormat.axisLabel(evening, interval: .minutes5) == "18:30")
         #expect(BinanceKlineFormat.axisLabel(evening, interval: .minutes15) == "18:30")
         #expect(BinanceKlineFormat.axisLabel(evening, interval: .hours4) == "12-08 18:30")
         #expect(BinanceKlineFormat.axisLabel(evening, interval: .day1) == "12-08")

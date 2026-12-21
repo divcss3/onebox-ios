@@ -118,10 +118,12 @@ struct BinanceKlineDecodingTests {
             ) == #"{"interval":"15m","symbol":"BTCUSDT"}"#)
     }
 
-    @Test("周期：四个，由短到长，写法与币安一致，选择器上的字与 Web 一致")
+    @Test("周期：五个接口取值，选择器仍只给四个由短到长，写法与币安一致")
     func theIntervals() {
-        #expect(BinanceKlineInterval.allCases.map(\.rawValue) == ["3m", "15m", "4h", "1d"])
-        #expect(BinanceKlineInterval.allCases.map(\.label) == ["3分", "15分", "4小时", "1天"])
+        #expect(BinanceKlineInterval.allCases.map(\.rawValue) == ["3m", "5m", "15m", "4h", "1d"])
+        #expect(BinanceKlineInterval.allCases.map(\.label) == ["3分", "5分", "15分", "4小时", "1天"])
+        #expect(BinanceKlineInterval.pickerChoices.map(\.rawValue) == ["3m", "15m", "4h", "1d"])
+        #expect(BinanceKlineInterval.pickerChoices.map(\.label) == ["3分", "15分", "4小时", "1天"])
         #expect(BinanceKlineInterval.standard == .minutes15)
     }
 }
