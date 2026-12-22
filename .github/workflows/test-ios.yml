@@ -3,7 +3,8 @@ name: Test iOS
 # 没有 Mac 的开发机上，这里是编译与测试 Swift 的唯一地方：流程与私有仓库的 scripts/ios.mjs 一致
 # （它与 version.mjs 的副本在 .github/ci/，由私有仓库的同步任务和 scripts/ios-gh.mjs 更新）。
 # 单元测试和界面测试拆成两个并行的 job，各自上传日志/截图，scripts/ios-gh.mjs 下载后合并；
-# 每一步各自跑完再汇总，一次运行就能看到全部问题，而不是停在第一个失败上。
+# 每一步各自跑完再汇总，一次运行就能看到全部问题；只有 lint 是例外：它失败时只生成格式补丁就停，
+# 不再继续构建与界面测试（基础排版错误几分钟就能修完，没必要再等几十分钟）。
 on:
   push:
     branches: ['ci/**']
@@ -100,19 +101,19 @@ jobs:
 
       - name: build
         id: build
-        if: steps.generate.outcome == 'success' && env.FOCUS == ''
+        if: steps.generate.outcome == 'success' && steps.lint.outcome == 'success' && env.FOCUS == ''
         continue-on-error: true
         run: cd "$WORK" && node scripts/ios.mjs build
 
       - name: test
         id: test
-        if: steps.generate.outcome == 'success' && env.FOCUS == ''
+        if: steps.generate.outcome == 'success' && steps.lint.outcome == 'success' && env.FOCUS == ''
         continue-on-error: true
         run: cd "$WORK" && node scripts/ios.mjs test
 
       - name: hosted-test
         id: hosted
-        if: steps.generate.outcome == 'success' && env.FOCUS == ''
+        if: steps.generate.outcome == 'success' && steps.lint.outcome == 'success' && env.FOCUS == ''
         continue-on-error: true
         run: cd "$WORK" && node scripts/ios.mjs hosted-test
 
@@ -220,7 +221,7 @@ jobs:
 
       - name: build
         id: build
-        if: steps.generate.outcome == 'success' && env.TIER != 'none'
+        if: steps.generate.outcome == 'success' && steps.lint.outcome == 'success' && env.TIER != 'none'
         continue-on-error: true
         run: cd "$WORK" && node scripts/ios.mjs build
 
@@ -228,7 +229,7 @@ jobs:
       # 有 focus 或 ui-tests 时按全量的选法、再用 -only-testing 收窄到列出的那几个。
       - name: ui-test
         id: ui
-        if: steps.generate.outcome == 'success' && env.TIER != 'none'
+        if: steps.generate.outcome == 'success' && steps.lint.outcome == 'success' && env.TIER != 'none'
         continue-on-error: true
         timeout-minutes: 120
         run: |
