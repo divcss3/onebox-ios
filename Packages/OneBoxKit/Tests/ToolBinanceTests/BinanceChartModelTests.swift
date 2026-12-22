@@ -522,6 +522,39 @@ struct BinanceChartModelTests {
         model.setOpen(false)
     }
 
+    @Test("水平线价格只跟着选中的那一根：要有选中的 K 线；取消、换一根、翻动都收起")
+    func crosshairPriceFollowsSelection() async {
+        let (model, _) = await opened()
+        #expect(model.crosshairPrice == nil)
+
+        model.setCrosshairPrice(640)
+        #expect(model.crosshairPrice == nil, "没有点中 K 线时不显示水平线")
+
+        model.select(slot: 3)
+        model.setCrosshairPrice(640.5)
+        #expect(model.crosshairPrice == 640.5)
+
+        model.setCrosshairPrice(.nan)
+        #expect(model.crosshairPrice == nil)
+
+        model.setCrosshairPrice(641)
+        model.select(slot: 4)
+        #expect(model.crosshairPrice == nil, "换到另一根时旧的水平线价格不带过去")
+
+        model.setCrosshairPrice(642)
+        model.select(slot: nil)
+        #expect(model.crosshairPrice == nil)
+
+        model.select(slot: 5)
+        model.setCrosshairPrice(643)
+        model.pan(to: 0)
+        #expect(model.crosshairPrice == 643, "图没翻动，水平线还在")
+
+        model.pan(to: 4)
+        #expect(model.crosshairPrice == nil, "翻动后选中取消，水平线也收起")
+        model.setOpen(false)
+    }
+
     // MARK: 新数据来了以后
 
     @Test("往回翻着看：新读到的 K 线不把图推走；贴着最新就跟着最新")

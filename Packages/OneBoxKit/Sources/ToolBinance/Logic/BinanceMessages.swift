@@ -165,6 +165,9 @@ public enum BinanceMessages {
 
     public static func klineShowing(from: String, to: String) -> String { "图上是 \(from) 到 \(to)" }
 
+    /// klineCrosshairPrice 是读屏软件读的水平十字线价格。iOS 独有：Web 的图不给读屏软件读这条线的价格。
+    public static func klineCrosshairPrice(_ price: String) -> String { "水平线 \(price)" }
+
     public static let crossReadFailed = "读取订阅状态失败"
     public static let crossSaveFailed = "保存订阅失败"
 

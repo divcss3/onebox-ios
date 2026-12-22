@@ -28,8 +28,10 @@ public final class BinanceChartModel {
     public private(set) var failure = ""
     /// offset 是图往回翻了多少根；0 是贴着最新。
     public private(set) var offset = 0
-    /// selectedOpenTime 是点中的那一根的开盘时间；没点中是 nil，读数回到最新一根。
+    /// selectedOpenTime 是点中的那一根的开盘时间；没点中是 nil，读屏读数回到最新一根。
     public private(set) var selectedOpenTime: Int64?
+    /// crosshairPrice 是水平十字线的价格；选中一根时由手指的高度定，取消、翻动、换周期就收起。
+    public private(set) var crosshairPrice: Double?
 
     public private(set) var symbol = ""
 
@@ -59,10 +61,9 @@ public final class BinanceChartModel {
         BinanceKlineFrame(candles: candles, averages: averages, offset: offset, interval: interval)
     }
 
-    /// readout 是图上方的读数；一根 K 线都没有时是 nil。
+    /// readout 是给读屏软件读的读数（点中或最新那一根的时间与开高低收）；一根 K 线都没有时是 nil。
     var readout: BinanceKlineReadout? {
-        BinanceKlineReadout(
-            candles: candles, averages: averages, selectedOpenTime: selectedOpenTime, interval: interval)
+        BinanceKlineReadout(candles: candles, selectedOpenTime: selectedOpenTime, interval: interval)
     }
 
     /// note 是图的位置上写的一句话。有图时没有；读到过却是空的，说云服务没有这个周期的数据；还在读才说正在读取；
@@ -94,6 +95,7 @@ public final class BinanceChartModel {
         isLoaded = false
         offset = 0
         selectedOpenTime = nil
+        crosshairPrice = nil
         failure = ""
     }
 
@@ -131,12 +133,13 @@ public final class BinanceChartModel {
 
     // MARK: 位置与选中
 
-    /// pan 把图翻到离最新 `target` 根的位置，收进能翻到的范围；位置变了，点中的那一根随之取消（它多半已经不在手指下面）。
+    /// pan 把图翻到离最新 `target` 根的位置，收进能翻到的范围；位置变了，点中的那一根与水平线价格随之收起（它们多半已经不在手指下面）。
     public func pan(to target: Int) {
         let next = BinanceKlineWindow(total: candles.count, offset: target).offset
         guard next != offset else { return }
         offset = next
         selectedOpenTime = nil
+        crosshairPrice = nil
     }
 
     /// showLatest 回到贴着最新一根的位置。
@@ -146,12 +149,23 @@ public final class BinanceChartModel {
     public func select(slot: Int?) {
         guard let slot else {
             selectedOpenTime = nil
+            crosshairPrice = nil
             return
         }
         let range = BinanceKlineWindow(total: candles.count, offset: offset).range
         let index = range.lowerBound + slot
         guard slot >= 0, range.contains(index) else { return }
         selectedOpenTime = candles[index].openTime
+        crosshairPrice = nil
+    }
+
+    /// setCrosshairPrice 记下上下拖动给出的水平线价格；没有选中的 K 线或值不是有限数时收起。
+    public func setCrosshairPrice(_ price: Double?) {
+        guard selectedOpenTime != nil, let price, price.isFinite else {
+            crosshairPrice = nil
+            return
+        }
+        crosshairPrice = price
     }
 
     // MARK: 读取
@@ -174,6 +188,7 @@ public final class BinanceChartModel {
         failure = ""
         offset = 0
         selectedOpenTime = nil
+        crosshairPrice = nil
     }
 
     /// rebuild 用读到的 K 线与顶部的价格重新算出要画的 K 线与均线；没有变化就不动，免得白白重画与重算均线。

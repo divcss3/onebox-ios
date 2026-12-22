@@ -56,10 +56,12 @@ struct BinanceKlineFormatTests {
                 == "2026-12-08 · 开 612.03 · 高 612.60 · 低 611.92 · 收 612.34")
     }
 
-    @Test("均线的读数：有值写价格，没有写破折号")
-    func average() {
-        #expect(BinanceKlineFormat.average(612.3) == "612.30")
-        #expect(BinanceKlineFormat.average(1234.5) == "1234.50")
-        #expect(BinanceKlineFormat.average(nil) == "—")
+    @Test("纵轴与水平线的价格：去掉末尾无信息的 0，真实小数保留")
+    func axisPrice() {
+        #expect(BinanceKlineFormat.axisPrice(680) == "680")
+        #expect(BinanceKlineFormat.axisPrice(680.5) == "680.5")
+        #expect(BinanceKlineFormat.axisPrice(675.36) == "675.36")
+        #expect(BinanceKlineFormat.axisPrice(0) == "0")
+        #expect(BinanceKlineFormat.axisPrice(.nan) == "—")
     }
 }

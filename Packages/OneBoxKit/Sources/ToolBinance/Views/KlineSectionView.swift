@@ -1,8 +1,8 @@
 import OneBoxDesign
 import SwiftUI
 
-/// KlineSectionView 是下单弹层里的 K 线图一节：周期选择、三条均线的读数、图（或一句说明）、读失败的原因、金叉死叉订阅。
-/// 对应 Web 的 `OrderDialog.vue` 里的 K 线部分。
+/// KlineSectionView 是下单弹层里的 K 线图一节：周期选择、图（或一句说明）、读失败的原因、金叉死叉订阅。
+/// 对应 Web 的 `OrderDialog.vue` 里的 K 线部分；均线的字母与数值不再写在图上，三条线仍画在图里。
 struct KlineSectionView: View {
     let chart: BinanceChartModel
     let cross: BinanceCrossModel
@@ -15,7 +15,6 @@ struct KlineSectionView: View {
                 label: BinanceMessages.klineIntervalLabel, options: BinanceKlineInterval.pickerChoices,
                 selection: Binding(get: { chart.interval }, set: { chart.choose($0) }), title: { $0.label },
                 identifier: "binance.chart.interval")
-            averages(chart.readout?.averages ?? BinanceKlineReadout.blankAverages)
             plot
             if let failure = chart.failureText {
                 Text(failure)
@@ -32,50 +31,6 @@ struct KlineSectionView: View {
         }
         // 每次展开读一次现在订阅的是哪个周期；收起时任务随视图一起取消。
         .task { await cross.load() }
-    }
-
-    // MARK: 读数
-
-    /// averages 是图上方的一行读数：三条均线在点中的那一根（没点中是最新一根）上的值，一个周期一列，图例的色块和图上的线一样粗；
-    /// 读数空着时仍占着行高：点选一动就换内容，行数变了图会被顶得上下跳。
-    @ViewBuilder private func averages(_ values: [BinanceKlineReadout.Average]) -> some View {
-        HStack(alignment: .top, spacing: Spacing.md) {
-            ForEach(values, id: \.line) { average in
-                averageColumn(average)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-
-    private func averageColumn(_ average: BinanceKlineReadout.Average) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            HStack(spacing: Spacing.sm) {
-                Capsule()
-                    .fill(Self.swatch(of: average.line))
-                    .frame(width: 14, height: average.line.width)
-                    .accessibilityHidden(true)
-                Text(average.line.name)
-                    .font(Typography.caption)
-                    .foregroundStyle(.inkSoft)
-            }
-            Text(average.text)
-                .font(Typography.note)
-                .monospacedDigit()
-                .foregroundStyle(.ink)
-        }
-        // 名称与数值读在一起：旁白说「EMA(5)，612.31」。
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(average.line.name)
-        .accessibilityValue(average.text)
-        .accessibilityIdentifier("binance.chart.ema.\(average.line.period)")
-    }
-
-    private static func swatch(of line: BinanceEMALine) -> Color {
-        switch line {
-        case .fast: Token.emaFast
-        case .mid: Token.emaMid
-        case .slow: Token.emaSlow
-        }
     }
 
     // MARK: 图
@@ -98,15 +53,19 @@ struct KlineSectionView: View {
         } else {
             CandleChartView(
                 frame: frame,
+                interval: chart.interval,
                 selection: Binding(
                     get: { chart.selectedOpenTime.flatMap { frame.slot(ofOpenTime: $0) } },
                     set: { chart.select(slot: $0) }),
+                crosshairPrice: Binding(
+                    get: { chart.crosshairPrice },
+                    set: { chart.setCrosshairPrice($0) }),
                 offset: chart.offset, onPan: { chart.pan(to: $0) }, summary: BinanceMessages.klineSummary,
                 value: spoken(frame), identifier: "binance.chart")
         }
     }
 
-    /// spoken 是读屏软件读的图的值：先说这一屏是哪一段，再说此刻点中（或最新）的那一根。
+    /// spoken 是读屏软件读的图的值：先说这一屏是哪一段，再说此刻点中（或最新）的那一根与水平线价格。
     private func spoken(_ frame: BinanceKlineFrame) -> String {
         var parts: [String] = []
         if let span = frame.span {
@@ -116,6 +75,11 @@ struct KlineSectionView: View {
                     to: BinanceKlineFormat.barTime(span.upperBound, interval: chart.interval)))
         }
         if let bar = chart.readout?.bar { parts.append(bar) }
+        if let price = chart.crosshairPrice, let selected = chart.selectedOpenTime,
+            frame.slot(ofOpenTime: selected) != nil
+        {
+            parts.append(BinanceMessages.klineCrosshairPrice(BinanceKlineFormat.axisPrice(price)))
+        }
         return parts.joined(separator: "；")
     }
 }

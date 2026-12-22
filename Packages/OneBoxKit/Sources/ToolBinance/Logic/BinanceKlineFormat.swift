@@ -40,11 +40,11 @@ enum BinanceKlineFormat {
     }
 
     /// bar 是读数的第一行：「12-08 18:30 · 开 612.03 · 高 612.60 · 低 611.92 · 收 612.34」，写法与 Web 一致。
-    private static let axisPriceDecimals = 2
+    private static let priceDecimals = 2
 
     static func bar(_ candle: BinanceCandle, interval: BinanceKlineInterval) -> String {
         let time = barTime(candle.openTime, interval: interval)
-        let d = axisPriceDecimals
+        let d = priceDecimals
         let open = BinanceFormat.price(candle.open, decimals: d)
         let high = BinanceFormat.price(candle.high, decimals: d)
         let low = BinanceFormat.price(candle.low, decimals: d)
@@ -52,8 +52,13 @@ enum BinanceKlineFormat {
         return "\(time) · 开 \(open) · 高 \(high) · 低 \(low) · 收 \(close)"
     }
 
-    /// average 是一条均线的读数：有值写价格，还没有值（K 线不够一个周期）写破折号。
-    static func average(_ value: Double?) -> String {
-        value.map { BinanceFormat.price($0, decimals: axisPriceDecimals) } ?? Format.noFigure
+    /// axisPrice 是纵轴与水平十字线的价格：最多两位小数，去掉末尾没有信息的 0（680.00 写成 680，675.36 保留）。
+    static func axisPrice(_ value: Double) -> String {
+        guard value.isFinite else { return Format.noFigure }
+        var text = BinanceFormat.price(value, decimals: priceDecimals)
+        guard text.contains(".") else { return text }
+        while text.hasSuffix("0") { text.removeLast() }
+        if text.hasSuffix(".") { text.removeLast() }
+        return text
     }
 }

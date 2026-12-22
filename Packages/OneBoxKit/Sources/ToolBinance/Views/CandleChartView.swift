@@ -3,19 +3,20 @@ import OneBoxDesign
 import SwiftUI
 
 /// CandleChartView 是 K 线图，对应 Web 的 `KlineChart.vue`：涨红跌绿的蜡烛（实体、影线同色）加 EMA(5)、EMA(15)、EMA(30) 三条均线。
-/// 数值与时间不画在图里：它们是图外的读数（见 `KlineSectionView`），读屏软件读得到；整张图对读屏软件是一个元素，
-/// 上下划动前后翻看。
+/// 图上只画蜡烛、均线与十字线；读数（点中或最新一根的开高低收与水平线价格）在图的无障碍值里给读屏软件读。
 ///
 /// 横轴是格子（见 `BinanceKlineWindow`）：第 `k` 格的 K 线画在 `k + 0.5` 处，所以点中哪一格、字写在哪一格下面，
-/// 都按绘图区等分算（`TimeAxisOverlay` 的 `.centered`）；首尾两个时刻往图里面写（`pinsEnds`），首格贴着绘图区的边，居中的字会伸到图外。
+/// 都按绘图区等分算（`ChartGeometry` 的 `.centered`）；横轴的字与十字线的读数由 `BinanceKlineOverlay` 按绘图区实际位置摆。
 ///
-/// 横向拖动往回翻，竖向划动仍然滚页面：图在竖向滚动的页面里，拖动手势只认横向为主的那一种（见 `HorizontalPan`），竖着划它不接；
-/// 不用系统的 `chartScrollableAxes`，它不会按翻到的这一屏重新定纵轴，也让上千个图元一起滚。
-/// 选读数只认「点一下」（再点同一根取消），理由同折线图：长按拖动会抢走手指落在图上的滚动。
+/// 横向拖动往回翻，竖向拖动（`CrosshairPan`）移动水平十字线并读价，点一下选一根（再点同一根取消）：
+/// 竖线底部写这根的时间，水平线右边写这条线的价格。整张图对读屏软件是一个元素，可上下划动翻页。
 struct CandleChartView: View {
     let frame: BinanceKlineFrame
+    let interval: BinanceKlineInterval
     /// selection 是选中的那一格；空着的格子没有 K 线，由调用方挡掉。
     @Binding var selection: Int?
+    /// crosshairPrice 是水平十字线的价格；没选中 K 线或没拖出来时是 nil。
+    @Binding var crosshairPrice: Double?
     /// offset 是图此刻往回翻了多少根；onPan 请求翻到离最新 `offset` 根的位置，收进范围是调用方的事。
     let offset: Int
     let onPan: (Int) -> Void
@@ -41,7 +42,6 @@ struct CandleChartView: View {
         Chart {
             candleContent
             emaContent
-            selectionContent
         }
         .chartXScale(domain: 0...Double(max(frame.slots, 1)))
         .chartYScale(domain: frame.yDomain)
@@ -54,12 +54,12 @@ struct CandleChartView: View {
             }
         }
         .chartYAxis {
-            // 价格在右边，和行情软件的习惯一致。
+            // 价格在右边，和行情软件的习惯一致；去掉小数末尾无信息的 0（680.00 写成 680）。
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 5)) { mark in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Token.line.opacity(0.7))
                 if let price = mark.as(Double.self) {
                     AxisValueLabel {
-                        Text(BinanceFormat.price(price, decimals: 2))
+                        Text(verbatim: BinanceKlineFormat.axisPrice(price))
                             .font(.caption2)
                             .monospacedDigit()
                             .foregroundStyle(.inkSoft)
@@ -72,9 +72,9 @@ struct CandleChartView: View {
             plot.onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { plotWidth = $0 })
         }
         .chartOverlay { proxy in
-            TimeAxisOverlay(
-                proxy: proxy, labels: frame.labels, ticks: ticks, layout: .centered, band: axisBand,
-                gap: Self.axisGap, pinsEnds: true, selection: $selection)
+            BinanceKlineOverlay(
+                proxy: proxy, frame: frame, interval: interval, selection: $selection,
+                crosshairPrice: $crosshairPrice)
         }
         .frame(height: plotHeight)
         .gesture(pan)
@@ -126,14 +126,6 @@ struct CandleChartView: View {
         }
     }
 
-    @ChartContentBuilder private var selectionContent: some ChartContent {
-        if let selection {
-            RuleMark(x: .value("时间", Double(selection) + 0.5))
-                .foregroundStyle(Token.shade.opacity(0.25))
-                .lineStyle(StrokeStyle(lineWidth: 1))
-        }
-    }
-
     /// adjustStep 是读屏软件每划动一次翻多少根：一屏的六分之一。
     private static let adjustStep = BinanceKlineWindow.visibleBars / 6
 
@@ -145,7 +137,7 @@ struct CandleChartView: View {
         }
     }
 
-    /// pan 是横向拖动：往右拖是看更早的（`offset` 变大）。只认横向为主的拖动，竖着划是在滚页面，图不抢；
+    /// pan 是横向拖动：往右拖是看更早的（`offset` 变大）。只认横向为主的拖动，竖向交给 `CrosshairPan` 移动水平十字线；
     /// 一次拖动认定为横向之后一直算数，哪怕手指后来斜了。
     private var pan: HorizontalPan {
         HorizontalPan(

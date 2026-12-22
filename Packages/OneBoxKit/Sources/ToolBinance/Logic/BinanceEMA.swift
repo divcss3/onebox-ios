@@ -1,7 +1,7 @@
 import Foundation
 
 /// BinanceEMALine 是图上画的三条指数移动平均线，由快到慢。5 与 30 是金叉死叉用的两条，画粗；15 只是参照，画细。
-/// 图例的色块和它的线一样粗。线宽可以是小数：画出来会抗锯齿，0.75 看上去就是比 1 淡而细的线。
+/// 线宽可以是小数：画出来会抗锯齿，0.75 看上去就是比 1 淡而细的线。
 public enum BinanceEMALine: CaseIterable, Sendable {
     case fast
     case mid
@@ -24,7 +24,7 @@ public enum BinanceEMALine: CaseIterable, Sendable {
         }
     }
 
-    /// name 是图例与读数里的写法：「EMA(5)」。
+    /// name 是均线系列的名字：「EMA(5)」。
     public var name: String { "EMA(\(period))" }
 }
 
