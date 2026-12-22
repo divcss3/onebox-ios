@@ -1,5 +1,6 @@
 // iOS 客户端（frontend/iOS）的统一入口：生成工程、构建、单元测试、界面测试、截图、格式化、清理与总检查。
-// 仅 macOS 可用（依赖 Xcode）；其他系统上 doctor 只打印说明并成功退出，其余命令明确报错。
+// 构建与测试仅 macOS 可用（依赖 Xcode）；lint 与 format 不需要 Xcode，装了 swift-format 的其它系统也能跑。
+// 其他系统上 doctor 只打印说明并成功退出，构建测试类命令明确报错。
 //
 //   node scripts/ios.mjs <命令> [选项] [-- <透传参数>]      也可以 pnpm run ios <命令>
 //   node scripts/ios.mjs --help                            命令清单
@@ -57,7 +58,7 @@ const USAGE = `用法：node scripts/ios.mjs <命令> [选项] [-- <透传参数
 环境变量：ONEBOX_IOS_DEVICE 指定模拟器（UDID 或精确名称）；不设则自动挑 iOS ${MIN_IOS} 及以上的 iPhone。
 --workers N（1–8）只用于 ui-test 与 ci：并行会让 Xcode 克隆模拟器，16 GB 的机器先试 2，最多 3。
 --fast 的清单在 frontend/iOS/UITests/fast.txt；--changed 只改了某个工具时跑它的类，共享层改动回退到快层。
-仅 macOS 支持；其他系统上 doctor 只打印说明并成功退出。`
+仅 macOS 支持构建与测试；其他系统上 doctor 只打印说明并成功退出，lint 与 format 只要 PATH 上有 swift-format 就能跑。`
 
 // ───────────────────────── 纯函数（不碰 Xcode，由 ios.test.mjs 覆盖） ─────────────────────────
 
@@ -367,13 +368,22 @@ export function screenshotPlan(manifest) {
   return plan
 }
 
-/** 不在 macOS 上时怎么办：doctor 成功退出（让共用的脚本能无条件调用它），其余命令明确失败；macOS 上返回 undefined，照常执行。 */
+/** 不在 macOS 上时怎么办：doctor 成功退出（让共用的脚本能无条件调用它），lint/format 只要本机有 swift-format 也能跑，其余命令明确失败；macOS 上返回 undefined，照常执行。 */
 export function platformGate(command, platform) {
   if (platform === 'darwin')
     return undefined
   if (command === 'doctor')
     return { exitCode: 0, message: `iOS 工具链仅 macOS 支持（需要 Xcode），当前系统是 ${platform}，已跳过。` }
+  if (command === 'lint' || command === 'format')
+    return undefined
   return { exitCode: 1, message: `ios ${command}：iOS 工具链仅 macOS 支持（需要 Xcode），当前系统是 ${platform}。` }
+}
+
+/** swift-format 的调用方式：macOS 走 Xcode 自带的 xcrun，其它系统用 PATH 上用户自己装的版本。 */
+export function swiftFormatCommand(platform) {
+  return platform === 'darwin'
+    ? { command: 'xcrun', prefix: ['swift-format'] }
+    : { command: 'swift-format', prefix: [] }
 }
 
 /** iOS 目录下的各个位置。 */
@@ -748,7 +758,10 @@ function swiftFormat(subcommand, extraArgs, name) {
   }
   console.log(`==> ${name}：${files.length} 个 Swift 文件`)
   const configuration = join(paths.ios, '.swift-format')
-  const run = runLogged(name, 'xcrun', ['swift-format', subcommand, ...extraArgs, '--parallel', '--configuration', configuration, ...files])
+  const { command, prefix } = swiftFormatCommand(process.platform)
+  if (command !== 'xcrun' && !capture(command, ['--version']).ok)
+    fail(`找不到 ${command}：把它装到用户本地并加进 PATH（装法见 docs/ios.md）再跑 ios ${name}。`)
+  const run = runLogged(name, command, [...prefix, subcommand, ...extraArgs, '--parallel', '--configuration', configuration, ...files])
   if (run.status !== 0)
     explainFailure(name, run)
 }
