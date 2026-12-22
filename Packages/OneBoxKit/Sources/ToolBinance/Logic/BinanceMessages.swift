@@ -91,11 +91,8 @@ public enum BinanceMessages {
     public static func editPairTitle(_ symbol: String) -> String { "编辑交易对 · \(symbol)" }
     public static let pairSymbol = "交易对名称"
     public static let defaultQty = "默认下单数量"
-    public static let defaultQtyHint = "快捷下单默认量"
     public static let closeOffset = "一键平仓偏移价格"
-    public static let closeOffsetHint = "挂Maker平仓偏移"
     public static let targetSpread = "盈利进度目标百分比"
-    public static let targetSpreadHint = "按开仓均价的百分比，如 1 即 1%"
     public static let lots = "张"
     public static let usdt = "USDT"
     public static let percent = "%"

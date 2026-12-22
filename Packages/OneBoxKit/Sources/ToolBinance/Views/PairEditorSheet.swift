@@ -14,16 +14,19 @@ final class PairEditorDraft: Identifiable {
     var deleteArmed = false
 
     let editing: Bool
+    private let originalSymbol: String?
 
     init(pair: BinancePair?) {
         if let pair {
             editing = true
-            symbol = pair.symbol
+            originalSymbol = pair.symbol
+            symbol = Self.baseSymbol(pair.symbol)
             qty = Self.text(pair.qty)
             offset = Self.text(pair.offset)
             spread = Self.text(pair.spread)
         } else {
             editing = false
+            originalSymbol = nil
             symbol = ""
             qty = "10"
             offset = "1"
@@ -31,12 +34,18 @@ final class PairEditorDraft: Identifiable {
         }
     }
 
+    /// fullSymbol 是接口里用的完整合约名：输入框只填币种，右侧固定显示 USDT 后缀。
+    var fullSymbol: String {
+        if let originalSymbol { return originalSymbol }
+        return Self.fullSymbol(symbol)
+    }
+
     func writeBody() -> BinancePairWrite? {
         guard let qty = Double(qty), let offset = Double(offset), let spread = Double(spread) else {
             failure = "请填写有效的数字"
             return nil
         }
-        let sym = symbol.trimmingCharacters(in: .whitespaces).uppercased()
+        let sym = fullSymbol
         guard !sym.isEmpty else {
             failure = "请填写交易对名称"
             return nil
@@ -54,6 +63,18 @@ final class PairEditorDraft: Identifiable {
 
     private static func text(_ value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : "\(value)"
+    }
+
+    /// baseSymbol 去掉末尾的 USDT，避免编辑已有交易对时输入框里再显示一遍后缀。
+    private static func baseSymbol(_ value: String) -> String {
+        var text = value.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if text.hasSuffix("USDT") { text.removeLast(4) }
+        return text
+    }
+
+    private static func fullSymbol(_ value: String) -> String {
+        let base = baseSymbol(value)
+        return base.isEmpty ? "" : base + "USDT"
     }
 }
 
@@ -76,17 +97,17 @@ struct PairEditorSheet: View {
                             .accessibilityIdentifier("binance.pair.editor.error")
                     }
                     field(
-                        BinanceMessages.pairSymbol, hint: nil, text: $draft.symbol,
-                        unit: nil, disabled: draft.editing, id: "symbol",
+                        BinanceMessages.pairSymbol, text: $draft.symbol,
+                        unit: BinanceMessages.usdt, disabled: draft.editing, id: "symbol",
                         keyboard: .asciiCapable, capitalization: .characters)
                     field(
-                        BinanceMessages.defaultQty, hint: BinanceMessages.defaultQtyHint, text: $draft.qty,
+                        BinanceMessages.defaultQty, text: $draft.qty,
                         unit: BinanceMessages.lots, id: "qty")
                     field(
-                        BinanceMessages.closeOffset, hint: BinanceMessages.closeOffsetHint, text: $draft.offset,
+                        BinanceMessages.closeOffset, text: $draft.offset,
                         unit: BinanceMessages.usdt, id: "offset")
                     field(
-                        BinanceMessages.targetSpread, hint: BinanceMessages.targetSpreadHint, text: $draft.spread,
+                        BinanceMessages.targetSpread, text: $draft.spread,
                         unit: BinanceMessages.percent, id: "spread")
                     actions
                 }
@@ -94,7 +115,7 @@ struct PairEditorSheet: View {
             }
             .background(Token.canvas)
             .navigationTitle(
-                draft.editing ? BinanceMessages.editPairTitle(draft.symbol) : BinanceMessages.addPair
+                draft.editing ? BinanceMessages.editPairTitle(draft.fullSymbol) : BinanceMessages.addPair
             )
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -140,18 +161,12 @@ struct PairEditorSheet: View {
     }
 
     private func field(
-        _ label: String, hint: String?, text: Binding<String>, unit: String?, disabled: Bool = false,
+        _ label: String, text: Binding<String>, unit: String?, disabled: Bool = false,
         id: String, keyboard: UIKeyboardType = .decimalPad,
         capitalization: TextInputAutocapitalization = .never
     ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                Text(label).font(Typography.rowTitle)
-                Spacer(minLength: Spacing.sm)
-                if let hint {
-                    Text(hint).font(Typography.caption).foregroundStyle(.inkSoft)
-                }
-            }
+            Text(label).font(Typography.rowTitle)
             OneBoxTextField(
                 label, text: text, keyboard: keyboard, autocapitalization: capitalization, showsLabel: false,
                 identifier: "binance.pair.editor.\(id)",

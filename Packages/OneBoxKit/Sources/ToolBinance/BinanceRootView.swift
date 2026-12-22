@@ -270,7 +270,7 @@ private struct BinancePage: View {
     private func savePair(_ draft: PairEditorDraft) async {
         if draft.editing {
             guard let body = draft.patchBody() else { return }
-            if let err = await model.updatePair(symbol: draft.symbol, body: body) {
+            if let err = await model.updatePair(symbol: draft.fullSymbol, body: body) {
                 draft.failure = err
                 return
             }
@@ -285,7 +285,7 @@ private struct BinancePage: View {
     }
 
     private func deletePair(_ draft: PairEditorDraft) async {
-        if let err = await model.deletePair(symbol: draft.symbol) {
+        if let err = await model.deletePair(symbol: draft.fullSymbol) {
             draft.failure = err
             return
         }

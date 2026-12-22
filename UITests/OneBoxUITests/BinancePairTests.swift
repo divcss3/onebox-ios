@@ -12,7 +12,7 @@ final class BinancePairTests: XCTestCase {
         XCTAssertTrue(symbol.waitForExistence(timeout: 8))
         tapWhenSettled(symbol)
         // 末尾的换行是键盘上的「完成」：收起键盘，提交按钮才不会被盖住。
-        symbol.typeText("ETHUSDT\n")
+        symbol.typeText("ETH\n")
         let submit = app.descendants(matching: .any)["binance.pair.editor.submit"]
         reveal(submit, in: app)
         tapWhenSettled(submit)
