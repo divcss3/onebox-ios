@@ -5,11 +5,6 @@ import Testing
 
 /// 「收益」卡上的文字逐条对应 Web 的 `StatsCard.vue`：同一份数据，两个客户端写出同一串字。
 struct BinanceStatsPresentationTests {
-    @Test("当前资金与起始资金：两位小数、千分位")
-    func capital() {
-        #expect(BinanceStatsPresentation.capital(makeStats(total: 12.5)) == "当前资金 1,012.50 美元，起始 1,000.00 美元")
-    }
-
     @Test("四块统计：今日、本月、本年、累计，收益率与净盈亏都带正负号")
     func tiles() {
         let tiles = BinanceStatsPresentation.tiles(makeStats(total: 12.5))
@@ -40,15 +35,5 @@ struct BinanceStatsPresentationTests {
     func tileLabel() {
         let tile = BinanceStatsPresentation.tiles(makeStats(total: 12.5))[0]
         #expect(BinanceStatsPresentation.tileLabel(tile) == "今日，收益率 +0.32%，+3.20 美元")
-    }
-}
-
-/// 带数字或名字的几句话（`static func` 模板）：固定的句子由 `scripts/ios-app-strings.test.mjs` 对着 Web 守着，模板只能在这里守。
-struct BinanceStatsMessagesTests {
-    @Test("统计上面的一行")
-    func capitalTemplate() {
-        #expect(
-            BinanceStatsMessages.capital(current: "1,012.50", start: "1,000.00")
-                == "当前资金 1,012.50 美元，起始 1,000.00 美元")
     }
 }

@@ -83,7 +83,7 @@
           "close_price": 8.92,
           "liquidation": 9.1,
           "target": 8.33,
-          "progress": 0,
+          "progress": 0.4705882353,
           "configured": true,
           "price_decimals": 3,
           "qty_decimals": 1

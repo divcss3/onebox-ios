@@ -1,7 +1,7 @@
 import OneBoxDesign
 import SwiftUI
 
-/// GaugeBarView 是持仓卡片上横贯整张卡片的盈亏进度条：盈利红、亏损绿，旁白读出一句完整的话（离止盈目标走了多远，或亏掉了多少保证金）。
+/// GaugeBarView 是持仓卡片上横贯整张卡片的盈亏进度条：盈利红、亏损绿，旁白读出一句完整的话（离止盈目标走了多远，或亏损了多少）。
 struct GaugeBarView: View {
     let gauge: BinanceGauge
 

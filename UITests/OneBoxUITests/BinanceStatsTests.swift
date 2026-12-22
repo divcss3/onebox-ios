@@ -10,10 +10,9 @@ final class BinanceStatsTests: XCTestCase {
     @MainActor
     func testStatsShowTheFourPeriods() {
         let app = launch(.light, .standard)
-        let capital = item("binance.stats.capital", in: app)
-        // 滚到最后一块统计露出来为止：「收益」整张卡（标题、资金、四块）才都在屏幕里。
+        // 滚到最后一块统计露出来为止：「收益」整张卡的四块统计才都在屏幕里。
         reveal(item("binance.stats.tile.total", in: app), in: app)
-        XCTAssertEqual(capital.label, "当前资金 1,250.50 美元，起始 1,000.00 美元")
+        XCTAssertFalse(item("binance.stats.capital", in: app).exists, "收益卡上不再有资金文案")
         let tiles = [
             "today": "今日，收益率 +1.00%，+12.34 美元", "month": "本月，收益率 -2.36%，-30.20 美元",
             "year": "本年，收益率 +25.05%，+250.50 美元", "total": "累计，收益率 +25.05%，+250.50 美元",
@@ -42,9 +41,9 @@ final class BinanceStatsTests: XCTestCase {
     @MainActor
     func testStatsDoNotNeedTheCloudService() {
         let app = launch(.light, .standard, scenario: "cloud-unreachable")
-        let capital = item("binance.stats.capital", in: app)
-        reveal(capital, in: app)
-        XCTAssertTrue(capital.exists)
+        let tile = item("binance.stats.tile.today", in: app)
+        reveal(tile, in: app)
+        XCTAssertTrue(tile.exists)
     }
 
     @MainActor
@@ -65,8 +64,7 @@ final class BinanceStatsTests: XCTestCase {
     @MainActor
     func testStatsWithLargeText() {
         let app = launch(.light, .xl)
-        let capital = item("binance.stats.capital", in: app)
-        reveal(capital, in: app)
+        reveal(item("binance.stats.tile.today", in: app), in: app)
         attachScreenshot("binance-stats-light-xl")
         for key in ["today", "month", "year", "total"] {
             XCTAssertTrue(item("binance.stats.tile.\(key)", in: app).exists, key)

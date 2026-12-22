@@ -28,21 +28,14 @@ struct StatsCardView: View {
     }
 }
 
-/// StatsFiguresView 是当前资金一行加四块统计：手机上两列两行；无障碍字号下一列，数字才放得下。
+/// StatsFiguresView 是四块统计：手机上两列两行；无障碍字号下一列，数字才放得下。
 private struct StatsFiguresView: View {
     let stats: BinanceStats
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            Text(BinanceStatsPresentation.capital(stats))
-                .font(Typography.rowDetail)
-                .monospacedDigit()
-                .foregroundStyle(.inkSoft)
-                .accessibilityIdentifier("binance.stats.capital")
-            tiles
-        }
+        tiles
     }
 
     @ViewBuilder private var tiles: some View {

@@ -11,9 +11,4 @@ public enum BinanceStatsMessages {
     public static let monthLabel = "本月"
     public static let yearLabel = "本年"
     public static let totalLabel = "累计"
-
-    /// capital 是统计上面的一行：当前资金与起始资金。
-    public static func capital(current: String, start: String) -> String {
-        "当前资金 \(current) 美元，起始 \(start) 美元"
-    }
 }
