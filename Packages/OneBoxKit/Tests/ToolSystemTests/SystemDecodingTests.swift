@@ -180,4 +180,85 @@ struct SystemDecodingTests {
         let removed = try decode(MembersPayload.self, "member-removed.json").members
         #expect(removed.map(\.id) == [9, 12])
     }
+
+    // MARK: 日志
+
+    @Test("日志默认夹具：条件回显、五条最新的在前、没有截断")
+    func logsDefault() throws {
+        let payload = try decode(SystemLogsPayload.self, "logs-default.json")
+        #expect(payload.unit == .onebox)
+        #expect(payload.range == .h1)
+        #expect(payload.lines == SystemLogs.defaultLines)
+        #expect(payload.keyword.isEmpty)
+        #expect(payload.level == .all)
+        #expect(payload.truncated == false)
+        #expect(payload.checkedAt == "2026-12-22T08:00:00Z")
+        #expect(payload.entries.count == 5)
+        #expect(payload.entries.map(\.level) == [.error, .warn, .info, .info, .info])
+        #expect(payload.entries[0].message == "auth: request failed, password=***")
+        #expect(payload.entries[1].message == "auth: sending the sign-in code is slow")
+        #expect(payload.entries[4].time == "2026-12-22T07:58:00Z")
+        #expect(payload.entries[4].unit == "onebox")
+    }
+
+    @Test("日志空夹具：entries 是空数组，不是失败")
+    func logsEmpty() throws {
+        let payload = try decode(SystemLogsPayload.self, "logs-empty.json")
+        #expect(payload.entries.isEmpty)
+        #expect(!payload.truncated)
+    }
+
+    @Test("日志截断夹具：truncated 落到属性上")
+    func logsTruncated() throws {
+        let payload = try decode(SystemLogsPayload.self, "logs-truncated.json")
+        #expect(payload.truncated)
+        #expect(payload.entries.count == 1)
+        #expect(payload.entries[0].level == .warn)
+    }
+
+    @Test("日志的服务、时间、级别与行数枚举按白名单字符串解码")
+    func logsFilters() throws {
+        let payload = try decode(SystemLogsPayload.self, "logs-mihomo.json")
+        #expect(payload.unit == .mihomo)
+        #expect(payload.entries.first?.unit == "mihomo")
+        #expect(payload.entries.first?.message == "match DomainSuffix(live.com) using DIRECT")
+        let query = SystemLogsQuery(unit: .mihomo, range: .h24, lines: 1000, keyword: "  timeout  ", level: .error)
+        #expect(
+            query.queryItems.map { "\($0.name)=\($0.value ?? "")" } == [
+                "unit=mihomo", "range=24h", "lines=1000", "level=error", "keyword=timeout",
+            ])
+        let plain = SystemLogsQuery()
+        #expect(plain.queryItems.map(\.name) == ["unit", "range", "lines", "level"])
+        #expect(plain.queryItems.map { $0.value ?? "" } == ["onebox", "1h", "200", "all"])
+    }
+
+    @Test("服务器将来加了不认识的级别与服务：按默认值读得出来，不整份失败")
+    func unknownLogValuesFallBack() throws {
+        let entry = try json(
+            SystemLogEntry.self,
+            #"{"time":"2026-12-22T08:00:00Z","unit":"onebox","level":"mystery","message":"hi"}"#)
+        #expect(entry.level == .info)
+        let payload = try json(
+            SystemLogsPayload.self,
+            #"{"unit":"mystery","range":"7d","lines":1,"keyword":"","level":"mystery","entries":[],"truncated":false,"checked_at":""}"#
+        )
+        #expect(payload.unit == .onebox)
+        #expect(payload.range == .h1)
+        #expect(payload.level == .all)
+    }
+
+    @Test("日志行的写法：读者时区到秒、服务、级别与内容；读屏词只在错误与警告时补")
+    func logLinePresentation() {
+        let entry = logEntry("2026-12-22T08:00:00Z", unit: "mihomo", level: .error, message: "failed")
+        let zone = TimeZone(secondsFromGMT: 8 * 3600)!
+        #expect(SystemLogsPresentation.timestamp(entry.time, timeZone: zone) == "2026-12-22 16:00:00")
+        #expect(SystemLogsPresentation.line(entry, timeZone: zone) == "2026-12-22 16:00:00 [mihomo] ERROR failed")
+        #expect(SystemLogsPresentation.levelWord(.error) == "错误")
+        #expect(SystemLogsPresentation.levelWord(.warn) == "警告")
+        #expect(SystemLogsPresentation.levelWord(.info) == nil)
+        #expect(
+            SystemLogsPresentation.copyText(
+                [entry, logEntry("2026-12-22T07:00:00Z", level: .warn, message: "slow")], timeZone: zone)
+                == "2026-12-22 16:00:00 [mihomo] ERROR failed\n2026-12-22 15:00:00 [onebox] WARN slow")
+    }
 }

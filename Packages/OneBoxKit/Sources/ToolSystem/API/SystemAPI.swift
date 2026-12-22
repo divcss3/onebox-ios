@@ -13,6 +13,7 @@ public protocol SystemAPI: Sendable {
     func addMember(email: String, apps: [String]) async throws -> MembersPayload
     func setMemberApps(id: Int, apps: [String]) async throws -> MembersPayload
     func removeMember(id: Int) async throws -> MembersPayload
+    func logs(_ query: SystemLogsQuery) async throws -> SystemLogsPayload
 }
 
 /// LiveSystemAPI 走 `APIClient` 调后端。
@@ -56,5 +57,14 @@ public struct LiveSystemAPI: SystemAPI {
 
     public func removeMember(id: Int) async throws -> MembersPayload {
         try await client.delete("/system/members/\(id)")
+    }
+
+    private enum Path {
+        static let logs = "/system/logs"
+    }
+
+    /// logs 读本机白名单服务的最近日志；查询条件都走查询串，关键词不放进路径。
+    public func logs(_ query: SystemLogsQuery) async throws -> SystemLogsPayload {
+        try await client.get(Path.logs, query: query.queryItems)
     }
 }

@@ -57,4 +57,35 @@ public enum SystemMessages {
     public static func removeLabel(_ email: String) -> String { "删除成员 \(email)" }
 
     public static func removeMessage(_ email: String) -> String { "\(email) 将不能再登录，已登录的设备也会退出。" }
+
+    // MARK: 日志
+
+    public static let logsTitle = "日志"
+    public static let logsIntro = "只读查看本机 systemd 服务的最近日志。"
+    public static let logsLoadFailureTitle = "无法加载日志"
+    public static let noLogs = "没有符合条件的日志。"
+    public static let logsTruncatedNote = "日志较多，只显示最新的一部分。"
+    public static let logsCopied = "已复制日志"
+    public static let copy = "复制"
+    public static let autoRefresh = "自动刷新"
+    public static let serviceLabel = "服务"
+    public static let timeLabel = "时间"
+    public static let linesLabel = "行数"
+    public static let keywordLabel = "关键词"
+    public static let keywordPlaceholder = "按关键词筛选"
+    public static let levelLabel = "级别"
+    public static let levelAll = "全部"
+    public static let levelWarn = "WARN"
+    public static let levelError = "ERROR"
+    public static let levelInfo = "INFO"
+    public static let levelWordError = "错误"
+    public static let levelWordWarn = "警告"
+    public static let range15m = "15 分钟"
+    public static let range1h = "1 小时"
+    public static let range6h = "6 小时"
+    public static let range24h = "24 小时"
+    public static let lines100 = "100 行"
+    public static let lines200 = "200 行"
+    public static let lines500 = "500 行"
+    public static let lines1000 = "1000 行"
 }

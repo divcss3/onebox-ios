@@ -422,7 +422,7 @@ const TOOL_TESTS = {
   meshremote: ['MeshRemoteToolTests'],
   places: ['PlacesTests'],
   rewards: ['RewardsTests', 'RewardsEditTests', 'RewardsLogsTests'],
-  system: ['SystemTests', 'SystemMembersTests'],
+  system: ['SystemTests', 'SystemMembersTests', 'SystemLogsTests'],
   weizhang: ['WeizhangTests', 'WeizhangRecordsTests', 'WeizhangReportActionsTests', 'WeizhangDetailTests', 'WeizhangFormTests', 'WeizhangVideoTests', 'WeizhangMarksTests'],
 }
 /** 快层清单的一行：目标 / 类 / 方法；类与方法都只收标识符，不收空白与注释。 */

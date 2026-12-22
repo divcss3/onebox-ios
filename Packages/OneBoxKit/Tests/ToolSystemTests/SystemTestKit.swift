@@ -158,6 +158,7 @@ final class ScriptedSystemAPI: SystemAPI {
     let addMemberScript: Script<MembersPayload>
     let setMemberAppsScript: Script<MembersPayload>
     let removeMemberScript: Script<MembersPayload>
+    let logsScript: Script<SystemLogsPayload>
 
     private(set) var updateCalls: [SettingsChange] = []
     private(set) var balanceCalls: [String] = []
@@ -165,6 +166,7 @@ final class ScriptedSystemAPI: SystemAPI {
     private(set) var addMemberCalls: [AddMemberCall] = []
     private(set) var setMemberAppsCalls: [SetMemberAppsCall] = []
     private(set) var removeMemberCalls: [Int] = []
+    private(set) var logsCalls: [SystemLogsQuery] = []
 
     struct AddMemberCall: Equatable {
         let email: String
@@ -186,7 +188,8 @@ final class ScriptedSystemAPI: SystemAPI {
         members: [Script<MembersPayload>.Step] = [.value(two)],
         addMember: [Script<MembersPayload>.Step] = [.failure(ApiError(status: 500, message: "没有给添加准备剧本"))],
         setMemberApps: [Script<MembersPayload>.Step] = [.failure(ApiError(status: 500, message: "没有给改授权准备剧本"))],
-        removeMember: [Script<MembersPayload>.Step] = [.failure(ApiError(status: 500, message: "没有给删除准备剧本"))]
+        removeMember: [Script<MembersPayload>.Step] = [.failure(ApiError(status: 500, message: "没有给删除准备剧本"))],
+        logs: [Script<SystemLogsPayload>.Step] = [.value(emptyLogs)]
     ) {
         settingsScript = Script(settings)
         updateScript = Script(update)
@@ -196,6 +199,7 @@ final class ScriptedSystemAPI: SystemAPI {
         addMemberScript = Script(addMember)
         setMemberAppsScript = Script(setMemberApps)
         removeMemberScript = Script(removeMember)
+        logsScript = Script(logs)
     }
 
     var settingsCalls: Int { settingsScript.calls }
@@ -239,4 +243,32 @@ final class ScriptedSystemAPI: SystemAPI {
         removeMemberCalls.append(id)
         return try await removeMemberScript.next()
     }
+
+    func logs(_ query: SystemLogsQuery) async throws -> SystemLogsPayload {
+        logsCalls.append(query)
+        return try await logsScript.next()
+    }
+}
+
+// MARK: 日志的样例数据
+
+let logsCheckedAt = "2026-12-22T08:00:00Z"
+
+let emptyLogs = SystemLogsPayload(
+    unit: .onebox, range: .h1, lines: SystemLogs.defaultLines, keyword: "", level: .all, entries: [],
+    truncated: false, checkedAt: logsCheckedAt)
+
+func logEntry(
+    _ time: String, unit: String = "onebox", level: SystemLogsEntryLevel = .info, message: String
+) -> SystemLogEntry {
+    SystemLogEntry(time: time, unit: unit, level: level, message: message)
+}
+
+func logsPayload(
+    _ entries: [SystemLogEntry], unit: SystemLogsUnit = .onebox, range: SystemLogsRange = .h1,
+    keyword: String = "", level: SystemLogsLevel = .all, truncated: Bool = false
+) -> SystemLogsPayload {
+    SystemLogsPayload(
+        unit: unit, range: range, lines: SystemLogs.defaultLines, keyword: keyword, level: level, entries: entries,
+        truncated: truncated, checkedAt: logsCheckedAt)
 }

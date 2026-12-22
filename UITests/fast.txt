@@ -35,6 +35,7 @@ OneBoxUITests/SystemTests/testGroupListLight
 OneBoxUITests/SystemTests/testOpeningAGroupShowsBalanceAndSettings
 OneBoxUITests/SystemTests/testSavingShowsAToast
 OneBoxUITests/SystemMembersTests/testMembersListLight
+OneBoxUITests/SystemLogsTests/testLogsLight
 
 # 微软积分
 OneBoxUITests/RewardsTests/testDefaultLight

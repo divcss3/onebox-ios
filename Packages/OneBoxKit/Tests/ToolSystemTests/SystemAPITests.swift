@@ -226,4 +226,49 @@ struct SystemAPITests {
             Issue.record("抛的不是 ApiError：\(error)")
         }
     }
+
+    // MARK: 日志
+
+    @Test("读日志走 GET /api/system/logs，筛选条件都在查询串里")
+    func readsLogs() async throws {
+        let h = APIHarness()
+        h.transport.stub(
+            "GET", "/api/system/logs",
+            .ok(
+                .object([
+                    "unit": .string("mihomo"), "range": .string("24h"), "lines": .number(500),
+                    "keyword": .string("timeout"), "level": .string("error"),
+                    "entries": .array([
+                        .object([
+                            "time": .string("2026-12-22T08:00:00Z"), "unit": .string("mihomo"),
+                            "level": .string("error"), "message": .string("boom"),
+                        ])
+                    ]), "truncated": .bool(false), "checked_at": .string("2026-12-22T08:00:00Z"),
+                ])))
+        let query = SystemLogsQuery(unit: .mihomo, range: .h24, lines: 500, keyword: " timeout ", level: .error)
+        let payload = try await LiveSystemAPI(client: h.api).logs(query)
+        let sent = try #require(h.transport.lastRequest)
+        #expect(sent.method == "GET")
+        #expect(sent.path == "/api/system/logs")
+        #expect(sent.query == "unit=mihomo&range=24h&lines=500&level=error&keyword=timeout")
+        #expect(payload.unit == .mihomo)
+        #expect(payload.level == .error)
+        #expect(payload.entries.map(\.message) == ["boom"])
+        #expect(h.transport.requests("GET", "/api/system/logs").count == 1)
+    }
+
+    @Test("日志接口失败时抛服务器的原话，由日志页写在页面里")
+    func logsFailureCarriesTheServersWords() async {
+        let h = APIHarness()
+        h.transport.stub("GET", "/api/system/logs", .apiFailure(status: 502, message: "读取日志失败"))
+        do {
+            _ = try await LiveSystemAPI(client: h.api).logs(SystemLogsQuery())
+            Issue.record("应当抛错")
+        } catch let error as ApiError {
+            #expect(error.status == 502)
+            #expect(error.message == "读取日志失败")
+        } catch {
+            Issue.record("抛的不是 ApiError：\(error)")
+        }
+    }
 }
