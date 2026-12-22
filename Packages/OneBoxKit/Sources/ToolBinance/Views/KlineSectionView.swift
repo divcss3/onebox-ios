@@ -7,7 +7,6 @@ struct KlineSectionView: View {
     let chart: BinanceChartModel
     let cross: BinanceCrossModel
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var plotHeight = BinanceKlineFrame.plotPoints
 
     var body: some View {
@@ -38,14 +37,9 @@ struct KlineSectionView: View {
     // MARK: 读数
 
     /// averages 是图上方的一行读数：三条均线在点中的那一根（没点中是最新一根）上的值，一个周期一列，图例的色块和图上的线一样粗；
-    /// 无障碍字号下三列放不下，改成一行一条。读数空着时仍占着行高：点选一动就换内容，行数变了图会被顶得上下跳。
+    /// 读数空着时仍占着行高：点选一动就换内容，行数变了图会被顶得上下跳。
     @ViewBuilder private func averages(_ values: [BinanceKlineReadout.Average]) -> some View {
-        let layout =
-            typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
-            : AnyLayout(
-                HStackLayout(alignment: .top, spacing: Spacing.md))
-        layout {
+        HStack(alignment: .top, spacing: Spacing.md) {
             ForEach(values, id: \.line) { average in
                 averageColumn(average)
                     .frame(maxWidth: .infinity, alignment: .leading)

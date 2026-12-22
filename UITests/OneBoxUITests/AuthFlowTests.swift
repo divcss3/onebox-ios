@@ -9,15 +9,6 @@ final class AuthFlowTests: XCTestCase {
         case dark
     }
 
-    private enum TextSize: String {
-        case standard
-        case xl
-
-        var category: String? {
-            self == .xl ? "UICTContentSizeCategoryAccessibilityXL" : nil
-        }
-    }
-
     /// 夹具服务器认的假口令；链接里只有它是对的，`wrongLink` 里的是另一个 24 位的假值。
     private let secret = "FixtureSecret_0000000001"
     private let link = "https://box.example.test/FixtureSecret_0000000001"
@@ -33,7 +24,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testColdLaunchShowsTheConnectScreen() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(app.staticTexts["connect.title"].waitForExistence(timeout: 10), "没有任何凭据的冷启动应当停在连接界面")
         XCTAssertEqual(app.staticTexts["connect.title"].label, "连接 OneBox")
         XCTAssertTrue(app.textFields["connect.link"].exists, "默认是粘贴敲门链接")
@@ -45,26 +36,14 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testConnectScreenDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(app.staticTexts["connect.title"].waitForExistence(timeout: 10))
         attachSettled("connect-dark-standard")
     }
 
     @MainActor
-    func testConnectScreenLargestText() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(app.staticTexts["connect.title"].waitForExistence(timeout: 10))
-        let submit = app.buttons["connect.submit"]
-        XCTAssertTrue(submit.exists)
-        attachSettled("connect-light-xl")
-        // 最大字号一屏放不下：往上翻之后「连接」应当点得到。
-        for _ in 0..<4 where !submit.isHittable { scrollUp(app) }
-        XCTAssertTrue(submit.isHittable, "最大字号下翻一翻，「连接」应当点得到")
-    }
-
-    @MainActor
     func testMalformedLinkIsCaughtBeforeAnyRequest() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         type("abc", into: app.textFields["connect.link"])
         tapWhenSettled(app.buttons["connect.submit"])
 
@@ -77,7 +56,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testWrongSecretKeepsTheInputAndSaysSo() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let field = app.textFields["connect.link"]
         type(wrongLink, into: field)
         tapWhenSettled(app.buttons["connect.submit"])
@@ -96,7 +75,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testManualModeShowsTheValuesAndConnects() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(app.buttons["connect.mode"].waitForExistence(timeout: 10))
         tapWhenSettled(app.buttons["connect.mode"])
 
@@ -119,7 +98,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testManualModeValidatesBeforeAnyRequest() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(app.buttons["connect.mode"].waitForExistence(timeout: 10))
         tapWhenSettled(app.buttons["connect.mode"])
         XCTAssertTrue(app.textFields["connect.server"].waitForExistence(timeout: 5))
@@ -134,7 +113,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testConnectingLeadsToLoginAndNeverEchoesTheSecret() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         connect(app)
 
         let host = app.descendants(matching: .any)["login.host"]
@@ -150,26 +129,15 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testLoginScreenDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         connect(app)
         XCTAssertTrue(app.staticTexts["login.title"].waitForExistence(timeout: 5))
         attachSettled("login-dark-standard")
     }
 
     @MainActor
-    func testLoginScreenLargestText() {
-        let app = launch(.light, .xl)
-        connect(app)
-        XCTAssertTrue(app.staticTexts["login.title"].waitForExistence(timeout: 5))
-        attachSettled("login-light-xl")
-        let submit = app.buttons["login.submit"]
-        for _ in 0..<4 where !submit.isHittable { scrollUp(app) }
-        XCTAssertTrue(submit.isHittable, "最大字号下翻一翻，「登录」应当点得到")
-    }
-
-    @MainActor
     func testAskingForACodeShowsTheCooldownAndTheHint() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         connect(app)
         type(email, into: app.textFields["login.email"])
         let send = app.buttons["login.send"]
@@ -186,7 +154,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testEmailWithoutAtSignGetsTheServersOwnWords() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         connect(app)
         type("not-an-email", into: app.textFields["login.email"])
         tapWhenSettled(app.buttons["login.send"])
@@ -199,7 +167,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testWrongCodeSaysSoAndTheRightOneSignsIn() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         connect(app)
         type(email, into: app.textFields["login.email"])
         tapWhenSettled(app.buttons["login.send"])
@@ -227,7 +195,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testCodeFieldKeepsAtMostSixDigits() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         connect(app)
         let code = app.textFields["login.code"]
         // 只输数字：数字键盘在没接硬件键盘时打不出字母，字母与横线的过滤由模型的单元测试守着。
@@ -241,7 +209,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testSwitchingServerAsksFirstAndThenForgetsIt() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         connect(app)
         let alert = app.alerts["换一台服务器？"]
 
@@ -263,7 +231,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testSignedInLaunchSkipsConnectAndLogin() {
-        let app = launch(.light, .standard, signedIn: true)
+        let app = launch(.light, signedIn: true)
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10), "带着会话启动应当直接进外壳")
         XCTAssertFalse(app.staticTexts["connect.title"].exists)
         XCTAssertFalse(app.staticTexts["login.title"].exists)
@@ -271,14 +239,14 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testSignedInLaunchCanOpenAToolDirectly() {
-        let app = launch(.light, .standard, signedIn: true, openTool: "files")
+        let app = launch(.light, signedIn: true, openTool: "files")
         XCTAssertTrue(app.descendants(matching: .any)["tool.files.root"].waitForExistence(timeout: 12), "指定了应用就应当直接进它")
         XCTAssertTrue(app.navigationBars["文件管理"].exists, "导航标题是应用名")
     }
 
     @MainActor
     func testSecretChangedOnTheServerSendsYouBackToConnectWithTheReason() {
-        let app = launch(.light, .standard, scenario: "gate-rejected", signedIn: true)
+        let app = launch(.light, scenario: "gate-rejected", signedIn: true)
         XCTAssertTrue(app.staticTexts["connect.title"].waitForExistence(timeout: 10), "口令被服务器拒绝，应当回到连接界面")
         XCTAssertTrue(
             app.staticTexts["口令不对或已更换，请重新粘贴最新的敲门链接"].exists, "一回来就要说明原因，不能让人猜")
@@ -288,7 +256,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testSigningOutFromMoreReturnsToLogin() {
-        let app = launch(.light, .standard, signedIn: true)
+        let app = launch(.light, signedIn: true)
         let more = app.tabBars.buttons["更多"]
         XCTAssertTrue(more.waitForExistence(timeout: 10))
         more.tap()
@@ -304,7 +272,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testUnreachableShowsTheFullScreenNoticeWithRetryAndKnockAgain() {
-        let app = launch(.light, .standard, scenario: "unreachable", signedIn: true)
+        let app = launch(.light, scenario: "unreachable", signedIn: true)
         let title = app.staticTexts["unreachable.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 10), "服务器连不上时应当是整屏提示")
         XCTAssertEqual(title.label, "连不上服务器")
@@ -322,14 +290,14 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testUnreachableDark() {
-        let app = launch(.dark, .standard, scenario: "unreachable", signedIn: true)
+        let app = launch(.dark, scenario: "unreachable", signedIn: true)
         XCTAssertTrue(app.staticTexts["unreachable.title"].waitForExistence(timeout: 10))
         attachSettled("unreachable-dark-standard")
     }
 
     @MainActor
     func testMemberWithoutAppsGetsTheEmptyStateAfterLoggingIn() {
-        let app = launch(.light, .standard, scenario: "noapps")
+        let app = launch(.light, scenario: "noapps")
         connect(app)
         type(memberEmail, into: app.textFields["login.email"])
         tapWhenSettled(app.buttons["login.send"])
@@ -349,7 +317,7 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     func testMemberWithoutAppsEmptyStateDark() {
-        let app = launch(.dark, .standard, scenario: "noapps", signedIn: true)
+        let app = launch(.dark, scenario: "noapps", signedIn: true)
         XCTAssertTrue(app.staticTexts["还没有给你开通任何应用，请联系管理员。"].waitForExistence(timeout: 10))
         attachSettled("noapps-dark-standard")
     }
@@ -358,14 +326,13 @@ final class AuthFlowTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: Appearance, _ size: TextSize, scenario: String? = nil, signedIn: Bool = false,
+        _ appearance: Appearance, scenario: String? = nil, signedIn: Bool = false,
         openTool: String? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-OneBoxFixtureMode", "YES", "-OneBoxColorScheme", appearance.rawValue]
         if signedIn { app.launchArguments += ["-OneBoxSignedIn", "YES"] }
         if let openTool { app.launchArguments += ["-OneBoxOpenTool", openTool] }
-        if let category = size.category { app.launchArguments += ["-UIPreferredContentSizeCategoryName", category] }
         if let scenario { app.launchArguments += ["-OneBoxFixtureScenario", scenario] }
         app.launch()
         return app

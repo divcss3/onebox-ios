@@ -127,20 +127,14 @@ struct SetupCardView: View {
 }
 
 /// StepRow 是清单里的一步：完成了是实心的对勾，没完成是空心圆（朗读时补上「已完成 / 未完成」，不能只靠图标与颜色）。
-/// 无障碍字号下图标挪到文字上面：图标占着左边，说明文字只剩窄窄一列，一行放不下几个字。
 private struct StepRow<Content: View>: View {
     let id: String
     let title: String
     let done: Bool
     @ViewBuilder let content: Content
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout =
-            typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
-        layout {
+        HStack(alignment: .top, spacing: Spacing.md) {
             Image(systemName: done ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
                 .foregroundStyle(done ? Color.success : Color.inkMuted)

@@ -41,8 +41,6 @@ struct PlaceBubble: View {
             Text(text)
                 .font(.footnote.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.shade)
-                // 地图上的标记不随辅助功能字号放大：放大后数字会比缩略图还大，盖住照片。
-                .dynamicTypeSize(...DynamicTypeSize.large)
                 .padding(.leading, Spacing.sm)
                 .padding(.bottom, Spacing.xs)
                 .padding(.top, Spacing.lg)

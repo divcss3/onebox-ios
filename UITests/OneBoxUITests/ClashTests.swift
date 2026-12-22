@@ -10,7 +10,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testDefaultLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("clash.statusCard", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["已连接"].exists, "在线要写出来，不只靠颜色")
         XCTAssertTrue(item("clash.kernel", in: app).label.contains("v1.19.33"))
@@ -32,7 +32,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testDefaultDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("clash.statusCard", in: app).waitForExistence(timeout: 12))
         attachScreenshot("clash-default-dark-standard")
         app.swipeUp()
@@ -40,21 +40,8 @@ final class ClashTests: XCTestCase {
     }
 
     @MainActor
-    func testDefaultAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("clash.statusCard", in: app).waitForExistence(timeout: 12))
-        XCTAssertTrue(item("clash.traffic", in: app).exists)
-        XCTAssertTrue(item("clash.mode", in: app).exists, "大字号下模式选择换成菜单，仍然在")
-        attachScreenshot("clash-default-light-xl")
-        app.swipeUp()
-        attachScreenshot("clash-default-light-xl-scrolled")
-        app.swipeUp()
-        attachScreenshot("clash-default-light-xl-scrolled-more")
-    }
-
-    @MainActor
     func testGlobalModeShowsOnlyTheGlobalGroup() {
-        let app = launch(.light, .standard, scenario: "global-mode")
+        let app = launch(.light, scenario: "global-mode")
         XCTAssertTrue(item("clash.statusCard", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(app.segmentedControls["clash.mode"].buttons["全局"].isSelected)
         XCTAssertTrue(item("clash.group.GLOBAL", in: app).exists)
@@ -69,7 +56,7 @@ final class ClashTests: XCTestCase {
     /// 第一次读之前是几块骨架卡片，不是一行「正在加载…」。
     @MainActor
     func testLoadingShowsSkeletonsInsteadOfALine() {
-        let app = launch(.light, .standard, scenario: "loading")
+        let app = launch(.light, scenario: "loading")
         let bars = app.descendants(matching: .any).matching(identifier: "loadState.loading")
         XCTAssertTrue(bars.firstMatch.waitForExistence(timeout: 12))
         XCTAssertGreaterThan(bars.firstMatch.frame.height, 30, "加载中是几行骨架，不是一行字：\(bars.firstMatch.frame)")
@@ -83,7 +70,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testLoadingDark() {
-        let app = launch(.dark, .standard, scenario: "loading")
+        let app = launch(.dark, scenario: "loading")
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "loadState.loading").firstMatch.waitForExistence(
                 timeout: 12))
@@ -93,7 +80,7 @@ final class ClashTests: XCTestCase {
     /// 运行模式的说明是分组下面的脚注（和系统「设置」里一样），不挤在控件上面。
     @MainActor
     func testModeNoteIsAFooterBelowTheControl() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let mode = app.segmentedControls["clash.mode"]
         XCTAssertTrue(mode.waitForExistence(timeout: 12))
         let note = app.staticTexts["按规则分流：命中规则的流量走对应的代理组，其余走兜底。"]
@@ -104,7 +91,7 @@ final class ClashTests: XCTestCase {
     /// 代理组是一个分组里的几行：相邻两行只隔一条发丝线，不再是一张张分开的卡片。
     @MainActor
     func testGroupsAreRowsOfOneCard() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let first = item("clash.group.自动故障转移", in: app)
         let second = item("clash.group.手动/选择 1", in: app)
         XCTAssertTrue(first.waitForExistence(timeout: 12))
@@ -119,7 +106,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testNoTrafficSaysSoAndKeepsTheRest() {
-        let app = launch(.light, .standard, scenario: "no-traffic")
+        let app = launch(.light, scenario: "no-traffic")
         XCTAssertTrue(item("clash.statusCard", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(item("clash.trafficUnavailable", in: app).exists)
         XCTAssertFalse(item("clash.traffic", in: app).exists)
@@ -132,7 +119,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testOfflineExplainsAndOffersRetry() {
-        let app = launch(.light, .standard, scenario: "offline")
+        let app = launch(.light, scenario: "offline")
         let alert = item("inlineAlert", in: app)
         XCTAssertTrue(alert.waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["连不上 Clash"].exists, "标题要写明原因")
@@ -147,14 +134,14 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testOfflineDark() {
-        let app = launch(.dark, .standard, scenario: "offline")
+        let app = launch(.dark, scenario: "offline")
         XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 12))
         attachScreenshot("clash-offline-dark-standard")
     }
 
     @MainActor
     func testLoadFailureOffersRetry() {
-        let app = launch(.light, .standard, scenario: "error")
+        let app = launch(.light, scenario: "error")
         XCTAssertTrue(app.staticTexts["无法读取 Clash 的状态"].waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["服务器内部错误，会继续自动重试"].exists, "服务器的原话加上会继续重试")
         let retry = app.buttons["重试"]
@@ -168,7 +155,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testSwitchingTheModeShowsAToast() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let global = app.segmentedControls["clash.mode"].buttons["全局"]
         XCTAssertTrue(global.waitForExistence(timeout: 12))
         tapWhenSettled(global)
@@ -180,7 +167,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testOpeningAGroupShowsItsNodes() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let card = item("clash.group.自动故障转移", in: app)
         XCTAssertTrue(card.waitForExistence(timeout: 12))
         tapWhenSettled(card)
@@ -204,7 +191,7 @@ final class ClashTests: XCTestCase {
     /// 测速与取消固定是这一页的操作，在导航栏右侧（只有图标，靠无障碍标签说话），页面内容里不再有第二份。
     @MainActor
     func testGroupActionsLiveInTheNavigationBar() {
-        let app = launch(.light, .standard, scenario: "pinned")
+        let app = launch(.light, scenario: "pinned")
         tapWhenSettled(item("clash.group.自动故障转移", in: app))
         let bar = app.navigationBars["自动故障转移"]
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
@@ -222,7 +209,7 @@ final class ClashTests: XCTestCase {
     /// 成员是一个分组里的几行：行间只有发丝线，行撑满分组容器。
     @MainActor
     func testNodesAreRowsOfOneCard() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(item("clash.group.自动故障转移", in: app))
         let first = item("clash.node.🇭🇰 香港 01", in: app)
         let second = item("clash.node.🇯🇵 日本/东京 02", in: app)
@@ -234,25 +221,15 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testOpeningAGroupDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         tapWhenSettled(item("clash.group.自动故障转移", in: app))
         XCTAssertTrue(item("clash.group.nodes", in: app).waitForExistence(timeout: 5))
         attachScreenshot("clash-group-dark-standard")
     }
 
     @MainActor
-    func testOpeningAGroupAccessibilityXL() {
-        let app = launch(.light, .xl)
-        let card = item("clash.group.自动故障转移", in: app)
-        for _ in 0..<4 where !card.isHittable { app.swipeUp() }
-        tapWhenSettled(card)
-        XCTAssertTrue(item("clash.group.nodes", in: app).waitForExistence(timeout: 5))
-        attachScreenshot("clash-group-light-xl")
-    }
-
-    @MainActor
     func testChoosingANodeShowsAToast() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(item("clash.group.自动故障转移", in: app))
         let node = item("clash.node.🇯🇵 日本/东京 02", in: app)
         XCTAssertTrue(node.waitForExistence(timeout: 5))
@@ -263,7 +240,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testChoosingARefusedNodeShowsTheServersWords() {
-        let app = launch(.light, .standard, scenario: "select-refused")
+        let app = launch(.light, scenario: "select-refused")
         tapWhenSettled(item("clash.group.自动故障转移", in: app))
         tapWhenSettled(item("clash.node.🇯🇵 日本/东京 02", in: app))
         XCTAssertTrue(waitForToast("error", containing: "这个代理组里没有这个节点。", in: app), "被拒绝时要把服务器的原话说出来")
@@ -273,7 +250,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testTestingAGroupShowsAToast() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(item("clash.group.自动故障转移", in: app))
         tapWhenSettled(app.buttons["clash.group.test"])
         XCTAssertTrue(waitForToast("success", containing: "测速完成：4 个节点里 3 个测通", in: app))
@@ -281,7 +258,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testPinnedGroupOffersUnpin() {
-        let app = launch(.light, .standard, scenario: "pinned")
+        let app = launch(.light, scenario: "pinned")
         let card = item("clash.group.自动故障转移", in: app)
         XCTAssertTrue(card.waitForExistence(timeout: 12))
         XCTAssertTrue(card.label.contains("（已固定）"), "根页面的卡片上也要看得出被钉住")
@@ -299,7 +276,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testUnselectableGroupExplainsItself() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(item("clash.group.负载均衡", in: app))
         XCTAssertTrue(
             app.staticTexts["这个组由内核自动分配，不能手动选择节点。"].waitForExistence(timeout: 5), "要说明为什么不能选")
@@ -311,7 +288,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testRefreshingTheSubscriptionShowsAToast() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("clash.statusCard", in: app).waitForExistence(timeout: 12))
         let refresh = app.buttons["clash.subscription.refresh"]
         for _ in 0..<4 where !refresh.isHittable { app.swipeUp() }
@@ -322,7 +299,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testSubscriptionFailureShowsItsReasonAndTheServersWords() {
-        let app = launch(.light, .standard, scenario: "refresh-failed")
+        let app = launch(.light, scenario: "refresh-failed")
         XCTAssertTrue(item("clash.statusCard", in: app).waitForExistence(timeout: 12))
         let refresh = app.buttons["clash.subscription.refresh"]
         for _ in 0..<4 where !refresh.isHittable { app.swipeUp() }
@@ -338,7 +315,7 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     func testSubscriptionDark() {
-        let app = launch(.dark, .standard, scenario: "refresh-failed")
+        let app = launch(.dark, scenario: "refresh-failed")
         XCTAssertTrue(item("clash.statusCard", in: app).waitForExistence(timeout: 12))
         let refresh = app.buttons["clash.subscription.refresh"]
         for _ in 0..<4 where !refresh.isHittable { app.swipeUp() }
@@ -349,9 +326,9 @@ final class ClashTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("clash", appearance, size, scenario: scenario)
+        launchTool("clash", appearance, scenario: scenario)
     }
 
     @MainActor

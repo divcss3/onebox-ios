@@ -13,7 +13,6 @@ struct ReturnChartView: View {
     let points: [FundHistoryPoint]
     @Binding var selection: Int?
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var plotHeight = 220.0
     @ScaledMetric(relativeTo: .caption2) private var axisBand = 20.0
     @ScaledMetric(relativeTo: .caption2) private var bubbleBand = 28.0
@@ -24,8 +23,8 @@ struct ReturnChartView: View {
     /// axisGap 是绘图区与横轴文字之间的空隙（点）；覆盖层里的字按同一个数摆，要与这里一致。
     private static let axisGap = 4.0
 
-    /// 无障碍字号下横轴的字大得放不下几个日期，只留首尾。
-    private var tickLimit: Int { typeSize.isAccessibilitySize ? 2 : 5 }
+    /// 横轴最多留五个日期。
+    private let tickLimit = 5
 
     var body: some View {
         GeometryReader { geometry in

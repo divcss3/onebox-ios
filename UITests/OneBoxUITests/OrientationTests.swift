@@ -25,7 +25,7 @@ final class OrientationTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
         FailureEvidence.install()
-        let app = launchTool("binance", .light, .standard)
+        let app = launchTool("binance", .light)
         XCTAssertTrue(app.descendants(matching: .any)["tool.binance.root"].waitForExistence(timeout: 15))
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(waitForOrientation(app, landscape: false), "普通应用页应强制竖屏")
@@ -38,7 +38,7 @@ final class OrientationTests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         FailureEvidence.install()
         let app = launchTool(
-            "mesh-remote", .light, .standard, arguments: ["-meshremote.hasSeenOnboarding", "YES"])
+            "mesh-remote", .light, arguments: ["-meshremote.hasSeenOnboarding", "YES"])
         XCTAssertTrue(app.buttons["添加服务器"].waitForExistence(timeout: 15), "应进到 MeshRemote 服务器列表")
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(waitForOrientation(app, landscape: false), "MeshRemote 非远程桌面页应强制竖屏")
@@ -51,7 +51,7 @@ final class OrientationTests: XCTestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         FailureEvidence.install()
         let app = launchTool(
-            "mesh-remote", .light, .standard,
+            "mesh-remote", .light,
             arguments: ["-meshremote.hasSeenOnboarding", "YES", "-meshremote.openDesktop", "YES"])
         let entry = app.descendants(matching: .any)["meshremote.fixture.openDesktop"]
         XCTAssertTrue(entry.waitForExistence(timeout: 15), "应先停在夹具设备的入口页")

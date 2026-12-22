@@ -4,8 +4,6 @@ import SwiftUI
 
 /// PositionCardView 是一张持仓卡。
 struct PositionCardView: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     let position: BinancePosition
     let closeOrder: BinanceOrder?
     let writesBlocked: Bool
@@ -21,7 +19,6 @@ struct PositionCardView: View {
 
     private var gauge: BinanceGauge { BinanceGauge.make(position: position) }
     private var idKey: String { position.id }
-    private var stacked: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
         OneBoxCard {
@@ -49,13 +46,9 @@ struct PositionCardView: View {
         .accessibilityIdentifier("binance.position.\(idKey)")
     }
 
-    /// 辅助功能字号下方向徽标、币种与浮盈放不进一行，分成两行；平常是一行，浮盈靠右。
+    /// header 是方向徽标、币种与浮盈一行，浮盈靠右。
     private var header: some View {
-        let layout =
-            stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.sm))
-        return layout {
+        HStack(alignment: .center, spacing: Spacing.sm) {
             HStack(alignment: .center, spacing: Spacing.sm) {
                 PositionSideBadge(side: position.side)
                 Text(position.symbol)
@@ -64,7 +57,7 @@ struct PositionCardView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
-            if !stacked { Spacer(minLength: Spacing.sm) }
+            Spacer(minLength: Spacing.sm)
             Text(BinanceFormat.dollar(position.unrealized))
                 .font(Typography.figure)
                 .foregroundStyle(BinanceFormat.tone(position.unrealized).color)
@@ -76,17 +69,13 @@ struct PositionCardView: View {
     }
 
     private var actionRow: some View {
-        let layout =
-            stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.md))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.md))
-        return layout {
+        HStack(alignment: .center, spacing: Spacing.md) {
             DisclosureButton(
                 title: BinanceMessages.positionDetails, isExpanded: detailsOpen,
                 accessibilityIdentifier: "binance.position.\(idKey).details.toggle",
                 action: onToggleDetails
             )
-            if !stacked { Spacer(minLength: 0) }
+            Spacer(minLength: 0)
             manualClose
         }
     }
@@ -114,7 +103,7 @@ struct PositionCardView: View {
         let d = position.priceDecimals
         let q = position.qtyDecimals
         return LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.md), count: stacked ? 1 : 3),
+            columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.md), count: 3),
             spacing: Spacing.md
         ) {
             metric(

@@ -10,7 +10,7 @@ final class FundTests: XCTestCase {
 
     @MainActor
     func testDefaultLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("fund.summary.value", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("fund.summary.value", in: app).label, "¥30,042.23")
         XCTAssertEqual(item("fund.summary.daily", in: app).label, "当日收益 +210.49")
@@ -41,21 +41,11 @@ final class FundTests: XCTestCase {
 
     @MainActor
     func testDefaultDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("fund.summary.value", in: app).waitForExistence(timeout: 12))
         attachScreenshot("fund-default-dark-standard")
         app.swipeUp()
         attachScreenshot("fund-default-dark-scrolled")
-    }
-
-    @MainActor
-    func testDefaultAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("fund.summary.value", in: app).waitForExistence(timeout: 12))
-        XCTAssertTrue(item("fund.sort", in: app).exists, "大字号下排序菜单仍然在")
-        attachScreenshot("fund-default-light-xl")
-        app.swipeUp()
-        attachScreenshot("fund-default-light-xl-scrolled")
     }
 
     // MARK: 导航栏与分组
@@ -64,7 +54,7 @@ final class FundTests: XCTestCase {
     /// 导航栏按钮的热区由系统保证不小于 44 pt（无障碍树里量到的是玻璃按钮的可见部分，比热区小），所以这里不量尺寸。
     @MainActor
     func testPageActionsLiveInTheNavigationBar() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("fund.summary.value", in: app).waitForExistence(timeout: 12))
         let bar = app.navigationBars["基金"]
         XCTAssertTrue(bar.exists)
@@ -83,7 +73,7 @@ final class FundTests: XCTestCase {
     /// 持仓是一个分组列表：相邻两行只隔一条发丝线，不再是一张张分开的卡片。
     @MainActor
     func testHoldingsAreRowsOfOneGroup() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let first = item("fund.card.1", in: app)
         XCTAssertTrue(first.waitForExistence(timeout: 12))
         let second = item("fund.card.2", in: app)
@@ -96,7 +86,7 @@ final class FundTests: XCTestCase {
 
     @MainActor
     func testSortMenuReordersTheCards() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("fund.sort", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("fund.sort", in: app).label, sortReading("市值 ↓"))
 
@@ -120,14 +110,14 @@ final class FundTests: XCTestCase {
 
     @MainActor
     func testSortAndCollapseAreRemembered() {
-        let first = launch(.light, .standard)
+        let first = launch(.light)
         XCTAssertTrue(item("fund.sort", in: first).waitForExistence(timeout: 12))
         choose("总收益", in: first)
         XCTAssertEqual(item("fund.sort", in: first).label, sortReading("总收益 ↓"))
         first.terminate()
 
         // 第二次启动不盖偏好：排序是上一次选的。
-        let second = launchTool("fund", .light, .standard)
+        let second = launchTool("fund", .light)
         XCTAssertTrue(item("fund.sort", in: second).waitForExistence(timeout: 12))
         XCTAssertEqual(item("fund.sort", in: second).label, sortReading("总收益 ↓"), "下次进来还是上次选的排序")
         XCTAssertEqual(cardOrder(in: second), [1, 2, 4, 3])
@@ -135,7 +125,7 @@ final class FundTests: XCTestCase {
         XCTAssertEqual(item("fund.holdings.toggle", in: second).value as? String, "已折叠")
         second.terminate()
 
-        let third = launchTool("fund", .light, .standard)
+        let third = launchTool("fund", .light)
         XCTAssertTrue(item("fund.holdings.toggle", in: third).waitForExistence(timeout: 12))
         XCTAssertEqual(item("fund.holdings.toggle", in: third).value as? String, "已折叠", "折叠状态也记着")
         XCTAssertFalse(item("fund.card.1", in: third).exists)
@@ -150,7 +140,7 @@ final class FundTests: XCTestCase {
 
     @MainActor
     func testHoldingsCanBeCollapsed() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("fund.card.1", in: app).waitForExistence(timeout: 12))
         item("fund.holdings.toggle", in: app).tap()
         XCTAssertEqual(item("fund.holdings.toggle", in: app).value as? String, "已折叠")
@@ -167,7 +157,7 @@ final class FundTests: XCTestCase {
 
     @MainActor
     func testEmptyExplainsHowToStart() {
-        let app = launch(.light, .standard, scenario: "empty")
+        let app = launch(.light, scenario: "empty")
         XCTAssertTrue(app.staticTexts["还没有持仓，点「添加基金」开始记账。"].waitForExistence(timeout: 12))
         XCTAssertFalse(item("fund.summary.value", in: app).exists, "没有基金时不摆汇总的数")
         XCTAssertTrue(item("fund.holdings.empty", in: app).exists)
@@ -178,7 +168,7 @@ final class FundTests: XCTestCase {
     /// 空状态里带一个按钮，直接打开「添加基金」，不必再去找导航栏里的加号。
     @MainActor
     func testEmptyOffersToAddAFundRightThere() {
-        let app = launch(.light, .standard, scenario: "empty")
+        let app = launch(.light, scenario: "empty")
         let action = item("emptyState.action", in: app)
         XCTAssertTrue(action.waitForExistence(timeout: 12))
         XCTAssertEqual(action.label, "添加基金")
@@ -188,14 +178,14 @@ final class FundTests: XCTestCase {
 
     @MainActor
     func testEmptyDark() {
-        let app = launch(.dark, .standard, scenario: "empty")
+        let app = launch(.dark, scenario: "empty")
         XCTAssertTrue(app.staticTexts["还没有持仓，点「添加基金」开始记账。"].waitForExistence(timeout: 12))
         attachScreenshot("fund-empty-dark-standard")
     }
 
     @MainActor
     func testOnlyArchivedFundsShowTheHistoryNote() {
-        let app = launch(.light, .standard, scenario: "history-only")
+        let app = launch(.light, scenario: "history-only")
         let note = item("fund.historyOnly", in: app)
         XCTAssertTrue(note.waitForExistence(timeout: 12))
         XCTAssertEqual(note.label, "当前没有在持仓的基金；以下为历史汇总，尚无净值日。")
@@ -208,7 +198,7 @@ final class FundTests: XCTestCase {
 
     @MainActor
     func testBehindAndDegradedCalendarAreSaid() {
-        let app = launch(.light, .standard, scenario: "nav-behind")
+        let app = launch(.light, scenario: "nav-behind")
         XCTAssertTrue(item("fund.summary.behind", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("fund.summary.behind", in: app).label, "等待净值公布")
         XCTAssertEqual(item("fund.summary.degraded", in: app).label, "取不到节假日数据，开放日按周一到周五估算")
@@ -218,14 +208,14 @@ final class FundTests: XCTestCase {
 
     @MainActor
     func testBehindDark() {
-        let app = launch(.dark, .standard, scenario: "nav-behind")
+        let app = launch(.dark, scenario: "nav-behind")
         XCTAssertTrue(item("fund.summary.behind", in: app).waitForExistence(timeout: 12))
         attachScreenshot("fund-behind-dark-standard")
     }
 
     @MainActor
     func testLoadFailureExplainsAndOffersRetry() {
-        let app = launch(.light, .standard, scenario: "error")
+        let app = launch(.light, scenario: "error")
         XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["无法读取持仓"].exists)
         XCTAssertTrue(app.staticTexts["基金服务暂时读不出持仓"].exists, "写服务器的原话")
@@ -239,7 +229,7 @@ final class FundTests: XCTestCase {
 
     @MainActor
     func testLoadFailureDark() {
-        let app = launch(.dark, .standard, scenario: "error")
+        let app = launch(.dark, scenario: "error")
         XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 12))
         attachScreenshot("fund-error-dark-standard")
     }
@@ -247,7 +237,7 @@ final class FundTests: XCTestCase {
     /// 第一次读还没回来时各块是骨架：汇总、持仓与收益各占自己的位置，不是整页一个转圈；导航栏里的操作一开始就在。
     @MainActor
     func testLoadingShowsSkeletonsInsteadOfASpinner() {
-        let app = launch(.light, .standard, scenario: "loading")
+        let app = launch(.light, scenario: "loading")
         let skeletons = app.descendants(matching: .any).matching(identifier: "loadState.loading")
         XCTAssertTrue(skeletons.firstMatch.waitForExistence(timeout: 12))
         XCTAssertGreaterThanOrEqual(skeletons.count, 3, "汇总、持仓、收益各是一块骨架")
@@ -259,7 +249,7 @@ final class FundTests: XCTestCase {
 
     @MainActor
     func testLoadingDark() {
-        let app = launch(.dark, .standard, scenario: "loading")
+        let app = launch(.dark, scenario: "loading")
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "loadState.loading").firstMatch
                 .waitForExistence(timeout: 12))
@@ -270,10 +260,10 @@ final class FundTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
         launchTool(
-            "fund", appearance, size, scenario: scenario,
+            "fund", appearance, scenario: scenario,
             arguments: ["-fund.sort", "", "-fund.holdings.open", ""])
     }
 

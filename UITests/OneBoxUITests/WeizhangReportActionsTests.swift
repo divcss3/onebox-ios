@@ -11,7 +11,7 @@ final class WeizhangReportActionsTests: XCTestCase {
 
     @MainActor
     func testEveryCardOffersTheRightButtons() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("weizhang.report.3.plate", in: app).waitForExistence(timeout: 12))
 
         XCTAssertEqual(app.buttons["weizhang.report.3.view"].label, "查看详情 粤B11111")
@@ -35,7 +35,7 @@ final class WeizhangReportActionsTests: XCTestCase {
 
     @MainActor
     func testSubmitAsksOnceBeforeItGoes() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let submit = app.buttons["weizhang.report.3.submit"]
         tapWhenSettled(submit)
 
@@ -60,7 +60,7 @@ final class WeizhangReportActionsTests: XCTestCase {
 
     @MainActor
     func testConfirmingKeepsEveryActionOnOneLine() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(app.buttons["weizhang.report.3.submit"])
         XCTAssertTrue(app.buttons["weizhang.report.3.cancel"].waitForExistence(timeout: 5))
         let buttons = ["view", "cancel", "submit", "delete"].map { app.buttons["weizhang.report.3.\($0)"] }
@@ -75,7 +75,7 @@ final class WeizhangReportActionsTests: XCTestCase {
 
     @MainActor
     func testRetryingAFailedReportUsesTheSameTwoSteps() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let again = app.buttons["weizhang.report.1.submit"]
         XCTAssertTrue(scrollUntilHittable(again, in: app))
         tapWhenSettled(again)
@@ -86,7 +86,7 @@ final class WeizhangReportActionsTests: XCTestCase {
 
     @MainActor
     func testSubmitRefusedShowsTheServersWords() {
-        let app = launch(.light, .standard, scenario: "submit-failed")
+        let app = launch(.light, scenario: "submit-failed")
         let submit = app.buttons["weizhang.report.3.submit"]
         tapWhenSettled(submit)
         tapWhenSettled(submit)
@@ -101,7 +101,7 @@ final class WeizhangReportActionsTests: XCTestCase {
 
     @MainActor
     func testDeleteAsksOnceBeforeItGoes() {
-        let app = launch(.light, .standard, scenario: "reports-ambiguous")
+        let app = launch(.light, scenario: "reports-ambiguous")
         let delete = app.buttons["weizhang.report.1.delete"]
         tapWhenSettled(delete)
 
@@ -125,7 +125,7 @@ final class WeizhangReportActionsTests: XCTestCase {
 
     @MainActor
     func testDeleteRefusedShowsTheServersWords() {
-        let app = launch(.light, .standard, scenario: "delete-failed")
+        let app = launch(.light, scenario: "delete-failed")
         let delete = app.buttons["weizhang.report.2.delete"]
         tapWhenSettled(delete)
         tapWhenSettled(delete)
@@ -139,7 +139,7 @@ final class WeizhangReportActionsTests: XCTestCase {
 
     @MainActor
     func testOneQuestionPerCardAndCardsAreIndependent() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let submit3 = app.buttons["weizhang.report.3.submit"]
         let delete3 = app.buttons["weizhang.report.3.delete"]
         let submit2 = app.buttons["weizhang.report.2.submit"]
@@ -167,7 +167,7 @@ final class WeizhangReportActionsTests: XCTestCase {
 
     @MainActor
     func testConfirmingDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         let submit = app.buttons["weizhang.report.3.submit"]
         tapWhenSettled(submit)
         XCTAssertEqual(submit.label, "确认举报 粤B11111")
@@ -179,33 +179,13 @@ final class WeizhangReportActionsTests: XCTestCase {
         attachScreenshot("weizhang-report-delete-confirm-dark-standard")
     }
 
-    @MainActor
-    func testConfirmingAccessibilityXL() {
-        let app = launch(.light, .xl)
-        let submit = app.buttons["weizhang.report.3.submit"]
-        // 列表里没有地图，从正中起手：大字下列表很长，起手落在滚动条的把手上拖的就是滚动条、页面被拖回开头。
-        XCTAssertTrue(scrollUntilHittable(submit, in: app, x: 0.5))
-        attachScreenshot("weizhang-report-actions-light-xl")
-        tapWhenSettled(submit)
-        XCTAssertEqual(submit.label, "确认举报 粤B11111")
-        // 大字下三个按钮加「取消」放不进一行：竖着排，四个按钮都在卡片里；排版的好坏看截图。
-        XCTAssertTrue(app.buttons["weizhang.report.3.cancel"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["weizhang.report.3.view"].exists)
-        XCTAssertTrue(app.buttons["weizhang.report.3.delete"].exists)
-        let view = app.buttons["weizhang.report.3.view"].frame
-        let cancel = app.buttons["weizhang.report.3.cancel"].frame
-        XCTAssertEqual(view.minX, cancel.minX, accuracy: 1, "上下排时每一格一样宽、对齐，图标没有溢出到卡片的内边距里")
-        XCTAssertLessThan(view.maxY, cancel.minY + 1, "上下排：详情在取消上面")
-        attachScreenshot("weizhang-report-submit-confirm-light-xl")
-    }
-
     // MARK: 辅助
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("weizhang", appearance, size, scenario: scenario)
+        launchTool("weizhang", appearance, scenario: scenario)
     }
 
     @MainActor

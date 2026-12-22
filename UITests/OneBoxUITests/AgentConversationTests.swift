@@ -18,7 +18,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testOpeningAThreadShowsItsConversationFromTheLatest() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThread("fixture-thread-1", in: app)
 
         let last = item("agent.item.fixture-item-13", in: app)
@@ -36,7 +36,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testOpeningAThreadShowsASkeletonWhileItLoads() {
-        let app = launch(.light, .standard, scenario: "conversation-loading")
+        let app = launch(.light, scenario: "conversation-loading")
         openThread("fixture-thread-1", in: app)
         let loading = item("loadState.loading", in: app)
         XCTAssertTrue(loading.waitForExistence(timeout: 10), "会话还没读回来时是骨架")
@@ -47,7 +47,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testTheAnswerIsRenderedAsMarkdown() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThread("fixture-thread-1", in: app)
         let answer = item("agent.item.fixture-item-5", in: app)
         reveal(answer, in: app)
@@ -59,7 +59,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testOpeningACrowdedThreadStillStartsAtTheLatest() {
-        let app = launch(.light, .standard, scenario: "rich")
+        let app = launch(.light, scenario: "rich")
         openThread("fixture-thread-1", in: app)
         waitUntil(
             item("agent.turn.working", in: app), "hittable == true", "内容有好几屏，打开后仍在最新的地方：正在进行的回合在眼前",
@@ -72,7 +72,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testACommandStepExpandsToShowTheCommandAndItsOutput() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThread("fixture-thread-1", in: app)
         let toggle = item("agent.item.fixture-item-3.toggle", in: app)
         reveal(toggle, in: app)
@@ -94,7 +94,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testAFailedCommandSaysItsExitCode() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThread("fixture-thread-1", in: app)
         let toggle = item("agent.item.fixture-item-9.toggle", in: app)
         reveal(toggle, in: app)
@@ -103,7 +103,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testReasoningPlanChangeToolSearchAndNoticeRows() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThread("fixture-thread-1", in: app)
         let reasoning = item("agent.item.fixture-item-2.toggle", in: app)
         reveal(reasoning, in: app)
@@ -137,7 +137,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testOlderMessagesAreLoadedAndTheViewStaysWhereItWas() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThread("fixture-thread-1", in: app)
         let older = item("agent.conversation.older", in: app)
         reveal(older, in: app)
@@ -155,7 +155,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testRichConversationShowsEveryKindOfStep() {
-        let app = launch(.light, .standard, scenario: "rich")
+        let app = launch(.light, scenario: "rich")
         openThread("fixture-thread-1", in: app)
 
         let declined = item("agent.item.fixture-rich-item-3.toggle", in: app)
@@ -199,7 +199,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testRichConversationDark() {
-        let app = launch(.dark, .standard, scenario: "rich")
+        let app = launch(.dark, scenario: "rich")
         openThread("fixture-thread-1", in: app)
         let change = item("agent.item.fixture-rich-item-5.toggle", in: app)
         reveal(change, in: app)
@@ -214,24 +214,11 @@ final class AgentConversationTests: XCTestCase {
         attachScreenshot("agent-failed-dark-standard")
     }
 
-    @MainActor
-    func testConversationAccessibilityXL() {
-        let app = launch(.light, .xl)
-        openThread("fixture-thread-1", in: app)
-        waitUntil(
-            item("agent.item.fixture-item-13", in: app), "hittable == true", "放大字号后也从最新的地方看起", timeout: 12)
-        attachScreenshot("agent-conversation-light-xl")
-        let toggle = item("agent.item.fixture-item-9.toggle", in: app)
-        reveal(toggle, in: app)
-        expand(toggle, in: app)
-        attachScreenshot("agent-step-light-xl")
-    }
-
     // MARK: 跟着最新的内容
 
     @MainActor
     func testScrollToBottomButtonShowsWhileReadingARunningReply() {
-        let app = launch(.light, .standard, scenario: "rich")
+        let app = launch(.light, scenario: "rich")
         openThread("fixture-thread-1", in: app)
         let working = item("agent.turn.working", in: app)
         waitUntil(working, "hittable == true", "先停在最新的地方", timeout: 12)
@@ -254,7 +241,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testARunningThreadShowsItsWorkAndOffersStop() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThread("fixture-thread-2", in: app)
 
         let working = item("agent.turn.working", in: app)
@@ -280,7 +267,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testSendIsARoundButtonOnTheFieldsRow() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let input = item("agent.composer.input", in: app)
         XCTAssertTrue(input.waitForExistence(timeout: 12))
         let send = app.buttons["agent.composer.send"]
@@ -294,7 +281,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testWriteAccessRowKeepsItsStatusUnderTheLabel() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let toggle = app.switches["agent.composer.allowWrite"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 12))
         let access = item("agent.composer.access", in: app)
@@ -308,7 +295,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testComposerStopIsARoundButtonToo() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThread("fixture-thread-2", in: app)
         let stop = app.buttons["agent.composer.stop"]
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
@@ -323,7 +310,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testSendingToAnOpenThreadIsReadOnlyByDefault() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThread("fixture-thread-1", in: app)
         let send = app.buttons["agent.composer.send"]
         XCTAssertTrue(send.waitForExistence(timeout: 10))
@@ -346,7 +333,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testSendingWithWriteAccessSaysSoAndAsksForIt() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThread("fixture-thread-1", in: app)
         let toggle = app.switches["agent.composer.allowWrite"]
         tapSwitch(toggle)
@@ -365,7 +352,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testNewThreadIsCreatedAndOpened() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("agent.title", in: app).waitForExistence(timeout: 12))
         type("看一下磁盘占用最高的目录", into: app)
         tapWhenSettled(app.buttons["agent.composer.send"])
@@ -380,7 +367,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testNewThreadWithWriteAccessAsksForIt() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("agent.title", in: app).waitForExistence(timeout: 12))
         tapSwitch(app.switches["agent.composer.allowWrite"])
         type("把日志目录清理一下", into: app)
@@ -392,7 +379,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testTheComposerIsBlockedWhenCodexIsDown() {
-        let app = launch(.dark, .standard, scenario: "disconnected")
+        let app = launch(.dark, scenario: "disconnected")
         let blocked = item("agent.composer.blocked", in: app)
         XCTAssertTrue(blocked.waitForExistence(timeout: 12))
         XCTAssertEqual(blocked.label, "没连上 Codex 服务，暂时不能发消息")
@@ -406,7 +393,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testARefusedSendKeepsWhatWasTyped() {
-        let app = launch(.light, .standard, scenario: "send-busy")
+        let app = launch(.light, scenario: "send-busy")
         openThread("fixture-thread-1", in: app)
         type("继续", into: app)
         tapWhenSettled(app.buttons["agent.composer.send"])
@@ -421,7 +408,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testANewThreadThatCouldNotBeCreatedStaysOnTheNewPage() {
-        let app = launch(.light, .standard, scenario: "create-error")
+        let app = launch(.light, scenario: "create-error")
         XCTAssertTrue(item("agent.title", in: app).waitForExistence(timeout: 12))
         type("你好", into: app)
         tapWhenSettled(app.buttons["agent.composer.send"])
@@ -432,7 +419,7 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     func testAThreadThatIsGoneOffersANewOne() {
-        let app = launch(.light, .standard, scenario: "thread-gone")
+        let app = launch(.light, scenario: "thread-gone")
         openThread("fixture-thread-1", in: app)
         let gone = item("agent.conversation.gone", in: app)
         XCTAssertTrue(gone.waitForExistence(timeout: 10))
@@ -448,9 +435,9 @@ final class AgentConversationTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("agent", appearance, size, scenario: scenario)
+        launchTool("agent", appearance, scenario: scenario)
     }
 
     /// item 按无障碍标识找元素；同一个标识出现在好几处（每个回合都有用量行）时取第一个。

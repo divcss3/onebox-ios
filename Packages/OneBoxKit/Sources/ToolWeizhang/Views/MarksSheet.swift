@@ -10,7 +10,6 @@ struct MarksSheet: View {
     @State private var device: MarksDeviceModel?
     @Environment(\.weizhangDevice) private var services
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(api: any WeizhangMarksAPI) {
         self.api = api
@@ -144,18 +143,9 @@ struct MarksSheet: View {
         .disabled(list.busyID != 0 || list.clearing)
         .accessibilityLabel(WeizhangMessages.marksDeleteLabel(time))
         .accessibilityIdentifier("weizhang.mark.\(mark.id).delete")
-        return Group {
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    timeText
-                    deleteButton
-                }
-            } else {
-                HStack(spacing: Spacing.md) {
-                    timeText
-                    deleteButton
-                }
-            }
+        return HStack(spacing: Spacing.md) {
+            timeText
+            deleteButton
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.sm)

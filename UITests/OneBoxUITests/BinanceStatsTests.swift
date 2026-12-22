@@ -9,7 +9,7 @@ final class BinanceStatsTests: XCTestCase {
 
     @MainActor
     func testStatsShowTheFourPeriods() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         // 滚到最后一块统计露出来为止：「收益」整张卡的四块统计才都在屏幕里。
         reveal(item("binance.stats.tile.total", in: app), in: app)
         XCTAssertFalse(item("binance.stats.capital", in: app).exists, "收益卡上不再有资金文案")
@@ -29,7 +29,7 @@ final class BinanceStatsTests: XCTestCase {
 
     @MainActor
     func testANewLedgerOnlyHasThePendingSentence() {
-        let app = launch(.light, .standard, scenario: "flat")
+        let app = launch(.light, scenario: "flat")
         let pending = item("binance.stats.pending", in: app)
         reveal(pending, in: app)
         XCTAssertEqual(pending.label, "收益统计还在准备：OneBox 读到第一批收入流水之后就会显示。")
@@ -40,7 +40,7 @@ final class BinanceStatsTests: XCTestCase {
 
     @MainActor
     func testStatsDoNotNeedTheCloudService() {
-        let app = launch(.light, .standard, scenario: "cloud-unreachable")
+        let app = launch(.light, scenario: "cloud-unreachable")
         let tile = item("binance.stats.tile.today", in: app)
         reveal(tile, in: app)
         XCTAssertTrue(tile.exists)
@@ -48,7 +48,7 @@ final class BinanceStatsTests: XCTestCase {
 
     @MainActor
     func testAnUnconfiguredCloudServiceShowsPendingStats() {
-        let app = launch(.light, .standard, scenario: "not-configured")
+        let app = launch(.light, scenario: "not-configured")
         let pending = item("binance.stats.pending", in: app)
         reveal(pending, in: app)
         XCTAssertTrue(pending.exists, "没配置云服务就没有收益统计")
@@ -56,30 +56,18 @@ final class BinanceStatsTests: XCTestCase {
 
     @MainActor
     func testStatsInDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         reveal(item("binance.stats.tile.total", in: app), in: app)
         attachScreenshot("binance-stats-dark-standard")
-    }
-
-    @MainActor
-    func testStatsWithLargeText() {
-        let app = launch(.light, .xl)
-        reveal(item("binance.stats.tile.today", in: app), in: app)
-        attachScreenshot("binance-stats-light-xl")
-        for key in ["today", "month", "year", "total"] {
-            XCTAssertTrue(item("binance.stats.tile.\(key)", in: app).exists, key)
-        }
-        reveal(item("binance.stats.tile.total", in: app), in: app)
-        attachScreenshot("binance-stats-light-xl-tiles")
     }
 
     // MARK: 辅助
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("binance", appearance, size, scenario: scenario)
+        launchTool("binance", appearance, scenario: scenario)
     }
 
     @MainActor

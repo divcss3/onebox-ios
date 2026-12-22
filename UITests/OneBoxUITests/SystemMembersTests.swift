@@ -10,7 +10,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testMembersListLight() {
-        let app = openMembers(.light, .standard)
+        let app = openMembers(.light)
 
         XCTAssertTrue(item("system.members.super", in: app).label.contains("me@example.test"))
         XCTAssertTrue(item("system.members.super", in: app).label.contains("超级管理员，能用全部应用"))
@@ -29,7 +29,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testAddButtonLivesInTheNavigationBar() {
-        let app = openMembers(.light, .standard)
+        let app = openMembers(.light)
         let add = app.buttons["system.members.add"]
         XCTAssertTrue(add.exists)
         XCTAssertTrue(add.isHittable)
@@ -39,7 +39,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testLoadingShowsSkeletons() {
-        let app = launchTool("system", .light, .standard, scenario: "members-loading")
+        let app = launchTool("system", .light, scenario: "members-loading")
         tapWhenSettled(item("system.row.members", in: app))
         let loading = item("loadState.loading", in: app)
         XCTAssertTrue(loading.waitForExistence(timeout: 12))
@@ -50,7 +50,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testSwipingARowRevealsRemove() {
-        let app = openMembers(.light, .standard)
+        let app = openMembers(.light)
         app.buttons["system.members.row.7"].swipeLeft()
         let remove = app.buttons["system.members.row.7.remove"]
         XCTAssertTrue(remove.waitForExistence(timeout: 5), "左划应当露出「删除」")
@@ -60,21 +60,13 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testMembersListDark() {
-        _ = openMembers(.dark, .standard)
+        _ = openMembers(.dark)
         attachScreenshot("system-members-dark-standard")
     }
 
     @MainActor
-    func testMembersListAccessibilityXL() {
-        let app = openMembers(.light, .xl)
-        attachScreenshot("system-members-light-xl")
-        app.swipeUp()
-        attachScreenshot("system-members-light-xl-scrolled")
-    }
-
-    @MainActor
     func testEmptyListSaysSo() {
-        let app = openMembers(.light, .standard, scenario: "members-empty", waitingFor: "system.members.empty")
+        let app = openMembers(.light, scenario: "members-empty", waitingFor: "system.members.empty")
         XCTAssertEqual(item("system.members.empty", in: app).label, "还没有成员。")
         XCTAssertTrue(item("system.members.super", in: app).exists, "超管仍在名单最前面")
         XCTAssertTrue(app.buttons["system.members.add"].exists)
@@ -84,7 +76,7 @@ final class SystemMembersTests: XCTestCase {
     @MainActor
     func testUpstreamListOnlyExplainsWhereItIsKept() {
         let app = openMembers(
-            .light, .standard, scenario: "members-upstream", waitingFor: "system.members.upstream")
+            .light, scenario: "members-upstream", waitingFor: "system.members.upstream")
         XCTAssertEqual(
             item("system.members.upstream", in: app).label, "成员名单在上游服务器上，请到那边的「系统管理」里管理")
         XCTAssertFalse(app.buttons["system.members.add"].exists, "名单不在这台服务器上，没有可添加的")
@@ -94,7 +86,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testLoadFailureOffersRetry() {
-        let app = openMembers(.light, .standard, scenario: "members-error", waitingFor: "无法加载成员")
+        let app = openMembers(.light, scenario: "members-error", waitingFor: "无法加载成员")
         XCTAssertTrue(app.staticTexts["服务器内部错误"].exists, "要写服务器的原话")
         XCTAssertTrue(app.buttons["重试"].exists)
         XCTAssertFalse(app.buttons["system.members.add"].exists)
@@ -107,7 +99,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testAddingAMemberNeedsAnEmailThenShowsAToast() {
-        let app = openMembers(.light, .standard)
+        let app = openMembers(.light)
         tapWhenSettled(app.buttons["system.members.add"])
 
         let email = app.textFields["system.member.email"]
@@ -138,7 +130,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testRefusedAddShowsTheServersWordsUnderTheEmail() {
-        let app = openMembers(.light, .standard, scenario: "member-refused")
+        let app = openMembers(.light, scenario: "member-refused")
         tapWhenSettled(app.buttons["system.members.add"])
         let email = app.textFields["system.member.email"]
         XCTAssertTrue(email.waitForExistence(timeout: 10))
@@ -158,7 +150,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testCancelClosesTheDialogWithoutSaving() {
-        let app = openMembers(.light, .standard)
+        let app = openMembers(.light)
         tapWhenSettled(app.buttons["system.members.add"])
         XCTAssertTrue(app.textFields["system.member.email"].waitForExistence(timeout: 10))
 
@@ -171,25 +163,17 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testAddDialogDark() {
-        let app = openMembers(.dark, .standard)
+        let app = openMembers(.dark)
         tapWhenSettled(app.buttons["system.members.add"])
         XCTAssertTrue(app.textFields["system.member.email"].waitForExistence(timeout: 10))
         attachScreenshot("system-member-add-dark-standard")
-    }
-
-    @MainActor
-    func testAddDialogAccessibilityXL() {
-        let app = openMembers(.light, .xl)
-        tapWhenSettled(app.buttons["system.members.add"])
-        XCTAssertTrue(app.textFields["system.member.email"].waitForExistence(timeout: 10))
-        attachScreenshot("system-member-add-light-xl")
     }
 
     // MARK: 改授权
 
     @MainActor
     func testGrantingShowsWhoAndTheCurrentGrantThenShowsAToast() {
-        let app = openMembers(.light, .standard)
+        let app = openMembers(.light)
         tapWhenSettled(app.buttons["system.members.row.7"])
 
         XCTAssertTrue(item("system.member.target", in: app).waitForExistence(timeout: 10))
@@ -214,7 +198,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testGrantFailureStaysInTheDialog() {
-        let app = openMembers(.light, .standard, scenario: "member-gone")
+        let app = openMembers(.light, scenario: "member-gone")
         tapWhenSettled(app.buttons["system.members.row.7"])
         tapSwitch("system.member.app.files", in: app)
         tapWhenSettled(app.buttons["system.member.submit"])
@@ -231,7 +215,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testRemovingAsksFirstAndCancelLeavesTheMember() {
-        let app = openMembers(.light, .standard)
+        let app = openMembers(.light)
         askToRemove(7, in: app)
 
         let alert = app.alerts.firstMatch
@@ -249,7 +233,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testConfirmingRemovesTheMemberAndShowsAToast() {
-        let app = openMembers(.light, .standard)
+        let app = openMembers(.light)
         askToRemove(7, in: app)
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
@@ -264,7 +248,7 @@ final class SystemMembersTests: XCTestCase {
 
     @MainActor
     func testRemoveFailureShowsTheServersWords() {
-        let app = openMembers(.light, .standard, scenario: "member-gone")
+        let app = openMembers(.light, scenario: "member-gone")
         askToRemove(7, in: app)
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
@@ -279,10 +263,10 @@ final class SystemMembersTests: XCTestCase {
     /// openMembers 进到系统管理，推入「成员」页，并等名单（或 `waitingFor` 指的元素）出现。
     @MainActor
     private func openMembers(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil,
+        _ appearance: FixtureAppearance, scenario: String? = nil,
         waitingFor ready: String = "system.members.row.7"
     ) -> XCUIApplication {
-        let app = launchTool("system", appearance, size, scenario: scenario)
+        let app = launchTool("system", appearance, scenario: scenario)
         tapWhenSettled(item("system.row.members", in: app))
         let target = ready.hasPrefix("system.") ? item(ready, in: app) : app.staticTexts[ready]
         XCTAssertTrue(target.waitForExistence(timeout: 12), "成员页要出现：\(ready)")

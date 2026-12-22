@@ -13,15 +13,12 @@ struct FileRowView: View {
     let onAskDelete: () -> Void
 
     @Environment(\.openURL) private var openURL
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// tileSize 是图标块的边长；固定值：块里只放一个符号，随字号放大只会把图标撑成一大块。
     private static let tileSize: CGFloat = 40
 
-    /// separatorInset 让行间的分隔线从文字的左边起：图标块在左边时要让开它，辅助功能字号下图标换到文字上面，就从内边距起。
-    static func separatorInset(isAccessibilitySize: Bool) -> CGFloat {
-        isAccessibilitySize ? Spacing.lg : Spacing.lg + tileSize + Spacing.md
-    }
+    /// separatorInset 让行间的分隔线从文字的左边起：图标块在左边，要让开它。
+    static let separatorInset = Spacing.lg + tileSize + Spacing.md
 
     private var viewURL: URL? { PublicFileURL.make(server: server.address, name: file.name) }
     private var downloadURL: URL? { PublicFileURL.make(server: server.address, name: file.name, download: true) }
@@ -69,20 +66,10 @@ struct FileRowView: View {
     }
 
     private var rowContent: some View {
-        Group {
-            if typeSize.isAccessibilitySize {
-                // 大字号下并排只剩窄窄一条文字，图标挪到文字上面，文字占满整行。
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    icon
-                    texts
-                }
-            } else {
-                HStack(alignment: .top, spacing: Spacing.md) {
-                    icon
-                    texts
-                    Spacer(minLength: 0)
-                }
-            }
+        HStack(alignment: .top, spacing: Spacing.md) {
+            icon
+            texts
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.md)
@@ -105,8 +92,7 @@ struct FileRowView: View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(file.originalName)
                 .font(Typography.rowTitle.weight(.medium))
-                // 大字号下一行只放得下几个字，多给两行；平时一行、中间省略，扩展名还看得见。
-                .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                .lineLimit(1)
                 .truncationMode(.middle)
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(.ink)

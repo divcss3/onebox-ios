@@ -4,7 +4,6 @@ import SwiftUI
 /// BinanceBannerView 是页面顶部的一条横幅：淡红底加警示图标，标题、说明，可再带一句补充和一个按钮。
 /// 样子与 `InlineAlert` 一致；这里自己写是因为币安页上同时可能有好几条（云服务的问题、连接、读取失败、操作结果不确定），
 /// 每条要有自己的标识，`InlineAlert` 的标识是固定的。
-/// 字号放大后图标与标题排一行、说明与按钮占满整行宽：图标独占一列的话，说明被挤成窄窄的一条，折很多行。
 struct BinanceBannerView: View {
     struct Action {
         let title: String
@@ -18,30 +17,15 @@ struct BinanceBannerView: View {
     var note: String?
     var action: Action?
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Spacing.md) {
-                    HStack(alignment: .top, spacing: Spacing.md) {
-                        icon
-                        titleText
-                    }
+        HStack(alignment: .top, spacing: Spacing.md) {
+            icon
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    titleText
                     details
-                    actionButton
                 }
-            } else {
-                HStack(alignment: .top, spacing: Spacing.md) {
-                    icon
-                    VStack(alignment: .leading, spacing: Spacing.md) {
-                        VStack(alignment: .leading, spacing: Spacing.xs) {
-                            titleText
-                            details
-                        }
-                        actionButton
-                    }
-                }
+                actionButton
             }
         }
         .padding(Spacing.lg)

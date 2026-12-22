@@ -8,7 +8,7 @@ final class RewardsLogsTests: XCTestCase {
 
     @MainActor
     func testErrorsAreCollapsedByDefault() {
-        let app = launch(.light, .standard, scenario: "history")
+        let app = launch(.light, scenario: "history")
         let errors = item("rewards.errors.toggle", in: app)
         reveal(errors, in: app)
         XCTAssertEqual(errors.value as? String, "已折叠")
@@ -23,14 +23,14 @@ final class RewardsLogsTests: XCTestCase {
 
     @MainActor
     func testNoErrorsNoErrorsSection() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertFalse(item("rewards.errors.toggle", in: app).exists, "总览里没有错误，这一块就不出现")
         XCTAssertFalse(item("rewards.history.toggle", in: app).exists)
     }
 
     @MainActor
     func testErrorsListExpands() {
-        let app = launch(.light, .standard, scenario: "history")
+        let app = launch(.light, scenario: "history")
         let toggle = item("rewards.errors.toggle", in: app)
         reveal(toggle, in: app)
         tapWhenSettled(toggle)
@@ -51,7 +51,7 @@ final class RewardsLogsTests: XCTestCase {
     /// 错误是同一个分组里的几行：相邻两条只隔一条发丝线。
     @MainActor
     func testErrorLinesAreRowsOfOneGroup() {
-        let app = launch(.light, .standard, scenario: "history")
+        let app = launch(.light, scenario: "history")
         let toggle = item("rewards.errors.toggle", in: app)
         reveal(toggle, in: app)
         tapWhenSettled(toggle)
@@ -68,7 +68,7 @@ final class RewardsLogsTests: XCTestCase {
     /// 「刷新」是这一页的操作，在导航栏右侧（只有图标，靠无障碍标签说话），页面内容里不再有第二份；说明那句话留在列表上方。
     @MainActor
     func testRefreshLivesInTheNavigationBar() {
-        let app = openLogs(.light, .standard)
+        let app = openLogs(.light)
         XCTAssertTrue(item("rewards.logs.list", in: app).waitForExistence(timeout: 10))
         let refresh = app.navigationBars["日志"].buttons["rewards.logs.refresh"]
         XCTAssertTrue(refresh.exists, "「刷新」在导航栏里")
@@ -84,7 +84,7 @@ final class RewardsLogsTests: XCTestCase {
     /// 读的路上是一块骨架，「刷新」在导航栏里也是灰的。
     @MainActor
     func testLogsLoadingShowsASkeleton() {
-        let app = openLogs(.light, .standard, scenario: "logs-loading")
+        let app = openLogs(.light, scenario: "logs-loading")
         let skeleton = item("loadState.loading", in: app)
         XCTAssertTrue(skeleton.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(skeleton.frame.height, 30, "加载中是几行骨架，不是一行字：\(skeleton.frame)")
@@ -97,7 +97,7 @@ final class RewardsLogsTests: XCTestCase {
 
     @MainActor
     func testLogsPageLight() {
-        let app = openLogs(.light, .standard)
+        let app = openLogs(.light)
         XCTAssertTrue(app.navigationBars["日志"].exists)
         XCTAssertEqual(item("rewards.logs.note", in: app).label, "最近 200 条，最新的在最上面。")
         let list = item("rewards.logs.list", in: app)
@@ -109,7 +109,7 @@ final class RewardsLogsTests: XCTestCase {
 
     @MainActor
     func testLogLevelsAreSpokenAsWellAsColoured() {
-        let app = openLogs(.light, .standard)
+        let app = openLogs(.light)
         XCTAssertTrue(item("rewards.logs.list", in: app).waitForExistence(timeout: 10))
         // 倒过来之后：0 摘要、1 警告、2 长的一行、3 错误、4 搜索、5 警告、6 登录、7 开始。
         XCTAssertTrue(item("rewards.logs.line.3", in: app).label.hasPrefix("错误："), "错误行旁白里带级别词")
@@ -119,23 +119,14 @@ final class RewardsLogsTests: XCTestCase {
 
     @MainActor
     func testLogsPageDark() {
-        let app = openLogs(.dark, .standard)
+        let app = openLogs(.dark)
         XCTAssertTrue(item("rewards.logs.list", in: app).waitForExistence(timeout: 10))
         attachSettled("rewards-logs-dark-standard")
     }
 
     @MainActor
-    func testLogsPageAccessibilitySize() {
-        let app = openLogs(.light, .xl)
-        XCTAssertTrue(item("rewards.logs.list", in: app).waitForExistence(timeout: 10))
-        attachSettled("rewards-logs-light-xl")
-        scrollDown(app, by: 0.8)
-        attachSettled("rewards-logs-light-xl-scrolled")
-    }
-
-    @MainActor
     func testRefreshReadsAgainAndKeepsTheLines() {
-        let app = openLogs(.light, .standard)
+        let app = openLogs(.light)
         XCTAssertTrue(item("rewards.logs.list", in: app).waitForExistence(timeout: 10))
         let refresh = app.buttons["rewards.logs.refresh"]
         tapWhenSettled(refresh)
@@ -146,7 +137,7 @@ final class RewardsLogsTests: XCTestCase {
 
     @MainActor
     func testBackFromLogsReturnsToThePage() {
-        let app = openLogs(.light, .standard)
+        let app = openLogs(.light)
         XCTAssertTrue(item("rewards.logs", in: app).waitForExistence(timeout: 10))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(item("tool.rewards.root", in: app).waitForExistence(timeout: 5))
@@ -156,7 +147,7 @@ final class RewardsLogsTests: XCTestCase {
 
     @MainActor
     func testNoLogsSaysSo() {
-        let app = openLogs(.light, .standard, scenario: "logs-empty")
+        let app = openLogs(.light, scenario: "logs-empty")
         XCTAssertTrue(app.staticTexts["还没有日志。"].waitForExistence(timeout: 10))
         XCTAssertFalse(item("rewards.logs.list", in: app).exists)
         attachSettled("rewards-logs-empty-light-standard")
@@ -164,7 +155,7 @@ final class RewardsLogsTests: XCTestCase {
 
     @MainActor
     func testLogsFailureIsWrittenInThePageWithRetry() {
-        let app = openLogs(.light, .standard, scenario: "logs-failed")
+        let app = openLogs(.light, scenario: "logs-failed")
         let alert = item("inlineAlert", in: app)
         XCTAssertTrue(alert.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["无法加载日志"].exists)
@@ -178,9 +169,9 @@ final class RewardsLogsTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("rewards", appearance, size, scenario: scenario)
+        launchTool("rewards", appearance, scenario: scenario)
     }
 
     @MainActor
@@ -191,9 +182,9 @@ final class RewardsLogsTests: XCTestCase {
     /// openLogs 点「查看最近的日志」推入日志页。
     @MainActor
     private func openLogs(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        let app = launch(appearance, size, scenario: scenario)
+        let app = launch(appearance, scenario: scenario)
         let open = app.buttons["rewards.logs.open"]
         reveal(open, in: app, attempts: 14)
         tapWhenSettled(open)

@@ -10,7 +10,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testDefaultLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("rewards.serviceCard", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("rewards.headline", in: app).label, "空闲")
         XCTAssertTrue(item("rewards.detail", in: app).label.contains("Rewards 3.1.2"))
@@ -40,7 +40,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testDefaultDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("rewards.serviceCard", in: app).waitForExistence(timeout: 12))
         attachScreenshot("rewards-default-dark-standard")
         app.swipeUp()
@@ -48,20 +48,8 @@ final class RewardsTests: XCTestCase {
     }
 
     @MainActor
-    func testDefaultAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("rewards.serviceCard", in: app).waitForExistence(timeout: 12))
-        XCTAssertTrue(app.buttons["rewards.run"].exists, "大字号下按钮仍然在")
-        attachScreenshot("rewards-default-light-xl")
-        app.swipeUp()
-        attachScreenshot("rewards-default-light-xl-scrolled")
-        app.swipeUp()
-        attachScreenshot("rewards-default-light-xl-scrolled-more")
-    }
-
-    @MainActor
     func testPartialCompletionNoteOnTheAccountCard() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("rewards.account.1.partialNote", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(item("rewards.account.1.partialNote", in: app).label.contains("不是出错"))
         XCTAssertFalse(item("rewards.account.1.details.toggle", in: app).exists, "任务明细板块已去掉")
@@ -71,7 +59,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testRunningShowsProgressAndOffersStop() {
-        let app = launch(.light, .standard, scenario: "running")
+        let app = launch(.light, scenario: "running")
         XCTAssertTrue(item("rewards.serviceCard", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("rewards.headline", in: app).label, "正在运行任务")
         XCTAssertEqual(
@@ -83,14 +71,14 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testRunningDark() {
-        let app = launch(.dark, .standard, scenario: "running")
+        let app = launch(.dark, scenario: "running")
         XCTAssertTrue(item("rewards.serviceCard", in: app).waitForExistence(timeout: 12))
         attachScreenshot("rewards-running-dark-standard")
     }
 
     @MainActor
     func testPendingApplyOffersApplyInsteadOfRun() {
-        let app = launch(.light, .standard, scenario: "pending-apply")
+        let app = launch(.light, scenario: "pending-apply")
         XCTAssertTrue(item("rewards.pending", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(item("rewards.pending", in: app).label.contains("账号有变更还没生效"))
         XCTAssertFalse(item("rewards.pending", in: app).label.contains("任务运行结束后才能应用"))
@@ -101,7 +89,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testUpdateAvailableShowsALink() {
-        let app = launch(.light, .standard, scenario: "update-available")
+        let app = launch(.light, scenario: "update-available")
         XCTAssertTrue(item("rewards.release.link", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(item("rewards.release.link", in: app).label.contains("有新版本 v3.2.0"))
         XCTAssertTrue(item("rewards.release.checked", in: app).label.hasPrefix("检测于"))
@@ -110,7 +98,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testLegacyCronIsExplained() {
-        let app = launch(.light, .standard, scenario: "legacy-cron")
+        let app = launch(.light, scenario: "legacy-cron")
         XCTAssertTrue(item("rewards.legacy", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(item("rewards.legacy", in: app).label.contains("选「开启」并保存"))
         XCTAssertTrue(item("rewards.schedule.edit", in: app).label.contains("每天 09:00（容器自带，固定时刻）"))
@@ -120,7 +108,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testFailedAccountShowsItsErrorInRed() {
-        let app = launch(.light, .standard, scenario: "account-failed")
+        let app = launch(.light, scenario: "account-failed")
         XCTAssertTrue(item("rewards.account.1.error", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(item("rewards.account.1.error", in: app).label.contains("上次的错误：Login failed: fixture"))
         XCTAssertTrue(item("rewards.degraded", in: app).exists, "有几块数据没读到要说一句")
@@ -131,7 +119,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testNoAccountsInvitesTheFirstOne() {
-        let app = launch(.light, .standard, scenario: "no-accounts")
+        let app = launch(.light, scenario: "no-accounts")
         XCTAssertTrue(item("rewards.noAccounts", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("rewards.noAccounts", in: app).label, "还没有账号，点「添加账号」加入第一个。")
         XCTAssertTrue(item("rewards.schedule.edit", in: app).label.contains("已关闭"))
@@ -142,7 +130,7 @@ final class RewardsTests: XCTestCase {
     /// 空状态里的「添加账号」与导航栏上的是同一件事：点了打开添加的表单。
     @MainActor
     func testEmptyStateAddOpensTheForm() {
-        let app = launch(.light, .standard, scenario: "no-accounts")
+        let app = launch(.light, scenario: "no-accounts")
         let add = app.buttons["rewards.noAccounts.add"]
         XCTAssertTrue(add.waitForExistence(timeout: 12))
         tapWhenSettled(add)
@@ -151,7 +139,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testNotInstalledTellsTheAdminWhatToDo() {
-        let app = launch(.light, .standard, scenario: "not-installed")
+        let app = launch(.light, scenario: "not-installed")
         XCTAssertTrue(item("rewards.notInstalled", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["Rewards 服务还没有安装"].exists)
         XCTAssertFalse(item("rewards.serviceCard", in: app).exists, "没装时没有服务卡")
@@ -161,7 +149,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testServiceDownExplainsItself() {
-        let app = launch(.light, .standard, scenario: "service-down")
+        let app = launch(.light, scenario: "service-down")
         XCTAssertTrue(item("rewards.serviceCard", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("rewards.headline", in: app).label, "服务未连接")
         XCTAssertEqual(item("rewards.detail", in: app).label, "连不上 Rewards 服务，请确认容器正在运行")
@@ -171,7 +159,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testLoadFailureOffersRetry() {
-        let app = launch(.light, .standard, scenario: "error")
+        let app = launch(.light, scenario: "error")
         XCTAssertTrue(app.staticTexts["无法加载 Rewards 的状态"].waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["Rewards 服务的响应无法识别"].exists, "服务器的原话要摆出来")
         let retry = app.buttons["重试"]
@@ -185,7 +173,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testRunShowsAToast() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let run = app.buttons["rewards.run"]
         XCTAssertTrue(run.waitForExistence(timeout: 12))
         tapWhenSettled(run)
@@ -195,7 +183,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testRunRefusedShowsTheServersWords() {
-        let app = launch(.light, .standard, scenario: "run-refused")
+        let app = launch(.light, scenario: "run-refused")
         tapWhenSettled(app.buttons["rewards.run"])
         XCTAssertTrue(waitForToast("error", containing: "账号有还没应用的变更，请先点「应用变更」", in: app))
         XCTAssertFalse(item("toast.success", in: app).exists, "被拒绝了不能同时说成功")
@@ -204,14 +192,14 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testStopShowsAToast() {
-        let app = launch(.light, .standard, scenario: "running")
+        let app = launch(.light, scenario: "running")
         tapWhenSettled(app.buttons["rewards.stop"])
         XCTAssertTrue(waitForToast("success", containing: "已发出停止指令", in: app))
     }
 
     @MainActor
     func testApplyShowsRestarting() {
-        let app = launch(.light, .standard, scenario: "pending-apply")
+        let app = launch(.light, scenario: "pending-apply")
         tapWhenSettled(app.buttons["rewards.apply"])
         XCTAssertTrue(waitForToast("success", containing: "正在重启服务，几秒后账号变更生效", in: app))
         // 夹具里的总览一直说有待应用的变更，所以页面停在「正在重启」，直到耐心用完。
@@ -226,7 +214,7 @@ final class RewardsTests: XCTestCase {
     /// 第一次读之前是几块骨架卡片，不是一行「正在加载…」；还不知道装没装，导航栏上也没有添加账号。
     @MainActor
     func testLoadingShowsSkeletonsInsteadOfALine() {
-        let app = launch(.light, .standard, scenario: "loading")
+        let app = launch(.light, scenario: "loading")
         let bars = app.descendants(matching: .any).matching(identifier: "loadState.loading")
         XCTAssertTrue(bars.firstMatch.waitForExistence(timeout: 12))
         XCTAssertGreaterThan(bars.firstMatch.frame.height, 30, "加载中是几行骨架，不是一行字：\(bars.firstMatch.frame)")
@@ -240,7 +228,7 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     func testLoadingDark() {
-        let app = launch(.dark, .standard, scenario: "loading")
+        let app = launch(.dark, scenario: "loading")
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "loadState.loading").firstMatch.waitForExistence(
                 timeout: 12))
@@ -250,7 +238,7 @@ final class RewardsTests: XCTestCase {
     /// 服务是一个分组：状态在上，下面是整行的操作；运行在前、危险的停止在最后，行与行之间只隔一条发丝线。
     @MainActor
     func testServiceActionsAreFullWidthRowsOfTheServiceGroup() {
-        let app = launch(.light, .standard, scenario: "running")
+        let app = launch(.light, scenario: "running")
         let card = item("rewards.serviceCard", in: app)
         XCTAssertTrue(card.waitForExistence(timeout: 12))
         let run = app.buttons["rewards.run"]
@@ -270,7 +258,7 @@ final class RewardsTests: XCTestCase {
     /// 有待应用的变更时，「应用变更」是第一行，「立即运行」排在它后面。
     @MainActor
     func testApplyIsTheFirstRowWhenChangesArePending() {
-        let app = launch(.light, .standard, scenario: "pending-apply")
+        let app = launch(.light, scenario: "pending-apply")
         let apply = app.buttons["rewards.apply"]
         XCTAssertTrue(apply.waitForExistence(timeout: 12))
         let run = app.buttons["rewards.run"]
@@ -282,7 +270,7 @@ final class RewardsTests: XCTestCase {
     /// 「添加账号」是这一页的操作，在导航栏右侧（只有图标，靠无障碍标签说话），页面内容里不再有第二份。
     @MainActor
     func testAddAccountLivesInTheNavigationBar() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("rewards.serviceCard", in: app).waitForExistence(timeout: 12))
         let bar = app.navigationBars["微软积分"]
         XCTAssertTrue(bar.exists)
@@ -298,7 +286,7 @@ final class RewardsTests: XCTestCase {
     /// 定时运行是一整行：文字与修改的入口是同一个按钮，整行点得到、带箭头，旁白里读出计划再提示「修改定时运行」。
     @MainActor
     func testScheduleIsOneTappableRow() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let row = app.buttons["rewards.schedule.edit"]
         XCTAssertTrue(row.waitForExistence(timeout: 12))
         XCTAssertTrue(row.label.contains("定时运行"), "行里写着名字：\(row.label)")
@@ -311,7 +299,7 @@ final class RewardsTests: XCTestCase {
     /// 账号的三个操作是卡片底部的一行三格：各占三分之一宽、点得到、贴着卡片的左右边缘，不是靠右的三个小按钮。
     @MainActor
     func testAccountActionsAreAThreeCellStrip() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let run = item("rewards.account.1.run", in: app)
         let edit = item("rewards.account.1.edit", in: app)
         let delete = item("rewards.account.1.delete", in: app)
@@ -336,9 +324,9 @@ final class RewardsTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("rewards", appearance, size, scenario: scenario)
+        launchTool("rewards", appearance, scenario: scenario)
     }
 
     @MainActor

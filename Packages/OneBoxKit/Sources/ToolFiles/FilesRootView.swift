@@ -32,7 +32,6 @@ private struct FilesPage: View {
     @State private var photoItem: PhotosPickerItem?
     /// pendingDelete 是等着用户确认删除的那一项；确认框挂在页面上而不是行上，滑动操作收起时才不会把它打断。
     @State private var pendingDelete: FileItem?
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(context: ToolContext) {
         self.context = context
@@ -119,7 +118,7 @@ private struct FilesPage: View {
             )
             .groupedListRow(
                 GroupedListPosition(index: index, count: state.items.count, hasTrailingRow: state.hasMore),
-                separatorInset: FileRowView.separatorInset(isAccessibilitySize: typeSize.isAccessibilitySize))
+                separatorInset: FileRowView.separatorInset)
         }
         if state.hasMore {
             loadMoreRow
@@ -129,17 +128,10 @@ private struct FilesPage: View {
 
     private var uploadingCard: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    uploadingTitle
-                    cancelUploadButton
-                }
-            } else {
-                HStack {
-                    uploadingTitle
-                    Spacer()
-                    cancelUploadButton
-                }
+            HStack {
+                uploadingTitle
+                Spacer()
+                cancelUploadButton
             }
             if let progress = model.uploadProgress {
                 ProgressView(value: progress)

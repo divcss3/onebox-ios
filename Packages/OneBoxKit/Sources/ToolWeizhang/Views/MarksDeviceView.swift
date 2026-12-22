@@ -6,8 +6,6 @@ import SwiftUI
 struct MarksDeviceView: View {
     let model: MarksDeviceModel
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
         OneBoxCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
@@ -29,29 +27,19 @@ struct MarksDeviceView: View {
         .accessibilityIdentifier("weizhang.device")
     }
 
-    /// titleRow 在字放得很大时把状态排到标题下面：并排的话「已连接 Weizhang-C5」会被挤成三行。
-    @ViewBuilder
+    /// titleRow 是标题与状态一行。
     private var titleRow: some View {
-        let title = Text(WeizhangMessages.deviceTitle)
-            .font(Typography.cardTitle)
-            .foregroundStyle(.ink)
-            .accessibilityAddTraits(.isHeader)
-        let status = Text(model.statusText)
-            .font(Typography.rowDetail)
-            .foregroundStyle(model.connected ? Color.success : Color.inkSoft)
-            .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
-            .accessibilityIdentifier("weizhang.device.status")
-        if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                title
-                status
-            }
-        } else {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                title
-                Spacer(minLength: 0)
-                status
-            }
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            Text(WeizhangMessages.deviceTitle)
+                .font(Typography.cardTitle)
+                .foregroundStyle(.ink)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            Text(model.statusText)
+                .font(Typography.rowDetail)
+                .foregroundStyle(model.connected ? Color.success : Color.inkSoft)
+                .multilineTextAlignment(.trailing)
+                .accessibilityIdentifier("weizhang.device.status")
         }
     }
 
@@ -194,8 +182,7 @@ struct MarksDeviceView: View {
         .accessibilityIdentifier("weizhang.device.confirm")
     }
 
-    /// deviceRow 在字放得很大时把编号排到时间下面、删除按钮排到最后：并排的话时间只剩半行宽，会在日期的连字符处折断。
-    @ViewBuilder
+    /// deviceRow 是时间与编号一行、删除按钮在右。
     private func deviceRow(_ row: MarksDeviceModel.Row) -> some View {
         let time = MarkTimeText(time: row.time)
             .fontWeight(.medium)
@@ -207,34 +194,18 @@ struct MarksDeviceView: View {
         .disabled(model.working)
         .accessibilityLabel(WeizhangMessages.deviceDeleteLabel(row.id))
         .accessibilityIdentifier("weizhang.device.row.\(row.id).delete")
-        if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                VStack(alignment: .leading, spacing: 0) {
-                    time
-                    number
-                }
-                .font(Typography.rowDetail)
-                .monospacedDigit()
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("weizhang.device.row.\(row.id).time")
-                deleteButton
+        return HStack(spacing: Spacing.md) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                time
+                number
             }
+            .font(Typography.rowDetail)
+            .monospacedDigit()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, Spacing.xs)
-        } else {
-            HStack(spacing: Spacing.md) {
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                    time
-                    number
-                }
-                .font(Typography.rowDetail)
-                .monospacedDigit()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("weizhang.device.row.\(row.id).time")
-                deleteButton
-            }
-            .padding(.vertical, Spacing.xs)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("weizhang.device.row.\(row.id).time")
+            deleteButton
         }
+        .padding(.vertical, Spacing.xs)
     }
 }

@@ -17,7 +17,7 @@ struct ClashPresentationTests {
 
         let ported = onlineState(mixedPort: 7890, httpPort: 7891, socksPort: 7892)
         #expect(ported.kernelSummary == "v1.19.33 · 混合端口 7890 · HTTP 端口 7891 · SOCKS 端口 7892")
-        #expect(ported.kernelParts.count == 3, "三个端口合在一项里，大字号下也是一项一行")
+        #expect(ported.kernelParts.count == 3, "三个端口合在一项里")
 
         let bare = onlineState(controller: "", mixedPort: 0)
         #expect(bare.kernelSummary == "v1.19.33")

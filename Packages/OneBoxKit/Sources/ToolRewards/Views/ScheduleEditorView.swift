@@ -7,7 +7,6 @@ struct ScheduleEditorView: View {
     let model: ScheduleEditorModel
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -78,7 +77,7 @@ struct ScheduleEditorView: View {
 
     // MARK: 开关
 
-    /// modePicker 对应 Web 的分段控件；分段控件的字号不跟着系统字号放大，无障碍字号下改成点开的菜单。
+    /// modePicker 对应 Web 的分段控件。
     private func modePicker(_ model: ScheduleEditorModel) -> some View {
         @Bindable var model = model
         let picker = Picker(RewardsMessages.scheduleTitle, selection: $model.isOn) {
@@ -90,30 +89,17 @@ struct ScheduleEditorView: View {
             Text(RewardsMessages.scheduleTitle)
                 .font(Typography.rowDetail.weight(.medium))
                 .foregroundStyle(.ink)
-            if typeSize.isAccessibilitySize {
-                picker.pickerStyle(.menu)
-            } else {
-                picker.pickerStyle(.segmented)
-            }
+            picker.pickerStyle(.segmented)
         }
     }
 
     // MARK: 时间段
 
-    /// hours 把两个整点并排放；字号放大后并排放不下（「12 点」会折成两行），改成上下排。
-    /// 不用 `ViewThatFits`：它按文字不折行时的宽度判断，选中并排后文字还是被挤得折行。
-    @ViewBuilder
+    /// hours 把两个整点并排放。
     private func hours(_ model: ScheduleEditorModel) -> some View {
-        if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: Spacing.lg) {
-                start(model)
-                end(model)
-            }
-        } else {
-            HStack(alignment: .top, spacing: Spacing.md) {
-                start(model)
-                end(model)
-            }
+        HStack(alignment: .top, spacing: Spacing.md) {
+            start(model)
+            end(model)
         }
     }
 

@@ -20,7 +20,6 @@ public struct LineChartView: View {
     private let identifier: String
     @Binding private var selection: Int?
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var plotHeight = ChartMetrics.plotHeight
     @ScaledMetric(relativeTo: .caption2) private var axisBand = 20.0
 
@@ -39,8 +38,8 @@ public struct LineChartView: View {
         _selection = selection
     }
 
-    /// 无障碍字号下横轴的字大得放不下四个时刻，只留首尾。
-    private var tickLimit: Int { typeSize.isAccessibilitySize ? 2 : 4 }
+    /// 横轴最多留四个刻度。
+    private let tickLimit = 4
 
     private var lastIndex: Int { max(labels.count - 1, 1) }
 

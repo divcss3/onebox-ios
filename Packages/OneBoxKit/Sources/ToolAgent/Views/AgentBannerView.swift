@@ -6,18 +6,11 @@ struct AgentBannerView: View {
     let banner: AgentBanner
     let recheck: @MainActor () -> Void
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
         GroupedSection {
             HStack(alignment: .top, spacing: Spacing.md) {
-                if !typeSize.isAccessibilitySize {
-                    icon
-                }
+                icon
                 VStack(alignment: .leading, spacing: Spacing.sm) {
-                    if typeSize.isAccessibilitySize {
-                        icon
-                    }
                     Text(banner.heading)
                         .font(Typography.cardTitle)
                         .foregroundStyle(.ink)

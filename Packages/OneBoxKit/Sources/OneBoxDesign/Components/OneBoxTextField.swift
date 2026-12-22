@@ -28,7 +28,6 @@ struct FieldChrome<Content: View, Suffix: View>: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(
         label: String, labelVisible: Bool = true, layout: FieldLayout = .stacked, hint: String?, error: String?,
@@ -56,8 +55,7 @@ struct FieldChrome<Content: View, Suffix: View>: View {
     }
 
     var body: some View {
-        // 辅助功能字号下一律上下排：标签放大后与固定宽的框并排，只会把标签挤成几行。
-        if case .inline(let boxWidth) = layout, labelVisible, !typeSize.isAccessibilitySize {
+        if case .inline(let boxWidth) = layout, labelVisible {
             ViewThatFits(in: .horizontal) {
                 inlineRow(boxWidth: boxWidth)
                 stackedRow

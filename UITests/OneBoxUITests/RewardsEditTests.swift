@@ -10,7 +10,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testAddFormLight() {
-        let app = openAddForm(.light, .standard)
+        let app = openAddForm(.light)
         XCTAssertTrue(app.navigationBars["添加账号"].exists)
         XCTAssertTrue(app.textFields["rewards.form.password"].isEnabled, "新增时密码框是开着的")
         XCTAssertEqual(item("rewards.form.advanced.toggle", in: app).value as? String, "已折叠")
@@ -20,7 +20,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testAddFormDarkWithAdvancedOpen() {
-        let app = openAddForm(.dark, .standard)
+        let app = openAddForm(.dark)
         attachScreenshot("rewards-add-dark-standard")
         tapWhenSettled(item("rewards.form.advanced.toggle", in: app))
         XCTAssertTrue(app.textFields["rewards.form.geo"].waitForExistence(timeout: 5))
@@ -31,16 +31,8 @@ final class RewardsEditTests: XCTestCase {
     }
 
     @MainActor
-    func testAddFormAccessibilityXL() {
-        let app = openAddForm(.light, .xl)
-        attachScreenshot("rewards-add-light-xl")
-        app.swipeUp()
-        attachScreenshot("rewards-add-light-xl-scrolled")
-    }
-
-    @MainActor
     func testEmptyEmailIsRefusedInTheForm() {
-        let app = openAddForm(.light, .standard)
+        let app = openAddForm(.light)
         tapWhenSettled(app.buttons["rewards.form.submit"])
         let error = item("rewards.form.email.error", in: app)
         XCTAssertTrue(error.waitForExistence(timeout: 5))
@@ -52,7 +44,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testAddSucceedsWithAToastAndClosesTheForm() {
-        let app = openAddForm(.light, .standard)
+        let app = openAddForm(.light)
         type("carol@example.test", into: app.textFields["rewards.form.email"])
         type("FixtureSecret_typed", into: app.textFields["rewards.form.password"])
         XCTAssertEqual(
@@ -67,7 +59,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testRejectedAddWritesTheServersWordsInTheForm() {
-        let app = openAddForm(.light, .standard, scenario: "account-rejected")
+        let app = openAddForm(.light, scenario: "account-rejected")
         type("alice@example.test", into: app.textFields["rewards.form.email"])
         tapWhenSettled(app.buttons["rewards.form.submit"])
 
@@ -84,7 +76,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testBadPortOpensTheAdvancedSettingsAndSaysSo() {
-        let app = openAddForm(.light, .standard)
+        let app = openAddForm(.light)
         type("carol@example.test", into: app.textFields["rewards.form.email"])
         let toggle = item("rewards.form.advanced.toggle", in: app)
         tapWhenSettled(toggle)
@@ -106,7 +98,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testCancelClosesTheFormWithoutSaving() {
-        let app = openAddForm(.light, .standard)
+        let app = openAddForm(.light)
         type("carol@example.test", into: app.textFields["rewards.form.email"])
         tapWhenSettled(app.buttons["rewards.form.cancel"])
         XCTAssertTrue(waitForDisappearance(of: item("rewards.accountForm", in: app)))
@@ -117,7 +109,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testEditFormFillsInTheSavedValuesAndSecrets() {
-        let app = openEditForm(.light, .standard, account: 1)
+        let app = openEditForm(.light, account: 1)
         XCTAssertTrue(app.navigationBars["编辑账号"].exists)
         XCTAssertEqual(app.textFields["rewards.form.email"].value as? String, "alice@example.test")
         // 密码类三项要单独读，读到后才填进来、框才开着。
@@ -139,14 +131,14 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testEditDark() {
-        let app = openEditForm(.dark, .standard, account: 1)
+        let app = openEditForm(.dark, account: 1)
         waitUntil(app.textFields["rewards.form.password"], "value == 'FixtureSecret_password'", "读到之后才填")
         attachScreenshot("rewards-edit-dark-standard")
     }
 
     @MainActor
     func testEditSavesWithAToast() {
-        let app = openEditForm(.light, .standard, account: 1)
+        let app = openEditForm(.light, account: 1)
         waitUntil(app.textFields["rewards.form.password"], "value == 'FixtureSecret_password'", "读到之后才填")
         type("rescue@example.test", into: app.textFields["rewards.form.recovery"])
         tapWhenSettled(app.buttons["rewards.form.submit"])
@@ -156,7 +148,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testUnreadableSecretsKeepTheirBoxesShut() {
-        let app = openEditForm(.light, .standard, account: 1, scenario: "secrets-failed")
+        let app = openEditForm(.light, account: 1, scenario: "secrets-failed")
         let note = item("rewards.form.secretsFailure", in: app)
         XCTAssertTrue(note.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '无法读取已保存的密码'")).firstMatch.exists)
@@ -173,7 +165,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testDeleteAsksBeforeDeleting() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let delete = item("rewards.account.2.delete", in: app)
         reveal(delete, in: app)
         tapWhenSettled(delete)
@@ -195,7 +187,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testFailedDeleteShowsTheServersWords() {
-        let app = launch(.light, .standard, scenario: "delete-failed")
+        let app = launch(.light, scenario: "delete-failed")
         let delete = item("rewards.account.2.delete", in: app)
         reveal(delete, in: app)
         tapWhenSettled(delete)
@@ -211,7 +203,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testRunOneAccountShowsWhichOne() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let run = item("rewards.account.1.run", in: app)
         reveal(run, in: app)
         XCTAssertTrue(run.isEnabled)
@@ -221,7 +213,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testRunOneIsOffWhenChangesArePending() {
-        let app = launch(.light, .standard, scenario: "pending-apply")
+        let app = launch(.light, scenario: "pending-apply")
         let run = item("rewards.account.1.run", in: app)
         reveal(run, in: app)
         XCTAssertFalse(run.isEnabled, "有待应用的变更时账号上的「运行」也不能点")
@@ -231,32 +223,16 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testAccountActionsLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         reveal(item("rewards.account.1.run", in: app), in: app)
         attachScreenshot("rewards-account-actions-light-standard")
-    }
-
-    @MainActor
-    func testAccountActionsAccessibilityXL() {
-        let app = launch(.light, .xl)
-        let run = item("rewards.account.1.run", in: app)
-        reveal(run, in: app, attempts: 12)
-        let edit = item("rewards.account.1.edit", in: app)
-        let delete = item("rewards.account.1.delete", in: app)
-        XCTAssertTrue(edit.exists && delete.exists)
-        attachScreenshot("rewards-account-actions-light-xl")
-        for cell in [run, edit, delete] {
-            XCTAssertGreaterThanOrEqual(cell.frame.width, app.frame.width - 40, "大字号下三个操作各占一整行：\(cell.frame)")
-        }
-        XCTAssertGreaterThanOrEqual(edit.frame.minY, run.frame.maxY - 1, "编辑在运行下面")
-        XCTAssertGreaterThanOrEqual(delete.frame.minY, edit.frame.maxY - 1, "删除在编辑下面")
     }
 
     // MARK: 定时运行
 
     @MainActor
     func testScheduleEditorLight() {
-        let app = openScheduleEditor(.light, .standard)
+        let app = openScheduleEditor(.light)
         XCTAssertTrue(app.navigationBars["定时运行"].exists)
         XCTAssertEqual(item("rewards.schedule.start", in: app).value as? String, "8 点")
         XCTAssertEqual(item("rewards.schedule.end", in: app).value as? String, "12 点")
@@ -266,20 +242,13 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testScheduleEditorDark() {
-        _ = openScheduleEditor(.dark, .standard)
+        _ = openScheduleEditor(.dark)
         attachScreenshot("rewards-schedule-dark-standard")
     }
 
     @MainActor
-    func testScheduleEditorAccessibilityXL() {
-        let app = openScheduleEditor(.light, .xl)
-        XCTAssertTrue(item("rewards.schedule.start", in: app).exists)
-        attachScreenshot("rewards-schedule-light-xl")
-    }
-
-    @MainActor
     func testTurningTheScheduleOffGreysTheHours() {
-        let app = openScheduleEditor(.light, .standard)
+        let app = openScheduleEditor(.light)
         app.segmentedControls["rewards.schedule.mode"].buttons["关闭"].tap()
         waitUntil(item("rewards.schedule.start", in: app), "isEnabled == false", "关闭时开始的整点是灰的")
         XCTAssertFalse(item("rewards.schedule.end", in: app).isEnabled)
@@ -291,7 +260,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testStartMustBeBeforeEnd() {
-        let app = openScheduleEditor(.light, .standard)
+        let app = openScheduleEditor(.light)
         chooseHour("rewards.schedule.start", "13 点", in: app)
         tapWhenSettled(app.buttons["rewards.schedule.submit"])
         let error = item("rewards.schedule.end.error", in: app)
@@ -308,7 +277,7 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     func testRejectedScheduleWritesTheServersWordsInTheSheet() {
-        let app = openScheduleEditor(.light, .standard, scenario: "schedule-rejected")
+        let app = openScheduleEditor(.light, scenario: "schedule-rejected")
         tapWhenSettled(app.buttons["rewards.schedule.submit"])
         let failure = item("rewards.schedule.failure", in: app)
         XCTAssertTrue(failure.waitForExistence(timeout: 10))
@@ -320,18 +289,8 @@ final class RewardsEditTests: XCTestCase {
     }
 
     @MainActor
-    func testRejectedScheduleScrollsToTheWordsAtAccessibilitySize() {
-        let app = openScheduleEditor(.light, .xl, scenario: "schedule-rejected")
-        tapWhenSettled(app.buttons["rewards.schedule.submit"])
-        let failure = item("rewards.schedule.failure", in: app)
-        XCTAssertTrue(failure.waitForExistence(timeout: 10))
-        waitUntil(failure, "isHittable == true", "大字号下说明在屏幕外，要自己滚到看得见的地方")
-        attachSettled("rewards-schedule-rejected-light-xl")
-    }
-
-    @MainActor
     func testCancelClosesTheScheduleSheet() {
-        let app = openScheduleEditor(.light, .standard)
+        let app = openScheduleEditor(.light)
         tapWhenSettled(app.buttons["rewards.schedule.cancel"])
         XCTAssertTrue(waitForDisappearance(of: item("rewards.scheduleEditor", in: app)))
         XCTAssertFalse(item("toast.success", in: app).exists)
@@ -341,9 +300,9 @@ final class RewardsEditTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("rewards", appearance, size, scenario: scenario)
+        launchTool("rewards", appearance, scenario: scenario)
     }
 
     @MainActor
@@ -354,9 +313,9 @@ final class RewardsEditTests: XCTestCase {
     /// openAddForm 打开「添加账号」表单，等邮箱框出现。
     @MainActor
     private func openAddForm(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        let app = launch(appearance, size, scenario: scenario)
+        let app = launch(appearance, scenario: scenario)
         let add = app.buttons["rewards.addAccount"]
         XCTAssertTrue(add.waitForExistence(timeout: 12))
         reveal(add, in: app)
@@ -368,9 +327,9 @@ final class RewardsEditTests: XCTestCase {
     /// openEditForm 打开某个账号的「编辑账号」表单，等邮箱框出现。
     @MainActor
     private func openEditForm(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, account: Int, scenario: String? = nil
+        _ appearance: FixtureAppearance, account: Int, scenario: String? = nil
     ) -> XCUIApplication {
-        let app = launch(appearance, size, scenario: scenario)
+        let app = launch(appearance, scenario: scenario)
         let edit = item("rewards.account.\(account).edit", in: app)
         XCTAssertTrue(edit.waitForExistence(timeout: 12))
         reveal(edit, in: app, attempts: 12)
@@ -382,9 +341,9 @@ final class RewardsEditTests: XCTestCase {
     /// openScheduleEditor 打开「定时运行」的修改弹层。
     @MainActor
     private func openScheduleEditor(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        let app = launch(appearance, size, scenario: scenario)
+        let app = launch(appearance, scenario: scenario)
         let edit = app.buttons["rewards.schedule.edit"]
         XCTAssertTrue(edit.waitForExistence(timeout: 12))
         reveal(edit, in: app)

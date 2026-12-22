@@ -12,7 +12,6 @@ struct AgentStepCard<Content: View>: View {
     private let content: Content
 
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(identifier: String, title: String, meta: String = "", @ViewBuilder content: () -> Content) {
         self.identifier = identifier
@@ -24,11 +23,10 @@ struct AgentStepCard<Content: View>: View {
     var body: some View {
         DisclosureSection(identifier: identifier) { _ in
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                // 放大字号后一行放不下标题，宁可多占几行，也不要被截成看不出在做什么。
                 Text(title)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.ink)
-                    .lineLimit(typeSize.isAccessibilitySize ? 4 : 1)
+                    .lineLimit(1)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !meta.isEmpty {

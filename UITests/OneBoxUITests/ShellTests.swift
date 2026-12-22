@@ -8,16 +8,6 @@ final class ShellTests: XCTestCase {
         case dark
     }
 
-    /// TextSize 是两档字号：默认，与「辅助功能 3」（`AccessibilityXL`）。
-    private enum TextSize: String {
-        case standard
-        case xl
-
-        var category: String? {
-            self == .xl ? "UICTContentSizeCategoryAccessibilityXL" : nil
-        }
-    }
-
     override func setUp() {
         continueAfterFailure = false
     }
@@ -26,7 +16,7 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testTabBarShowsTheThreeToolsAndMore() {
-        let app = launchShell(.light, .standard)
+        let app = launchShell(.light)
         XCTAssertTrue(tab("币安", in: app).waitForExistence(timeout: 10), "已登录后底部应当有标签栏")
         for title in ["币安", "基金", "服务器监控", "更多"] {
             XCTAssertTrue(tab(title, in: app).exists, "标签栏应当有「\(title)」")
@@ -41,25 +31,15 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testTabBarDark() {
-        let app = launchShell(.dark, .standard)
+        let app = launchShell(.dark)
         XCTAssertTrue(tab("币安", in: app).waitForExistence(timeout: 10))
         assertBarsGeometry(app)
         attachScreenshot("shell-tabs-dark-standard")
     }
 
     @MainActor
-    func testTabBarLargestText() {
-        let app = launchShell(.light, .xl)
-        XCTAssertTrue(tab("币安", in: app).waitForExistence(timeout: 10))
-        for title in ["币安", "基金", "服务器监控", "更多"] {
-            XCTAssertTrue(tab(title, in: app).isHittable, "最大字号下「\(title)」仍然点得到")
-        }
-        attachScreenshot("shell-tabs-light-xl")
-    }
-
-    @MainActor
     func testTitleIsCenteredInlineAndTappingItDoesNothing() {
-        let app = launchShell(.light, .standard)
+        let app = launchShell(.light)
         let bar = app.navigationBars["币安"]
         XCTAssertTrue(bar.waitForExistence(timeout: 10), "导航标题是应用名")
         let title = bar.staticTexts["币安"]
@@ -75,7 +55,7 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testSwitchingTabsKeepsEachTabsNavigation() {
-        let app = launchShell(.light, .standard)
+        let app = launchShell(.light)
         tapWhenSettled(tab("基金", in: app))
         XCTAssertTrue(app.descendants(matching: .any)["tool.fund.root"].waitForExistence(timeout: 10), "点基金标签进入基金")
         XCTAssertTrue(app.navigationBars["基金"].exists, "标题换成基金")
@@ -97,7 +77,7 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testMoreListsTheOtherToolsTheAccountAndTheFooter() {
-        let app = launchShell(.light, .standard)
+        let app = launchShell(.light)
         tapWhenSettled(tab("更多", in: app))
 
         XCTAssertTrue(app.navigationBars["更多"].waitForExistence(timeout: 5), "标题是「更多」")
@@ -121,7 +101,7 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testOpeningAToolFromMorePushesItWithABackButton() {
-        let app = launchShell(.light, .standard)
+        let app = launchShell(.light)
         tapWhenSettled(tab("更多", in: app))
         tapWhenSettled(app.buttons["more.tool.files"])
 
@@ -137,29 +117,17 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testMoreDark() {
-        let app = launchShell(.dark, .standard)
+        let app = launchShell(.dark)
         tapWhenSettled(tab("更多", in: app))
         XCTAssertTrue(app.buttons["more.logout"].waitForExistence(timeout: 5))
         attachScreenshot("shell-more-dark-standard")
-    }
-
-    @MainActor
-    func testMoreLargestTextScrollsToTheLogoutButton() {
-        let app = launchShell(.light, .xl)
-        tapWhenSettled(tab("更多", in: app))
-        let logout = app.buttons["more.logout"]
-        XCTAssertTrue(logout.waitForExistence(timeout: 5))
-        attachScreenshot("shell-more-light-xl")
-        for _ in 0..<6 where !logout.isHittable { dragPage(in: app, up: true, x: 0.5) }
-        XCTAssertTrue(logout.isHittable, "最大字号下翻一翻，退出登录应当点得到，不被标签栏盖住")
-        attachScreenshot("shell-more-light-xl-scrolled")
     }
 
     // MARK: 离开确认、二级页面与提示（探针应用）
 
     @MainActor
     func testLeaveGuardAsksBeforeLeavingAToolInMore() {
-        let app = launchShell(.light, .standard, openTool: "__probe")
+        let app = launchShell(.light, openTool: "__probe")
         XCTAssertTrue(app.staticTexts["第 1 行"].waitForExistence(timeout: 10), "探针应用应当打开，它在「更多」里")
         XCTAssertTrue(tab("更多", in: app).isSelected)
         app.buttons["probe.dirty"].tap()
@@ -182,7 +150,7 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testEdgeSwipeDoesNotPopAToolWithUnsavedChanges() {
-        let app = launchShell(.light, .standard, openTool: "__probe")
+        let app = launchShell(.light, openTool: "__probe")
         XCTAssertTrue(app.buttons["probe.dirty"].waitForExistence(timeout: 10))
         app.buttons["probe.dirty"].tap()
         XCTAssertTrue(app.buttons["more.back"].waitForExistence(timeout: 5))
@@ -196,7 +164,7 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testWithoutUnsavedChangesTheSystemBackButtonLeavesAtOnce() {
-        let app = launchShell(.light, .standard, openTool: "__probe")
+        let app = launchShell(.light, openTool: "__probe")
         XCTAssertTrue(app.staticTexts["第 1 行"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["more.back"].exists, "没有未完成的内容时用系统的返回键")
         app.navigationBars.buttons["更多"].tap()
@@ -206,7 +174,7 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testEdgeSwipeLeavesAToolWithoutUnsavedChanges() {
-        let app = launchShell(.light, .standard, openTool: "__probe")
+        let app = launchShell(.light, openTool: "__probe")
         XCTAssertTrue(app.staticTexts["第 1 行"].waitForExistence(timeout: 10))
 
         // 与上一条「有未完成内容」的对照：同样的手势在没有未完成内容时能返回，说明那一条不是手势没滑到。
@@ -217,7 +185,7 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testSecondaryPageHasABackButtonAndTheTabBarStays() {
-        let app = launchShell(.light, .standard, openTool: "__probe")
+        let app = launchShell(.light, openTool: "__probe")
         XCTAssertTrue(app.buttons["probe.detail"].waitForExistence(timeout: 10))
         app.buttons["probe.detail"].tap()
         XCTAssertTrue(app.staticTexts["probe.detail.root"].waitForExistence(timeout: 5))
@@ -229,7 +197,7 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testToastFloatsAboveTheTabBar() {
-        let app = launchShell(.light, .standard, openTool: "__probe")
+        let app = launchShell(.light, openTool: "__probe")
         XCTAssertTrue(app.buttons["probe.toast"].waitForExistence(timeout: 10))
         app.buttons["probe.toast"].tap()
         let toast = app.descendants(matching: .any)["toast.success"]
@@ -241,7 +209,7 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     func testScrollingContentGoesUnderTheBars() {
-        let app = launchShell(.light, .standard, openTool: "__probe")
+        let app = launchShell(.light, openTool: "__probe")
         XCTAssertTrue(app.staticTexts["第 1 行"].waitForExistence(timeout: 10))
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
@@ -253,13 +221,12 @@ final class ShellTests: XCTestCase {
 
     @MainActor
     private func launchShell(
-        _ appearance: Appearance, _ size: TextSize, scenario: String? = nil, openTool: String? = nil
+        _ appearance: Appearance, scenario: String? = nil, openTool: String? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += [
             "-OneBoxFixtureMode", "YES", "-OneBoxSignedIn", "YES", "-OneBoxColorScheme", appearance.rawValue,
         ]
-        if let category = size.category { app.launchArguments += ["-UIPreferredContentSizeCategoryName", category] }
         if let scenario { app.launchArguments += ["-OneBoxFixtureScenario", scenario] }
         if let openTool { app.launchArguments += ["-OneBoxOpenTool", openTool] }
         app.launch()

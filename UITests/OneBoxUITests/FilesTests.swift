@@ -6,7 +6,7 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     func testDefaultListLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(app.descendants(matching: .any)["files.row.102"].waitForExistence(timeout: 12))
         XCTAssertTrue(app.buttons["files.loadMore"].exists)
         attachScreenshot("files-default-light-standard")
@@ -14,21 +14,14 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     func testDefaultListDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(app.descendants(matching: .any)["files.row.102"].waitForExistence(timeout: 12))
         attachScreenshot("files-default-dark-standard")
     }
 
     @MainActor
-    func testDefaultListAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(app.descendants(matching: .any)["files.row.102"].waitForExistence(timeout: 12))
-        attachScreenshot("files-default-light-xl")
-    }
-
-    @MainActor
     func testEmptyState() {
-        let app = launch(.light, .standard, scenario: "empty")
+        let app = launch(.light, scenario: "empty")
         XCTAssertTrue(app.staticTexts["还没有文件，上传第一个吧。"].waitForExistence(timeout: 12))
         XCTAssertTrue(app.descendants(matching: .any)["emptyState"].exists, "整页没有内容时用带图标的空状态，不是一行字")
         XCTAssertTrue(
@@ -40,7 +33,7 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     func testLoadingShowsSkeletonsInsteadOfALine() {
-        let app = launch(.light, .standard, scenario: "loading")
+        let app = launch(.light, scenario: "loading")
         let loading = app.descendants(matching: .any)["loadState.loading"]
         XCTAssertTrue(loading.waitForExistence(timeout: 12))
         XCTAssertGreaterThan(loading.frame.height, 60, "加载中是几行骨架，不是一行「正在加载…」")
@@ -52,51 +45,37 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     func testLoadingDark() {
-        let app = launch(.dark, .standard, scenario: "loading")
+        let app = launch(.dark, scenario: "loading")
         XCTAssertTrue(app.descendants(matching: .any)["loadState.loading"].waitForExistence(timeout: 12))
         attachScreenshot("files-loading-dark-standard")
     }
 
     @MainActor
     func testEmptyDark() {
-        let app = launch(.dark, .standard, scenario: "empty")
+        let app = launch(.dark, scenario: "empty")
         XCTAssertTrue(app.staticTexts["还没有文件，上传第一个吧。"].waitForExistence(timeout: 12))
         attachScreenshot("files-empty-dark-standard")
     }
 
     @MainActor
-    func testEmptyAccessibilityXL() {
-        let app = launch(.light, .xl, scenario: "empty")
-        XCTAssertTrue(app.staticTexts["还没有文件，上传第一个吧。"].waitForExistence(timeout: 12))
-        attachScreenshot("files-empty-light-xl")
-    }
-
-    @MainActor
     func testLoadFailure() {
-        let app = launch(.light, .standard, scenario: "error")
+        let app = launch(.light, scenario: "error")
         XCTAssertTrue(app.staticTexts["无法加载文件"].waitForExistence(timeout: 12))
         attachScreenshot("files-error-light-standard")
     }
 
     @MainActor
     func testLoadFailureDark() {
-        let app = launch(.dark, .standard, scenario: "error")
+        let app = launch(.dark, scenario: "error")
         XCTAssertTrue(app.staticTexts["无法加载文件"].waitForExistence(timeout: 12))
         attachScreenshot("files-error-dark-standard")
-    }
-
-    @MainActor
-    func testLoadFailureAccessibilityXL() {
-        let app = launch(.light, .xl, scenario: "error")
-        XCTAssertTrue(app.staticTexts["无法加载文件"].waitForExistence(timeout: 12))
-        attachScreenshot("files-error-light-xl")
     }
 
     // MARK: 操作流程
 
     @MainActor
     func testLongNameIsTruncatedWithoutBreakingTheRow() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let row = app.descendants(matching: .any)["files.row.103"]
         XCTAssertTrue(row.waitForExistence(timeout: 12))
         XCTAssertTrue(row.label.contains("2026年春节全家福合影"), "朗读的标签里要有完整的文件名：\(row.label)")
@@ -105,7 +84,7 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     func testLoadMoreAppendsTheNextPage() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let loadMore = app.buttons["files.loadMore"]
         XCTAssertTrue(loadMore.waitForExistence(timeout: 12))
         XCTAssertFalse(app.descendants(matching: .any)["files.row.100"].exists, "翻页前不该有下一页的内容")
@@ -120,7 +99,7 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     func testSwipeDeleteAsksForConfirmationThenRemovesTheRow() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let row = app.descendants(matching: .any)["files.row.102"]
         XCTAssertTrue(row.waitForExistence(timeout: 12))
 
@@ -146,7 +125,7 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     func testCancellingTheDeleteConfirmationKeepsTheRow() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let row = app.descendants(matching: .any)["files.row.102"]
         XCTAssertTrue(row.waitForExistence(timeout: 12))
 
@@ -163,7 +142,7 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     func testSwipeRightCopiesTheLink() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let row = app.descendants(matching: .any)["files.row.102"]
         XCTAssertTrue(row.waitForExistence(timeout: 12))
 
@@ -179,7 +158,7 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     func testUploadMenuOffersFilesAndPhotos() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let upload = app.buttons["files.upload"]
         XCTAssertTrue(upload.waitForExistence(timeout: 12))
 
@@ -192,7 +171,7 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     func testUploadEntryLivesInTheNavigationBar() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let upload = app.buttons["files.upload"]
         XCTAssertTrue(upload.waitForExistence(timeout: 12))
         XCTAssertTrue(upload.isHittable)
@@ -202,7 +181,7 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     func testUploadHintIsAlwaysVisible() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(app.descendants(matching: .any)["files.row.102"].waitForExistence(timeout: 12))
         let hint = app.staticTexts["单个文件最大 100 MB。文件通过公开链接访问，知道链接的人都能打开。"]
         XCTAssertTrue(hint.exists, "公开链接的风险要常驻在列表顶部")
@@ -210,8 +189,8 @@ final class FilesTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("files", appearance, size, scenario: scenario)
+        launchTool("files", appearance, scenario: scenario)
     }
 }

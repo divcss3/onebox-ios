@@ -171,8 +171,6 @@ struct MediaCell: View {
                 if let seconds {
                     Text(PlacesFormat.duration(seconds))
                         .font(.caption.weight(.medium).monospacedDigit())
-                        // 格子是固定大小的，时长随字号放大会盖住缩略图，封顶在最大的普通字号。
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .foregroundStyle(.shade)
                         .padding(.horizontal, 6)
                         .padding(.bottom, showsRanges ? 4 + Self.rangeBarHeight : 4)

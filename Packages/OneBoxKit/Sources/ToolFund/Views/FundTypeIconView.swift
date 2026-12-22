@@ -55,8 +55,6 @@ private struct IndexBadgeView: View {
         .buttonBorderShape(.capsule)
         .controlSize(.mini)
         .tint(fill)
-        // 类型徽标只是装饰，不跟着辅助功能字号放到挤占名字的宽度。
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

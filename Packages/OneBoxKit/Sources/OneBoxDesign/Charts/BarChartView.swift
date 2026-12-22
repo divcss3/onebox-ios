@@ -16,7 +16,6 @@ public struct BarChartView: View {
     private let identifier: String
     @Binding private var selection: Int?
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var plotHeight = ChartMetrics.plotHeight
     @ScaledMetric(relativeTo: .caption2) private var axisBand = 20.0
 
@@ -39,8 +38,8 @@ public struct BarChartView: View {
     private static let fadedAlpha = 0.45
     private static let axisGap = 4.0
 
-    /// 无障碍字号下横轴的字大得放不下几个，只留首尾与中间。
-    private var tickLimit: Int { typeSize.isAccessibilitySize ? 3 : 6 }
+    /// 横轴最多留六个刻度。
+    private let tickLimit = 6
 
     /// emphasized 判断这一根用实色：选中了某一根就只有它；没选就是要突出的那一根；两者都没有则全是实色。
     private func emphasized(_ index: Int) -> Bool {

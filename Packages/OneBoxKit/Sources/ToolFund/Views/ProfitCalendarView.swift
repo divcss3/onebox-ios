@@ -7,7 +7,6 @@ struct ProfitCalendarView: View {
     let history: FundHistory
     let calendar: ProfitCalendarModel
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     /// stepCircleBase 是翻页箭头的灰圆直径：比 44 pt 的点击范围小一圈，圆才不会贴到旁边的年份上；跟着字号放大。
     @ScaledMetric(relativeTo: .subheadline) private var stepCircleBase = 32.0
 
@@ -26,8 +25,7 @@ struct ProfitCalendarView: View {
         }
     }
 
-    /// grid 是月或年的格子。密集的格子不跟着系统字号无限放大：放大到第一档无障碍字号就会放不下五列，
-    /// 读屏软件读的是每格完整的一句话；格子的高度在被限制后的字号下取，别在限制之外放大成一块块空白。
+    /// grid 是月或年的格子。
     private var grid: some View {
         Group {
             switch calendar.mode {
@@ -35,30 +33,21 @@ struct ProfitCalendarView: View {
             case .year: YearGrid(history: history, calendar: calendar)
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     // MARK: 翻页
 
-    /// header 是粒度与翻页器：放不下并排就上下排。无障碍字号一律上下排：`ViewThatFits` 量的是各部分的理想宽度，
-    /// 而分段控件实际会撑到它的上限，量出来放得下的并排，摆出来翻页器的标题会压到箭头上。
-    @ViewBuilder private var header: some View {
-        if typeSize.isAccessibilitySize {
+    /// header 是粒度与翻页器：放不下并排就上下排。
+    private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 8) {
+                stepper
+                Spacer(minLength: 8)
+                modePicker
+            }
             VStack(alignment: .leading, spacing: 8) {
                 stepper
                 modePicker
-            }
-        } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: 8) {
-                    stepper
-                    Spacer(minLength: 8)
-                    modePicker
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    stepper
-                    modePicker
-                }
             }
         }
     }

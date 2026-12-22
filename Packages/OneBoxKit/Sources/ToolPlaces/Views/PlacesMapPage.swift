@@ -96,7 +96,6 @@ struct PlacesMapPage: View {
                     PlacesTopActions(results: model.resultsGroup, favorites: model.favoritesGroup, open: open)
                 }
                 .padding(.horizontal, Spacing.lg)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 Spacer(minLength: 0)
             }
             VStack(alignment: .trailing, spacing: Spacing.md) {

@@ -11,7 +11,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testDefaultRangeShowsOneYear() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("fund.returns.periodReturn", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("fund.returns.periodReturn", in: app).label, "区间收益（元） +2,162.23")
         XCTAssertEqual(item("fund.returns.winLoss", in: app).label, "盈/亏天数 48 / 25", "当日收益是 0 的那天不算盈也不算亏")
@@ -32,7 +32,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testWholeHistoryCrossesTheZeroLine() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let range = item("fund.returns.range", in: app)
         tapWhenSettled(range.buttons["全部"])
         waitUntil(
@@ -48,7 +48,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testEveryRangeAnswers() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let range = item("fund.returns.range", in: app)
         XCTAssertTrue(range.waitForExistence(timeout: 12))
         // 近 90 天、近 1 年、今年：后两个把整段曲线都装进去，所以数一样。
@@ -67,7 +67,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testTappingTheChartReadsThatDay() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let chart = item("fund.returns.chart", in: app)
         let readout = item("fund.returns.readout", in: app)
         reveal(chart, in: app)
@@ -88,7 +88,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testDraggingAlongTheChartReadsTheDayUnderTheFinger() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let chart = item("fund.returns.chart", in: app)
         let readout = item("fund.returns.readout", in: app)
         reveal(chart, in: app)
@@ -111,7 +111,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testDraggingTheChartVerticallyStillScrollsThePage() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let chart = item("fund.returns.chart", in: app)
         let readout = item("fund.returns.readout", in: app)
         reveal(chart, in: app)
@@ -127,7 +127,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testChangingTheRangeLetsGoOfTheSelectedDay() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let chart = item("fund.returns.chart", in: app)
         let readout = item("fund.returns.readout", in: app)
         reveal(chart, in: app)
@@ -144,25 +144,12 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testChartDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         tapWhenSettled(item("fund.returns.range", in: app).buttons["全部"])
         let chart = item("fund.returns.chart", in: app)
         reveal(chart, in: app)
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)).tap()
         attachScreenshot("fund-returns-dark-standard-chart")
-    }
-
-    @MainActor
-    func testChartAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("fund.returns.range", in: app).waitForExistence(timeout: 12))
-        XCTAssertTrue(item("fund.returns.periodReturn", in: app).exists, "大字号下统计上下排，仍然都在")
-        XCTAssertTrue(item("fund.returns.winLoss", in: app).exists)
-        XCTAssertTrue(item("fund.returns.rateCapsule", in: app).exists)
-        reveal(item("fund.returns.range", in: app), in: app)
-        attachScreenshot("fund-returns-light-xl-top")
-        reveal(item("fund.returns.chart", in: app), in: app)
-        attachScreenshot("fund-returns-light-xl-chart")
     }
 
     // MARK: 大金额
@@ -172,7 +159,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testLargeAmountsStayOnOneLineInTheStatsHeader() {
-        let app = launch(.light, .standard, scenario: "large-amounts")
+        let app = launch(.light, scenario: "large-amounts")
         let amount = item("fund.returns.amount", in: app)
         XCTAssertTrue(amount.waitForExistence(timeout: 12))
         XCTAssertNotNil(
@@ -190,23 +177,15 @@ final class FundReturnsTests: XCTestCase {
     }
 
     @MainActor
-    func testLargeAmountsInDarkAndLarge() {
-        let dark = launch(.dark, .standard, scenario: "large-amounts")
-        XCTAssertTrue(item("fund.returns.amount", in: dark).waitForExistence(timeout: 12))
+    func testLargeAmountsInDark() {
+        let app = launch(.dark, scenario: "large-amounts")
+        XCTAssertTrue(item("fund.returns.amount", in: app).waitForExistence(timeout: 12))
         attachScreenshot("fund-returns-large-dark-standard-top")
-        dark.terminate()
-
-        let large = launch(.light, .xl, scenario: "large-amounts")
-        let amount = item("fund.returns.amount", in: large)
-        XCTAssertTrue(amount.waitForExistence(timeout: 12))
-        XCTAssertLessThan(amount.frame.height, 90, "大字号下金额仍是一行（至多缩小），不折成两行")
-        XCTAssertLessThanOrEqual(amount.frame.maxX, large.frame.width)
-        attachScreenshot("fund-returns-large-light-xl-top")
     }
 
     @MainActor
     func testLargeAmountsInTheCalendar() {
-        let app = launch(.light, .standard, scenario: "large-amounts")
+        let app = launch(.light, scenario: "large-amounts")
         openCalendar(in: app)
         let amount = item("fund.returns.amount", in: app)
         XCTAssertTrue(amount.waitForExistence(timeout: 8))
@@ -234,7 +213,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testCalendarMonthShowsEachKindOfDay() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openCalendar(in: app)
         XCTAssertEqual(item("fund.calendar.title", in: app).label, "2026年12月")
         // 有收益的、亏的、持平的、净值还没公布的今天、将来的休息日、今天之后的、周末。
@@ -251,7 +230,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testTappingADaySelectsItWithoutADetailCard() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openCalendar(in: app)
         XCTAssertTrue(cell("2026-12-08", in: app).isSelected, "打开日历默认选中今天")
         XCTAssertFalse(item("fund.calendar.detail.title", in: app).exists, "没有明细卡")
@@ -283,7 +262,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testCalendarPaging() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openCalendar(in: app)
         let next = app.buttons["fund.calendar.next"]
         let previous = app.buttons["fund.calendar.previous"]
@@ -316,7 +295,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testCalendarYear() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openCalendar(in: app)
         let mode = item("fund.calendar.mode", in: app)
         tapWhenSettled(mode.buttons["年"])
@@ -338,7 +317,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testCalendarKeepsItsMonthWhenSwitchingToTheChartAndBack() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openCalendar(in: app)
         tapWhenSettled(app.buttons["fund.calendar.previous"])
         waitUntil(item("fund.calendar.title", in: app), "label == '2026年11月'", "先翻到上个月")
@@ -354,37 +333,17 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testCalendarDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openCalendar(in: app)
         tapWhenSettled(cell("2026-12-03", in: app))
         attachScreenshot("fund-calendar-dark-standard")
-    }
-
-    @MainActor
-    func testCalendarAccessibilityXL() {
-        let app = launch(.light, .xl)
-        openCalendar(in: app)
-        XCTAssertTrue(item("fund.calendar.title", in: app).exists)
-        XCTAssertTrue(cell("2026-12-07", in: app).exists, "大字号下格子还在，读屏软件读的是完整的一句话")
-        // 翻页器的标题大得几乎占满一行：灰圆不能压到年月上，两个箭头也不能被挤出卡片。
-        let previous = app.buttons["fund.calendar.previous"]
-        let next = app.buttons["fund.calendar.next"]
-        let title = item("fund.calendar.title", in: app)
-        XCTAssertLessThanOrEqual(previous.frame.maxX, title.frame.minX + 0.5, "左箭头的灰圆不压年月")
-        XCTAssertLessThanOrEqual(title.frame.maxX, next.frame.minX + 0.5, "右箭头不压年月")
-        XCTAssertLessThanOrEqual(next.frame.maxX, app.frame.width, "右箭头没被挤出屏幕")
-        attachScreenshot("fund-calendar-light-xl")
-        tapWhenSettled(cell("2026-12-03", in: app))
-        XCTAssertTrue(cell("2026-12-03", in: app).isSelected)
-        XCTAssertFalse(item("fund.calendar.detail.title", in: app).exists)
-        attachScreenshot("fund-calendar-light-xl-detail")
     }
 
     // MARK: 空与失败
 
     @MainActor
     func testNoHistoryYetSaysSo() {
-        let app = launch(.light, .standard, scenario: "history-empty")
+        let app = launch(.light, scenario: "history-empty")
         XCTAssertTrue(app.staticTexts["还没有历史曲线，添加基金并等净值公布后出现。"].waitForExistence(timeout: 12))
         XCTAssertFalse(item("fund.returns.range", in: app).exists, "没有历史就没有区间选择")
         XCTAssertFalse(item("fund.returns.chart", in: app).exists)
@@ -394,14 +353,14 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testNoFundsAtAllAlsoHasNoHistory() {
-        let app = launch(.light, .standard, scenario: "empty")
+        let app = launch(.light, scenario: "empty")
         XCTAssertTrue(app.staticTexts["还没有历史曲线，添加基金并等净值公布后出现。"].waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["还没有持仓，点「添加基金」开始记账。"].exists)
     }
 
     @MainActor
     func testHistoryFailureExplainsAndOffersRetry() {
-        let app = launch(.light, .standard, scenario: "history-error")
+        let app = launch(.light, scenario: "history-error")
         XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["无法读取收益"].exists)
         XCTAssertTrue(app.staticTexts["基金服务暂时读不出历史曲线"].exists, "写服务器的原话")
@@ -415,7 +374,7 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     func testHistoryFailureDark() {
-        let app = launch(.dark, .standard, scenario: "history-error")
+        let app = launch(.dark, scenario: "history-error")
         XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 12))
         attachScreenshot("fund-returns-error-dark-standard")
     }
@@ -424,10 +383,10 @@ final class FundReturnsTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
         launchTool(
-            "fund", appearance, size, scenario: scenario,
+            "fund", appearance, scenario: scenario,
             arguments: ["-fund.sort", "", "-fund.holdings.open", ""])
     }
 

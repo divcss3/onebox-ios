@@ -5,7 +5,7 @@
 
     /// DesignGallery 是设计系统的陈列页，只在 Debug 构建里有，用启动参数 `-OneBoxOpenTool __gallery` 打开：
     /// 把 Token、字体层级、圆角、按钮、输入框、分组列表、卡片与标签、读数据的几种状态、空状态、图标、远程图片、提示与玻璃各摆一份。
-    /// 界面测试在浅色、深色与最大字号下各截一遍，用眼睛检查对比度、对齐、点击范围与玻璃的样子。
+    /// 界面测试在浅色、深色下各截一遍，用眼睛检查对比度、对齐、点击范围与玻璃的样子。
     struct DesignGallery: View {
         @State private var toasts: ToastCenter
         @State private var context: ToolContext
@@ -15,8 +15,6 @@
         @State private var amount = "12.5"
         @State private var json = "{\n  \"mode\": \"rule\"\n}"
         @State private var notify = true
-
-        @Environment(\.dynamicTypeSize) private var typeSize
 
         init() {
             let toasts = ToastCenter(clock: GalleryNeverClock())
@@ -65,8 +63,7 @@
                 SectionHeader("颜色", subtitle: "名字与 Web 的 main.css 一一对应")
                 LazyVGrid(
                     columns: [
-                        GridItem(
-                            .adaptive(minimum: typeSize.isAccessibilitySize ? 160 : 96), spacing: 12, alignment: .top)
+                        GridItem(.adaptive(minimum: 96), spacing: 12, alignment: .top)
                     ],
                     spacing: 12
                 ) {
@@ -116,12 +113,7 @@
         private var radii: some View {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 SectionHeader("圆角", subtitle: "卡片与控件 16，缩略图 8，都是连续曲线")
-                // 大字号下三块并排放不下名字，改成竖排。
-                if typeSize.isAccessibilitySize {
-                    VStack(spacing: Spacing.md) { radiusSamples }
-                } else {
-                    HStack(spacing: Spacing.md) { radiusSamples }
-                }
+                HStack(spacing: Spacing.md) { radiusSamples }
             }
         }
 

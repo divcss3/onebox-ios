@@ -4,13 +4,8 @@ import SwiftUI
 
 /// ExifCard 是详情页底部弹出的 EXIF 信息卡片，三段式：机型与文件格式、镜头（下面一行是像素、分辨率与文件大小）、
 /// 水平均分的五项拍摄参数。设备没写的段落整段不画，参数行里没写的那一格写「—」。点遮罩或往下拖收起，由系统的底部弹层处理。
-/// 辅助功能字号下一行放不下一段文字加一枚标签，改成上下叠放，参数改成两列。
 struct ExifCard: View {
     let exif: ExifInfo
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    private var stacked: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
         let lens = PlacesFormat.lensLine(exif)
@@ -57,11 +52,6 @@ struct ExifCard: View {
             .accessibilityIdentifier(textID)
         if tag.isEmpty {
             label
-        } else if stacked {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                label
-                ExifTag(text: tag).accessibilityIdentifier(tagID)
-            }
         } else {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
                 label
@@ -76,26 +66,12 @@ struct ExifCard: View {
     private var parameters: some View {
         let items = PlacesFormat.parameters(exif)
         if !items.isEmpty {
-            Group {
-                if stacked {
-                    LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 2),
-                        alignment: .leading,
-                        spacing: Spacing.md
-                    ) {
-                        ForEach(Array(items.enumerated()), id: \.offset) { _, parameter in
-                            ExifParameterView(parameter: parameter)
-                        }
+            HStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.offset) { index, parameter in
+                    if index > 0 {
+                        Rectangle().fill(.line).frame(width: 1, height: 18)
                     }
-                } else {
-                    HStack(spacing: 0) {
-                        ForEach(Array(items.enumerated()), id: \.offset) { index, parameter in
-                            if index > 0 {
-                                Rectangle().fill(.line).frame(width: 1, height: 18)
-                            }
-                            ExifParameterView(parameter: parameter).frame(maxWidth: .infinity)
-                        }
-                    }
+                    ExifParameterView(parameter: parameter).frame(maxWidth: .infinity)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -137,15 +113,13 @@ private struct ExifParameterView: View {
 }
 
 /// ExifSheet 是 EXIF 卡片所在的底部弹层：打开时才向服务器要这一张的读数（读过的记在内存里），要的时候显示一个转圈，
-/// 读不出来显示原因与「重试」。卡片多高弹层就多高；辅助功能字号下卡片比屏幕还高时，弹层顶到最大、里面可以滚。
-/// 平时用系统的玻璃底；辅助功能字号下卡片很高、会压在照片上，透过玻璃的暗色让小字发灰，改用不透明的 `surface`。
+/// 读不出来显示原因与「重试」。卡片多高弹层就多高，里面可以滚。
 struct ExifSheet: View {
     let item: MediaItem
     /// height 回报卡片的高度，由外面拿去定弹层的高度。
     @Binding var height: CGFloat
 
     @Environment(PlacesModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var phase = Phase.loading
     /// attempt 每点一次「重试」加一：`.task(id:)` 据此重新读取。
     @State private var attempt = 0
@@ -172,11 +146,7 @@ struct ExifSheet: View {
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
         .task(id: attempt) { await load() }
-        if typeSize.isAccessibilitySize {
-            content.presentationBackground(Token.surface)
-        } else {
-            content
-        }
+        content
     }
 
     @ViewBuilder private var sheetBody: some View {

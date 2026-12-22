@@ -7,10 +7,10 @@ final class MeshRemoteToolTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, onboarding: Bool
+        _ appearance: FixtureAppearance, onboarding: Bool
     ) -> XCUIApplication {
         launchTool(
-            "mesh-remote", appearance, size,
+            "mesh-remote", appearance,
             arguments: ["-meshremote.hasSeenOnboarding", onboarding ? "NO" : "YES"])
     }
 
@@ -39,23 +39,21 @@ final class MeshRemoteToolTests: XCTestCase {
     }
 
     @MainActor
-    func testSkippingOnboardingShowsEmptyServerListInEveryAppearanceAndSize() {
+    func testSkippingOnboardingShowsEmptyServerListInLightAndDark() {
         for appearance in [FixtureAppearance.light, .dark] {
-            for size in [FixtureTextSize.standard, .xl] {
-                let app = launch(appearance, size, onboarding: true)
-                XCTAssertTrue(root(app).waitForExistence(timeout: 15), "没进到 MeshRemote")
-                XCTAssertTrue(app.buttons["跳过"].waitForExistence(timeout: 15), "首次进入应显示引导")
-                tapWhenSettled(app.buttons["跳过"])
-                XCTAssertTrue(app.buttons["添加服务器"].waitForExistence(timeout: 10), "跳过引导后应看到空服务器列表")
-                attachScreenshot("meshremote-empty-\(appearance.rawValue)-\(size.rawValue)")
-                app.terminate()
-            }
+            let app = launch(appearance, onboarding: true)
+            XCTAssertTrue(root(app).waitForExistence(timeout: 15), "没进到 MeshRemote")
+            XCTAssertTrue(app.buttons["跳过"].waitForExistence(timeout: 15), "首次进入应显示引导")
+            tapWhenSettled(app.buttons["跳过"])
+            XCTAssertTrue(app.buttons["添加服务器"].waitForExistence(timeout: 10), "跳过引导后应看到空服务器列表")
+            attachScreenshot("meshremote-empty-\(appearance.rawValue)-standard")
+            app.terminate()
         }
     }
 
     @MainActor
     func testAddServerFormOpens() {
-        let app = launch(.light, .standard, onboarding: false)
+        let app = launch(.light, onboarding: false)
         XCTAssertTrue(root(app).waitForExistence(timeout: 15), "没进到 MeshRemote")
         let add = app.buttons["添加服务器"]
         XCTAssertTrue(add.waitForExistence(timeout: 10), "没有服务器时应显示「添加服务器」")

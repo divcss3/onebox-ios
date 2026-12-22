@@ -11,7 +11,6 @@ struct AgentComposerView: View {
     @FocusState private var focused: Bool
     @State private var sentCount = 0
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var running: Bool { model.session.running }
     private var blocked: String { model.blockedReason }
@@ -57,8 +56,7 @@ struct AgentComposerView: View {
             TextField(AgentMessages.composerPlaceholder, text: $composer.text, axis: .vertical)
                 .font(Typography.rowTitle)
                 .foregroundStyle(.ink)
-                // 无障碍字号下一行字就很高，再留两行会把对话挤得没地方看。
-                .lineLimit(typeSize.isAccessibilitySize ? 1...6 : 2...6)
+                .lineLimit(2...6)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .focused($focused)
@@ -74,13 +72,8 @@ struct AgentComposerView: View {
     }
 
     /// writeRow 是「允许修改文件」一行：权限写成字（颜色不能是唯一的提示，开着时是橙色），开关在右。
-    /// 字号放大后一行放不下，开关换到文字下面。
     private var writeRow: some View {
-        let layout =
-            typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
-            : AnyLayout(HStackLayout(spacing: Spacing.md))
-        return layout {
+        HStack(spacing: Spacing.md) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text(AgentMessages.allowWrite)
                     .font(Typography.rowDetail)

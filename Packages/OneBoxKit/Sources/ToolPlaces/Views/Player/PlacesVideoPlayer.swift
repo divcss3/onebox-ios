@@ -129,7 +129,6 @@ struct PlacesVideoPlayer: View {
             Image(systemName: "xmark").font(.title3.weight(.semibold))
         }
         .buttonStyle(.floating)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityLabel(PlacesCopy.closePlayer)
         .accessibilityIdentifier("places.player.close")
     }

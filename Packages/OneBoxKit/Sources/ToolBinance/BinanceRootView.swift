@@ -40,7 +40,6 @@ private enum BinanceSheet: Identifiable {
 }
 
 private struct BinancePage: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var model: BinanceViewModel
     @State private var chart: BinanceChartModel
     @State private var cross: BinanceCrossModel
@@ -144,7 +143,7 @@ private struct BinancePage: View {
     }
 
     private var pairRow: some View {
-        // 一屏正好两张（辅助功能字号下卡片加宽到八成，仍然横滑不换行）；横向滚动条在滑动时出现。
+        // 一屏正好两张；横向滚动条在滑动时出现。
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: Spacing.md) {
                 ForEach(model.pairs) { pair in
@@ -160,9 +159,7 @@ private struct BinancePage: View {
                         onSort: openPairSort
                     )
                     .containerRelativeFrame(.horizontal) { width, _ in
-                        dynamicTypeSize.isAccessibilitySize
-                            ? width * 0.85
-                            : (width - Spacing.md) / 2
+                        (width - Spacing.md) / 2
                     }
                 }
             }

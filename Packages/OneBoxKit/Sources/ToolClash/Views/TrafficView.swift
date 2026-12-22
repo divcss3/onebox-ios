@@ -1,22 +1,14 @@
 import OneBoxDesign
 import SwiftUI
 
-/// TrafficView 是流量区：下载、上传、连接数三格。手机上并排一行，字号放大到无障碍档位后一格一行。
+/// TrafficView 是流量区：下载、上传、连接数三格，并排一行。
 struct TrafficView: View {
     let stats: [ClashStat]
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
-        Group {
-            if typeSize.isAccessibilitySize {
-                VStack(spacing: Spacing.sm) { tiles }
-            } else {
-                HStack(alignment: .top, spacing: Spacing.sm) { tiles }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("clash.traffic")
+        HStack(alignment: .top, spacing: Spacing.sm) { tiles }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("clash.traffic")
     }
 
     private var tiles: some View {

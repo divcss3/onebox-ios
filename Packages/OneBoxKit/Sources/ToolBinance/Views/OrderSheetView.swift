@@ -43,8 +43,6 @@ final class OrderDraft: Identifiable {
 
 /// OrderSheetView 是点交易对卡片打开的下单弹层。
 struct OrderSheetView: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     @Bindable var draft: OrderDraft
     let model: BinanceViewModel
     let writesBlocked: Bool
@@ -114,13 +112,9 @@ struct OrderSheetView: View {
         }
     }
 
-    /// 委托数量与委托价格平常各占一半；辅助功能字号下并排会把标签与错误提示挤坏，改成上下两个。
+    /// 委托数量与委托价格并排各占一半。
     private var orderFields: some View {
-        let layout =
-            typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.lg))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
-        return layout {
+        HStack(alignment: .top, spacing: Spacing.md) {
             OneBoxTextField(
                 BinanceMessages.orderQty, text: $draft.qtyText,
                 error: draft.qtyError.isEmpty ? nil : draft.qtyError,
@@ -137,13 +131,9 @@ struct OrderSheetView: View {
         }
     }
 
-    /// 买入与卖出平常并排；辅助功能字号下按钮上的字放不进半行，改成上下两个。
+    /// 买入与卖出并排。
     private var orderButtons: some View {
-        let layout =
-            typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: Spacing.md))
-            : AnyLayout(HStackLayout(spacing: Spacing.md))
-        return layout {
+        HStack(spacing: Spacing.md) {
             TwoStepButton(
                 BinanceMessages.buyLong, confirmTitle: BinanceMessages.confirmBuyLong, variant: .rise,
                 isLoading: busy == .order, resetKey: draft.resetKey(writesBlocked: writesBlocked), action: onBuy
@@ -160,17 +150,12 @@ struct OrderSheetView: View {
         }
     }
 
-    /// 辅助功能字号下合约名与价格放不进一行，价格换到下一行；平常是一行。
+    /// 合约名与价格一行。
     private var header: some View {
-        let stacked = typeSize.isAccessibilitySize
-        let layout =
-            stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.sm))
-        return layout {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             Text(BinanceMessages.perpetual(pair.symbol))
                 .font(Typography.title)
-                .lineLimit(stacked ? 2 : 1)
+                .lineLimit(1)
                 .minimumScaleFactor(0.7)
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                 Text(verbatim: quote.priceText)
@@ -188,7 +173,7 @@ struct OrderSheetView: View {
                     .foregroundStyle(quote.tone.color)
                     .clipShape(Capsule())
             }
-            if !stacked { Spacer(minLength: 0) }
+            Spacer(minLength: 0)
         }
     }
 }

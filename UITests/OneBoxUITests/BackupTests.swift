@@ -10,7 +10,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testHealthyLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let headline = item("backup.headline", in: app)
         XCTAssertTrue(headline.waitForExistence(timeout: 12))
         XCTAssertEqual(headline.label, "运行正常")
@@ -25,7 +25,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testHealthyDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("backup.headline", in: app).waitForExistence(timeout: 12))
         attachScreenshot("backup-healthy-dark-standard")
         app.swipeUp()
@@ -33,19 +33,8 @@ final class BackupTests: XCTestCase {
     }
 
     @MainActor
-    func testHealthyAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("backup.headline", in: app).waitForExistence(timeout: 12))
-        XCTAssertTrue(app.buttons["backup.run"].exists)
-        attachScreenshot("backup-healthy-light-xl")
-        // 备份记录里的时间串在大字号下最容易被折断，单独看它。
-        app.swipeUp()
-        attachScreenshot("backup-healthy-light-xl-history")
-    }
-
-    @MainActor
     func testHistoryRowsShareOneCard() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let first = item("backup.history.run-20261208-0200", in: app)
         let second = item("backup.history.run-20261207-1430", in: app)
         XCTAssertTrue(first.waitForExistence(timeout: 12))
@@ -58,7 +47,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testLoadingShowsSkeletonsInsteadOfALine() {
-        let app = launch(.light, .standard, scenario: "loading")
+        let app = launch(.light, scenario: "loading")
         let loading = item("loadState.loading", in: app)
         XCTAssertTrue(loading.waitForExistence(timeout: 12))
         XCTAssertGreaterThan(loading.frame.height, 60, "加载中是几行骨架，不是一行「正在加载…」：\(loading.frame)")
@@ -69,14 +58,14 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testLoadingDark() {
-        let app = launch(.dark, .standard, scenario: "loading")
+        let app = launch(.dark, scenario: "loading")
         XCTAssertTrue(item("loadState.loading", in: app).waitForExistence(timeout: 12))
         attachScreenshot("backup-loading-dark-standard")
     }
 
     @MainActor
     func testRunningDisablesTheRunButton() {
-        let app = launch(.light, .standard, scenario: "running")
+        let app = launch(.light, scenario: "running")
         let headline = item("backup.headline", in: app)
         XCTAssertTrue(headline.waitForExistence(timeout: 12))
         XCTAssertEqual(headline.label, "正在备份…")
@@ -87,7 +76,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testWarningsAreShownAboveTheStatusCard() {
-        let app = launch(.light, .standard, scenario: "warnings")
+        let app = launch(.light, scenario: "warnings")
         let warning = item("backup.warning", in: app)
         XCTAssertTrue(warning.waitForExistence(timeout: 12))
         XCTAssertTrue(warning.label.contains("备份间隔"), "配置警告要把原话带出来：\(warning.label)")
@@ -98,7 +87,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testPendingAuthorizationShowsTheDeviceCode() {
-        let app = launch(.light, .standard, scenario: "unauthorized")
+        let app = launch(.light, scenario: "unauthorized")
         XCTAssertTrue(item("backup.pending", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("backup.userCode", in: app).value as? String, "ABCD-EFGH", "授权码要完整显示、可被朗读")
         XCTAssertTrue(item("backup.verificationURL", in: app).exists)
@@ -110,27 +99,14 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testPendingAuthorizationDark() {
-        let app = launch(.dark, .standard, scenario: "unauthorized")
+        let app = launch(.dark, scenario: "unauthorized")
         XCTAssertTrue(item("backup.pending", in: app).waitForExistence(timeout: 12))
         attachScreenshot("backup-unauthorized-dark-standard")
     }
 
     @MainActor
-    func testPendingAuthorizationAccessibilityXL() {
-        let app = launch(.light, .xl, scenario: "unauthorized")
-        XCTAssertTrue(item("backup.pending", in: app).waitForExistence(timeout: 12))
-        XCTAssertTrue(app.buttons["backup.copyCode"].exists)
-        attachScreenshot("backup-unauthorized-light-xl")
-        // 授权码用最大的等宽字，放大到无障碍字号时最容易放不下，把它拖到屏幕中间单独看。
-        let code = item("backup.userCode", in: app)
-        for _ in 0..<6 where !code.isHittable || code.frame.minY > 500 { scrollUp(app, by: 0.25) }
-        XCTAssertLessThan(code.frame.height, 120, "授权码要保持一行，不能拦腰折成几行：\(code.frame)")
-        attachScreenshot("backup-unauthorized-light-xl-code")
-    }
-
-    @MainActor
     func testCopyingTheCodeShowsAToast() {
-        let app = launch(.light, .standard, scenario: "unauthorized")
+        let app = launch(.light, scenario: "unauthorized")
         let copy = app.buttons["backup.copyCode"]
         XCTAssertTrue(copy.waitForExistence(timeout: 12))
         tapWhenSettled(copy)
@@ -140,7 +116,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testUnconnectedOffersTheConnectButton() {
-        let app = launch(.light, .standard, scenario: "unconnected")
+        let app = launch(.light, scenario: "unconnected")
         let connect = app.buttons["backup.connect"]
         XCTAssertTrue(connect.waitForExistence(timeout: 12))
         XCTAssertTrue(connect.isEnabled, "客户端配好了就能连接")
@@ -155,7 +131,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testUnconfiguredExplainsWhatIsMissing() {
-        let app = launch(.light, .standard, scenario: "unconfigured")
+        let app = launch(.light, scenario: "unconfigured")
         let clientStep = app.staticTexts["填写 Google 客户端，未完成"]
         XCTAssertTrue(clientStep.waitForExistence(timeout: 12), "第一步要朗读成「未完成」")
         XCTAssertTrue(app.staticTexts["设置备份口令，未完成"].exists)
@@ -173,15 +149,8 @@ final class BackupTests: XCTestCase {
     }
 
     @MainActor
-    func testUnconfiguredAccessibilityXL() {
-        let app = launch(.light, .xl, scenario: "unconfigured")
-        XCTAssertTrue(item("backup.setupCard", in: app).waitForExistence(timeout: 12))
-        attachScreenshot("backup-unconfigured-light-xl")
-    }
-
-    @MainActor
     func testRevokedExplainsAndOffersReconnect() {
-        let app = launch(.light, .standard, scenario: "revoked")
+        let app = launch(.light, scenario: "revoked")
         XCTAssertTrue(item("backup.authInvalid", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("backup.headline", in: app).label, "Google 授权已失效")
         XCTAssertEqual(app.buttons["backup.connect"].label, "重新连接 Google Drive")
@@ -191,7 +160,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testRevokedDark() {
-        let app = launch(.dark, .standard, scenario: "revoked")
+        let app = launch(.dark, scenario: "revoked")
         XCTAssertTrue(item("backup.authInvalid", in: app).waitForExistence(timeout: 12))
         attachScreenshot("backup-revoked-dark-standard")
     }
@@ -200,7 +169,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testRunNowStartsABackup() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let run = app.buttons["backup.run"]
         XCTAssertTrue(run.waitForExistence(timeout: 12))
         tapWhenSettled(run)
@@ -210,7 +179,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testRunRefusalShowsTheServersWords() {
-        let app = launch(.light, .standard, scenario: "run-busy")
+        let app = launch(.light, scenario: "run-busy")
         let run = app.buttons["backup.run"]
         XCTAssertTrue(run.waitForExistence(timeout: 12))
         tapWhenSettled(run)
@@ -221,7 +190,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testDisconnectAsksFirstAndCancelChangesNothing() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let disconnect = app.buttons["backup.disconnect"]
         XCTAssertTrue(disconnect.waitForExistence(timeout: 12))
         tapWhenSettled(disconnect)
@@ -242,7 +211,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testDisconnectConfirmedShowsAToast() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let disconnect = app.buttons["backup.disconnect"]
         XCTAssertTrue(disconnect.waitForExistence(timeout: 12))
         tapWhenSettled(disconnect)
@@ -258,7 +227,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testLoadFailureOffersRetry() {
-        let app = launch(.light, .standard, scenario: "error")
+        let app = launch(.light, scenario: "error")
         XCTAssertTrue(app.staticTexts["无法加载备份的状态"].waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["备份服务暂时读不出状态"].exists, "服务器的原话要带出来")
         let retry = app.buttons["重试"]
@@ -271,7 +240,7 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     func testLoadFailureDark() {
-        let app = launch(.dark, .standard, scenario: "error")
+        let app = launch(.dark, scenario: "error")
         XCTAssertTrue(app.staticTexts["无法加载备份的状态"].waitForExistence(timeout: 12))
         attachScreenshot("backup-error-dark-standard")
     }
@@ -280,9 +249,9 @@ final class BackupTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("backup", appearance, size, scenario: scenario)
+        launchTool("backup", appearance, scenario: scenario)
     }
 
     @MainActor

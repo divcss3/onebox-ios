@@ -24,8 +24,6 @@ struct ViewerTopBar: View {
                 ViewerFavoriteButton(isFavorite: isFavorite, action: onFavorite)
                     .chromeRegion("favorite")
             }
-            // 两个圆钮也封顶在最大的普通字号：圆随字号变大，放大到辅助功能档，爱心那一侧就会压到中间的标题胶囊。
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             Button(action: onInfo) {
                 VStack(spacing: 1) {
                     Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
@@ -34,8 +32,6 @@ struct ViewerTopBar: View {
                 .minimumScaleFactor(0.75)
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.sm)
-                // 悬浮在照片上的标题胶囊两侧只剩很窄的位置，字号放大到辅助功能档也放不下，封顶在最大的普通字号。
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .buttonStyle(GlassCapsuleButtonStyle())
             .chromeRegion("title")

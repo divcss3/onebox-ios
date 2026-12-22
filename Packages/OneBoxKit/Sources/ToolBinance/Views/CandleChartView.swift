@@ -24,15 +24,14 @@ struct CandleChartView: View {
     let value: String
     let identifier: String
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var plotHeight = BinanceKlineFrame.plotPoints
     @ScaledMetric(relativeTo: .caption2) private var axisBand = 20.0
     @State private var plotWidth: CGFloat = 0
     /// dragStart 是这一次拖动开始时图的位置；没在拖动是 nil。
     @State private var dragStart: Int?
 
-    /// 无障碍字号下横轴的字大得放不下几个，只留首尾。
-    private var tickLimit: Int { typeSize.isAccessibilitySize ? 2 : 4 }
+    /// 横轴最多留四个刻度。
+    private let tickLimit = 4
     private static let axisGap = 4.0
     /// 蜡烛实体占一格的宽度比例，其余是相邻两根之间的缝。
     private static let bodyInset = 0.15

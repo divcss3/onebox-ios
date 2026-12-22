@@ -50,7 +50,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testLoadingShowsAPlaceholderInsteadOfAMap() {
-        let app = launch(.light, .standard, scenario: "places-loading")
+        let app = launch(.light, scenario: "places-loading")
         XCTAssertTrue(loadingPlaceholder(app).waitForExistence(timeout: 15), "地点表还没回来时显示骨架")
         XCTAssertFalse(app.descendants(matching: .any)["places.map"].exists, "读到之前不画地图")
         XCTAssertFalse(app.buttons["places.search"].exists, "也没有悬浮按钮")
@@ -59,23 +59,17 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testFailureShowsTheServersWordsAndARetryButton() {
-        let app = launch(.light, .standard, scenario: "places-failed")
+        let app = launch(.light, scenario: "places-failed")
         XCTAssertTrue(app.staticTexts["地点没能加载"].waitForExistence(timeout: 20), "读取失败给出标题")
         XCTAssertTrue(app.staticTexts["影像库暂时读不到"].exists, "带着服务器的原话")
         XCTAssertTrue(app.buttons["重试"].exists, "有重试按钮")
         XCTAssertFalse(app.descendants(matching: .any)["places.map"].exists)
         attachScreenshot("places-failed-light-standard")
-        app.terminate()
-
-        let large = launch(.dark, .xl, scenario: "places-failed")
-        XCTAssertTrue(large.staticTexts["地点没能加载"].waitForExistence(timeout: 20))
-        XCTAssertTrue(large.buttons["重试"].isHittable, "最大字号下重试仍点得到")
-        attachScreenshot("places-failed-dark-xl")
     }
 
     @MainActor
     func testAnEmptyLibraryExplainsWhatToDo() {
-        let app = launch(.light, .standard, scenario: "places-empty")
+        let app = launch(.light, scenario: "places-empty")
         XCTAssertTrue(app.staticTexts["还没有照片"].waitForExistence(timeout: 20), "空库给出提示")
         XCTAssertTrue(
             app.staticTexts["影像库里还没有带位置的照片。在电脑上整理好并同步到服务器之后，这里就会出现。"].exists, "并说明照片从哪来")
@@ -85,7 +79,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testPlacesWithoutNamesYetAreCalledUnnamed() {
-        let app = launch(.light, .standard, scenario: "places-naming")
+        let app = launch(.light, scenario: "places-naming")
         XCTAssertTrue(waitForBubbles(app), "地名还在排队时照片也先显示出来")
         let park = app.descendants(matching: .any)[Self.park]
         XCTAssertTrue(park.waitForExistence(timeout: 10))
@@ -101,7 +95,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testMapShowsThreeBubblesAndTheFourButtons() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(waitForBubbles(app))
         for (identifier, label) in [
             (Self.park, "示例公园 (南山区)，5 项"), (Self.pier, "示例码头 (滨海区)，4 项"),
@@ -146,7 +140,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testFavoritesButtonOpensAnEmptyListAtFirst() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(waitForBubbles(app))
         tapWhenSettled(app.buttons["places.favorites"])
         XCTAssertTrue(app.descendants(matching: .any)["places.grid"].waitForExistence(timeout: 10), "点右上角的爱心进入收藏列表")
@@ -161,24 +155,14 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testMapDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(waitForBubbles(app))
         attachScreenshot("places-map-dark-standard")
     }
 
     @MainActor
-    func testMapLargestText() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(waitForBubbles(app))
-        XCTAssertTrue(app.buttons["places.search"].isHittable, "最大字号下搜索按钮仍点得到")
-        XCTAssertTrue(app.buttons["places.locate"].isHittable, "最大字号下定位按钮仍点得到")
-        XCTAssertTrue(app.buttons["places.favorites"].isHittable, "最大字号下「我的收藏」仍点得到")
-        attachScreenshot("places-map-light-xl")
-    }
-
-    @MainActor
     func testLocateLightsUpTheBlueDot() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(waitForBubbles(app))
         app.buttons["places.locate"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["places.locationDot"].waitForExistence(timeout: 10), "定位后地图上出现蓝点")
@@ -188,7 +172,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testLocateRefusedSaysSoAndLightsNothing() {
-        let denied = launch(.light, .standard, scenario: "places-locate-denied")
+        let denied = launch(.light, scenario: "places-locate-denied")
         XCTAssertTrue(waitForBubbles(denied))
         denied.buttons["places.locate"].tap()
         XCTAssertTrue(waitForToast("error", containing: "没有定位权限", in: denied), "没允许定位时弹出原因")
@@ -196,7 +180,7 @@ final class PlacesTests: XCTestCase {
         attachScreenshot("places-locate-denied-light-standard")
         denied.terminate()
 
-        let failed = launch(.light, .standard, scenario: "places-locate-failed")
+        let failed = launch(.light, scenario: "places-locate-failed")
         XCTAssertTrue(waitForBubbles(failed))
         failed.buttons["places.locate"].tap()
         XCTAssertTrue(waitForToast("error", containing: "暂时定位不到", in: failed), "系统定不出来时也说一声")
@@ -206,7 +190,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testSearchByPlaceNameKeepsOnlyThatPlace() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(waitForBubbles(app))
 
         tapWhenSettled(app.buttons["places.search"])
@@ -245,7 +229,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testYearAndKindWordsCombineOnThePhone() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(waitForBubbles(app))
         search(app, "2025")
         waitUntil(
@@ -273,7 +257,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testSearchingFavoritesKeepsOnlyTheFavorites() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         _ = openViewer(app)
         app.buttons["places.viewer.favorite"].tap()
         waitUntil(app.buttons["places.viewer.favorite"], "label == '取消收藏'", "先收藏最新的一张")
@@ -291,7 +275,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testBubbleCoverFollowsItsOwnLatestItemWhenTheMatchesChange() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         // 先进示例公园的网格再回来：它每一张的缩略图都进了内存缓存，气泡换封面时新封面是现成的。
         // 缩略图的状态不认条目时，气泡就是在这种时候继续画着上一张（地图上缩放几次，气泡与点开后的列表就对不上）。
         openGrid(app)
@@ -317,7 +301,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testSemanticSearchAsksTheServerAndKeepsTheMatches() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(waitForBubbles(app))
         let favorites = app.buttons["places.favorites"]
         let heartBefore = favorites.frame
@@ -365,7 +349,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testAMatchedVideoShowsItsRangesAndStartsAtTheFirstOne() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(waitForBubbles(app))
         search(app, "dock")
         tapWhenSettled(app.buttons["places.viewAll"])
@@ -391,7 +375,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testSearchWithNothingFoundSaysSo() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(waitForBubbles(app))
         search(app, "zzzz")
         XCTAssertTrue(
@@ -408,7 +392,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testSearchFailureShowsTheServersWords() {
-        let app = launch(.light, .standard, scenario: "places-search-unavailable")
+        let app = launch(.light, scenario: "places-search-unavailable")
         XCTAssertTrue(waitForBubbles(app))
         search(app, "dock")
         let failure = app.descendants(matching: .any)["places.searchFailure"]
@@ -428,33 +412,20 @@ final class PlacesTests: XCTestCase {
     }
 
     @MainActor
-    func testSearchResultsDarkAndLargestText() {
-        let dark = launch(.dark, .standard)
-        XCTAssertTrue(waitForBubbles(dark))
-        search(dark, "dock")
-        XCTAssertTrue(dark.buttons["places.viewAll"].waitForExistence(timeout: 15))
+    func testSearchResultsDark() {
+        let app = launch(.dark)
+        XCTAssertTrue(waitForBubbles(app))
+        search(app, "dock")
+        XCTAssertTrue(app.buttons["places.viewAll"].waitForExistence(timeout: 15))
         Thread.sleep(forTimeInterval: 1.4)
         attachScreenshot("places-viewall-dark-standard")
-        dark.terminate()
-
-        let large = launch(.light, .xl)
-        XCTAssertTrue(waitForBubbles(large))
-        search(large, "dock")
-        let viewAll = large.buttons["places.viewAll"]
-        XCTAssertTrue(viewAll.waitForExistence(timeout: 15))
-        Thread.sleep(forTimeInterval: 1.4)
-        XCTAssertTrue(viewAll.isHittable, "最大字号下「查看全部」仍点得到")
-        XCTAssertGreaterThanOrEqual(
-            viewAll.staticTexts["查看全部"].frame.width, 70, "最大字号下四个字都显示全，没有被截成「查看…」")
-        XCTAssertTrue(large.buttons["places.favorites"].isHittable, "最大字号下爱心仍点得到")
-        attachScreenshot("places-viewall-light-xl")
     }
 
     // MARK: 网格
 
     @MainActor
     func testTappingABubbleOpensTheGridWithoutTheTabBar() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openGrid(app)
         XCTAssertTrue(app.navigationBars["示例公园 (南山区)"].exists, "标题是地点名加区")
         waitUntilTabBarGone(app, "网格页也不显示底部导航栏")
@@ -481,20 +452,15 @@ final class PlacesTests: XCTestCase {
     }
 
     @MainActor
-    func testGridDarkAndLargestText() {
-        let dark = launch(.dark, .standard)
-        openGrid(dark)
+    func testGridDark() {
+        let app = launch(.dark)
+        openGrid(app)
         attachScreenshot("places-grid-dark-standard")
-        dark.terminate()
-
-        let large = launch(.light, .xl)
-        openGrid(large)
-        attachScreenshot("places-grid-light-xl")
     }
 
     @MainActor
     func testGridOffersYearButtonsAndFilters() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openGrid(app)
         let all = app.buttons["places.year.all"]
         XCTAssertTrue(all.waitForExistence(timeout: 5), "示例公园的照片跨两个年份，底部有年份按钮")
@@ -534,7 +500,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testGridYearButtonsScrollWhenThereAreManyYears() {
-        let app = launch(.light, .standard, scenario: "places-many-years")
+        let app = launch(.light, scenario: "places-many-years")
         openGrid(app)
         let all = app.buttons["places.year.all"]
         XCTAssertTrue(all.waitForExistence(timeout: 5), "十多个年份也有年份按钮")
@@ -562,7 +528,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testViewerShowsTheTitleCapsuleScrubberAndOnlyTheHeartAction() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let photo = openViewer(app)
 
         let title = app.buttons["places.viewer.title"]
@@ -611,26 +577,15 @@ final class PlacesTests: XCTestCase {
     }
 
     @MainActor
-    func testViewerDarkAndLargestText() {
-        let dark = launch(.dark, .standard)
-        _ = openViewer(dark)
+    func testViewerDark() {
+        let app = launch(.dark)
+        _ = openViewer(app)
         attachScreenshot("places-viewer-dark-standard")
-        dark.terminate()
-
-        let large = launch(.light, .xl)
-        _ = openViewer(large)
-        let back = large.buttons["places.viewer.back"]
-        let heart = large.buttons["places.viewer.favorite"]
-        let title = large.buttons["places.viewer.title"]
-        XCTAssertEqual(heart.frame.width, back.frame.width, accuracy: 1, "最大字号下爱心与返回键仍是一样大的两个圆")
-        XCTAssertLessThan(back.frame.maxX, title.frame.minX, "最大字号下标题胶囊不压到返回键：\(back.frame) \(title.frame)")
-        XCTAssertLessThan(title.frame.maxX, heart.frame.minX, "最大字号下标题胶囊不压到爱心：\(title.frame) \(heart.frame)")
-        attachScreenshot("places-viewer-light-xl")
     }
 
     @MainActor
     func testHeartTogglesTheFavoriteAndTheFavoritesListSeesIt() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openGrid(app)
         let firstID = cells(app).element(boundBy: 0).identifier
         XCTAssertEqual(firstID, "places.cell.101")
@@ -670,7 +625,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testTappingThePhotoEntersImmersiveBlackAndTappingAgainRestores() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let photo = openViewer(app)
         let corner = CGPoint(x: 6, y: 6)
         let light = screenColor(at: corner)
@@ -694,7 +649,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testTitleTapOpensTheExifCardFromTheServerAndTappingOutsideClosesIt() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         _ = openViewer(app)
         tapWhenSettled(app.buttons["places.viewer.title"])
 
@@ -719,7 +674,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testExifOfANightShotAndABareFileFollowTheirOwnReadings() {
-        let night = launch(.light, .standard)
+        let night = launch(.light)
         openGrid(night, bubble: Self.peak)
         tapWhenSettled(night.buttons["places.cell.107"])
         XCTAssertTrue(night.buttons["places.viewer.title"].waitForExistence(timeout: 10))
@@ -733,7 +688,7 @@ final class PlacesTests: XCTestCase {
         attachScreenshot("places-exif-night-light-standard")
         night.terminate()
 
-        let bare = launch(.light, .standard)
+        let bare = launch(.light)
         openGrid(bare)
         tapWhenSettled(bare.buttons["places.cell.110"])
         XCTAssertTrue(bare.buttons["places.viewer.title"].waitForExistence(timeout: 10))
@@ -748,7 +703,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testExifFailureSaysWhyAndOffersARetry() {
-        let app = launch(.light, .standard, scenario: "places-info-failed")
+        let app = launch(.light, scenario: "places-info-failed")
         _ = openViewer(app)
         tapWhenSettled(app.buttons["places.viewer.title"])
         XCTAssertTrue(app.staticTexts["信息没能读出来"].waitForExistence(timeout: 15), "读不出来给出标题")
@@ -761,7 +716,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testSwipingUpOpensTheExifCardAndDraggingItDownClosesIt() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let photo = openViewer(app)
         photo.swipeUp()
         let card = app.descendants(matching: .any)["places.exif"]
@@ -775,26 +730,18 @@ final class PlacesTests: XCTestCase {
     }
 
     @MainActor
-    func testExifCardInDarkAndLargestText() {
-        let dark = launch(.dark, .standard)
-        _ = openViewer(dark)
-        tapWhenSettled(dark.buttons["places.viewer.title"])
-        XCTAssertTrue(dark.descendants(matching: .any)["places.exif"].waitForExistence(timeout: 15))
+    func testExifCardDark() {
+        let app = launch(.dark)
+        _ = openViewer(app)
+        tapWhenSettled(app.buttons["places.viewer.title"])
+        XCTAssertTrue(app.descendants(matching: .any)["places.exif"].waitForExistence(timeout: 15))
         Thread.sleep(forTimeInterval: 0.6)
         attachScreenshot("places-exif-dark-standard")
-        dark.terminate()
-
-        let large = launch(.light, .xl)
-        _ = openViewer(large)
-        tapWhenSettled(large.buttons["places.viewer.title"])
-        XCTAssertTrue(large.descendants(matching: .any)["places.exif"].waitForExistence(timeout: 15))
-        Thread.sleep(forTimeInterval: 0.6)
-        attachScreenshot("places-exif-light-xl")
     }
 
     @MainActor
     func testPinchingPhotoZoomsAndSwipingDownReturnsToTheGridAfterZoomingOut() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let photo = openViewer(app)
         photo.pinch(withScale: 2.4, velocity: 1)
         Thread.sleep(forTimeInterval: 0.5)
@@ -820,7 +767,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testSwipingDownReturnsToTheGrid() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         _ = openViewer(app)
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
@@ -833,7 +780,7 @@ final class PlacesTests: XCTestCase {
     /// 慢慢拖一小段、停住再松手：距离与速度都不够关闭，照片要弹回原位，背景恢复成不透明。
     @MainActor
     func testShortSlowDragSnapsBackToTheSamePlace() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let photo = openViewer(app)
         let title = app.buttons["places.viewer.title"]
         let label = title.label
@@ -862,7 +809,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testBackButtonReturnsToTheGrid() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         _ = openViewer(app)
         closeViewerWithBackButton(app)
         XCTAssertTrue(app.descendants(matching: .any)["places.grid"].exists)
@@ -870,7 +817,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testSwipingLeftAndRightPagesThroughThePhotos() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let photo = openViewer(app)
         let title = app.buttons["places.viewer.title"]
         let first = title.label
@@ -893,7 +840,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testScrubberTapJumpsAndDraggingItSwitches() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         _ = openViewer(app)
         let title = app.buttons["places.viewer.title"]
         let first = title.label
@@ -917,7 +864,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testVideoShowsACoverWithAPlayControlAndPlaysTheDownloadedFile() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openGrid(app)
         tapWhenSettled(app.buttons["places.cell.103"])
         let play = app.buttons["places.viewer.play"]
@@ -949,27 +896,15 @@ final class PlacesTests: XCTestCase {
     }
 
     @MainActor
-    func testPlayerInDarkAndLargestText() {
-        let dark = launch(.dark, .standard)
-        openGrid(dark)
-        tapWhenSettled(dark.buttons["places.cell.103"])
-        tapWhenSettled(dark.buttons["places.viewer.play"])
-        XCTAssertTrue(dark.buttons["places.player.toggle"].waitForExistence(timeout: 25), "下载完视频后出现控制条")
-        waitUntil(dark.buttons["places.player.toggle"], "isEnabled == true", "播放器就绪", timeout: 25)
+    func testPlayerDark() {
+        let app = launch(.dark)
+        openGrid(app)
+        tapWhenSettled(app.buttons["places.cell.103"])
+        tapWhenSettled(app.buttons["places.viewer.play"])
+        XCTAssertTrue(app.buttons["places.player.toggle"].waitForExistence(timeout: 25), "下载完视频后出现控制条")
+        waitUntil(app.buttons["places.player.toggle"], "isEnabled == true", "播放器就绪", timeout: 25)
         Thread.sleep(forTimeInterval: 0.5)
         attachScreenshot("places-player-dark-standard")
-        dark.terminate()
-
-        let large = launch(.light, .xl)
-        openGrid(large)
-        tapWhenSettled(large.buttons["places.cell.103"])
-        tapWhenSettled(large.buttons["places.viewer.play"])
-        XCTAssertTrue(large.buttons["places.player.toggle"].waitForExistence(timeout: 25), "下载完视频后出现控制条")
-        waitUntil(large.buttons["places.player.toggle"], "isEnabled == true", "播放器就绪", timeout: 25)
-        XCTAssertTrue(large.buttons["places.player.toggle"].isHittable, "最大字号下播放键仍点得到")
-        XCTAssertTrue(large.buttons["places.player.close"].isHittable, "最大字号下关闭键仍点得到")
-        Thread.sleep(forTimeInterval: 0.5)
-        attachScreenshot("places-player-light-xl")
     }
 
     /// openReadyPlayer 打开视频 103 的播放器并等它下载、读到长度。
@@ -998,7 +933,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testDraggingDownWhileVideoPlaysClosesPlayerAndViewerToTheGrid() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let (player, toggle) = openReadyPlayer(app)
         toggle.tap()
         waitUntil(toggle, "label == '暂停'", "点播放后变成暂停")
@@ -1020,7 +955,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testPinchingVideoZoomsAndDoesNotDismissWhileZoomed() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let (player, _) = openReadyPlayer(app)
         let surface = app.descendants(matching: .any)["places.player.surface"]
         XCTAssertTrue(surface.waitForExistence(timeout: 10), "播放器里有视频画面")
@@ -1041,7 +976,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testDraggingDownWhileVideoLoadsOrFailsClosesToTheGrid() {
-        let slow = launch(.light, .standard, scenario: "places-video-slow")
+        let slow = launch(.light, scenario: "places-video-slow")
         openGrid(slow)
         tapWhenSettled(slow.buttons["places.cell.103"])
         tapWhenSettled(slow.buttons["places.viewer.play"])
@@ -1053,7 +988,7 @@ final class PlacesTests: XCTestCase {
         XCTAssertTrue(slow.descendants(matching: .any)["places.grid"].exists, "回到网格")
         slow.terminate()
 
-        let failed = launch(.light, .standard, scenario: "places-video-failed")
+        let failed = launch(.light, scenario: "places-video-failed")
         openGrid(failed)
         tapWhenSettled(failed.buttons["places.cell.103"])
         tapWhenSettled(failed.buttons["places.viewer.play"])
@@ -1066,7 +1001,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testVideoDownloadFailureSaysWhyAndOffersARetry() {
-        let app = launch(.light, .standard, scenario: "places-video-failed")
+        let app = launch(.light, scenario: "places-video-failed")
         openGrid(app)
         tapWhenSettled(app.buttons["places.cell.103"])
         tapWhenSettled(app.buttons["places.viewer.play"])
@@ -1081,7 +1016,7 @@ final class PlacesTests: XCTestCase {
 
     @MainActor
     func testVideoStillDownloadingShowsAProgressHint() {
-        let app = launch(.light, .standard, scenario: "places-video-slow")
+        let app = launch(.light, scenario: "places-video-slow")
         openGrid(app)
         tapWhenSettled(app.buttons["places.cell.103"])
         tapWhenSettled(app.buttons["places.viewer.play"])
@@ -1100,9 +1035,9 @@ final class PlacesTests: XCTestCase {
     /// launch 以夹具模式把「地点」推入「更多」里打开（`-OneBoxOpenTool`）；`scenario` 选夹具里的某一组回答。
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("places", appearance, size, scenario: scenario)
+        launchTool("places", appearance, scenario: scenario)
     }
 
     /// launchShell 只起外壳：已登录、浅色，停在默认的标签页上，用来测「更多」里的入口。

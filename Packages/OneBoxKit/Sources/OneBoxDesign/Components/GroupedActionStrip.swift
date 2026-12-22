@@ -38,14 +38,13 @@ public struct GroupedAction: Identifiable {
 }
 
 /// GroupedActionStrip 是分组底部的一排操作：一行里等宽的几格（格间一条竖的发丝线），整格都能点。
-/// 一行放不下（字号大、格子多）时改成各占一行，由它自己画行间的线；它在 `GroupedSection` 里只算一行，
+/// 一行放不下（格子多）时改成各占一行，由它自己画行间的线；它在 `GroupedSection` 里只算一行，
 /// 与上面的内容之间的发丝线由分组画。
 public struct GroupedActionStrip: View {
     private let actions: [GroupedAction]
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.displayScale) private var displayScale
-    /// iconWidth 是各占一行时图标那一列的宽度，跟着字号放大：固定宽度的话大字号下图标比这一列宽，会溢出到卡片的内边距里。
+    /// iconWidth 是各占一行时图标那一列的宽度。
     @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 28
 
     public init(_ actions: [GroupedAction]) {
@@ -53,13 +52,9 @@ public struct GroupedActionStrip: View {
     }
 
     public var body: some View {
-        if typeSize.isAccessibilitySize {
+        ViewThatFits(in: .horizontal) {
+            strip
             stacked
-        } else {
-            ViewThatFits(in: .horizontal) {
-                strip
-                stacked
-            }
         }
     }
 

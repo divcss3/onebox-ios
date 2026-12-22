@@ -5,7 +5,7 @@ final class BinancePairTests: XCTestCase {
 
     @MainActor
     func testAddPairFromNavigationBar() {
-        let app = launchTool("binance", .light, .standard, scenario: "no-pairs")
+        let app = launchTool("binance", .light, scenario: "no-pairs")
         tapWhenSettled(app.descendants(matching: .any)["binance.add.pair"])
         XCTAssertTrue(app.descendants(matching: .any)["binance.pair.editor.sheet.add"].waitForExistence(timeout: 8))
         let symbol = app.descendants(matching: .any)["binance.pair.editor.symbol"]
@@ -21,7 +21,7 @@ final class BinancePairTests: XCTestCase {
 
     @MainActor
     func testEditPairSheetLight() {
-        let app = launchTool("binance", .light, .standard)
+        let app = launchTool("binance", .light)
         tapPencil(app, "QQQUSDT")
         XCTAssertTrue(app.descendants(matching: .any)["binance.pair.editor.sheet.edit"].waitForExistence(timeout: 8))
         attachScreenshot("binance-pair-editor-light-standard")
@@ -29,23 +29,15 @@ final class BinancePairTests: XCTestCase {
 
     @MainActor
     func testEditPairSheetDark() {
-        let app = launchTool("binance", .dark, .standard)
+        let app = launchTool("binance", .dark)
         tapPencil(app, "QQQUSDT")
         XCTAssertTrue(app.descendants(matching: .any)["binance.pair.editor.sheet.edit"].waitForExistence(timeout: 8))
         attachScreenshot("binance-pair-editor-dark-standard")
     }
 
     @MainActor
-    func testEditPairSheetAccessibilityXL() {
-        let app = launchTool("binance", .light, .xl)
-        tapPencil(app, "QQQUSDT")
-        XCTAssertTrue(app.descendants(matching: .any)["binance.pair.editor.sheet.edit"].waitForExistence(timeout: 8))
-        attachScreenshot("binance-pair-editor-light-xl")
-    }
-
-    @MainActor
     func testPairsSitInOneHorizontalRow() {
-        let app = launchTool("binance", .light, .standard)
+        let app = launchTool("binance", .light)
         let qqq = item("binance.pair.QQQUSDT", in: app)
         XCTAssertTrue(qqq.waitForExistence(timeout: 12))
         let ant = item("binance.pair.ANTUSDT", in: app)
@@ -60,7 +52,7 @@ final class BinancePairTests: XCTestCase {
 
     @MainActor
     func testLongPressOpensPairSortSheet() {
-        let app = launchTool("binance", .light, .standard)
+        let app = launchTool("binance", .light)
         let qqq = item("binance.pair.QQQUSDT", in: app)
         XCTAssertTrue(qqq.waitForExistence(timeout: 12))
         qqq.press(forDuration: 0.8)
@@ -74,7 +66,7 @@ final class BinancePairTests: XCTestCase {
 
     @MainActor
     func testPairSortSheetDark() {
-        let app = launchTool("binance", .dark, .standard)
+        let app = launchTool("binance", .dark)
         let qqq = item("binance.pair.QQQUSDT", in: app)
         XCTAssertTrue(qqq.waitForExistence(timeout: 12))
         qqq.press(forDuration: 0.8)
@@ -83,19 +75,9 @@ final class BinancePairTests: XCTestCase {
     }
 
     @MainActor
-    func testPairSortSheetAccessibilityXL() {
-        let app = launchTool("binance", .light, .xl)
-        let qqq = item("binance.pair.QQQUSDT", in: app)
-        XCTAssertTrue(qqq.waitForExistence(timeout: 12))
-        qqq.press(forDuration: 0.8)
-        XCTAssertTrue(item("binance.pair.sort.sheet", in: app).waitForExistence(timeout: 8))
-        attachScreenshot("binance-pair-sort-light-xl")
-    }
-
-    @MainActor
     func testDraggingInPairSortSheetMovesTheRow() {
         // 保存请求停在半路，乐观顺序不会被下一轮静态夹具的 GET /state 冲回去。
-        let app = launchTool("binance", .light, .standard, scenario: "sort-saving")
+        let app = launchTool("binance", .light, scenario: "sort-saving")
         let qqq = item("binance.pair.QQQUSDT", in: app)
         XCTAssertTrue(qqq.waitForExistence(timeout: 12))
         qqq.press(forDuration: 0.8)
@@ -117,7 +99,7 @@ final class BinancePairTests: XCTestCase {
 
     @MainActor
     func testPairSortErrorStaysInTheSheet() {
-        let app = launchTool("binance", .light, .standard, scenario: "sort-error")
+        let app = launchTool("binance", .light, scenario: "sort-error")
         let qqq = item("binance.pair.QQQUSDT", in: app)
         XCTAssertTrue(qqq.waitForExistence(timeout: 12))
         qqq.press(forDuration: 0.8)
@@ -150,7 +132,7 @@ final class BinancePairTests: XCTestCase {
 
     @MainActor
     func testEditPairFromPencil() {
-        let app = launchTool("binance", .light, .standard)
+        let app = launchTool("binance", .light)
         tapPencil(app, "QQQUSDT")
         let qty = app.descendants(matching: .any)["binance.pair.editor.qty"]
         XCTAssertTrue(qty.waitForExistence(timeout: 8))
@@ -160,7 +142,7 @@ final class BinancePairTests: XCTestCase {
 
     @MainActor
     func testDeletePair() {
-        let app = launchTool("binance", .light, .standard)
+        let app = launchTool("binance", .light)
         tapPencil(app, "SOLUSDT")
         tapWhenSettled(app.buttons[BinanceFixtureMessages.deletePair])
         tapWhenSettled(app.buttons[BinanceFixtureMessages.confirmDelete])

@@ -12,7 +12,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testMarksListLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openMarks(in: app)
         XCTAssertTrue(item("weizhang.marks.count", in: app).waitForExistence(timeout: 10))
         XCTAssertEqual(item("weizhang.marks.count", in: app).label, "共 3 条")
@@ -28,27 +28,15 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testMarksListDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openMarks(in: app)
         XCTAssertTrue(item("weizhang.mark.12.time", in: app).waitForExistence(timeout: 10))
         attachScreenshot("weizhang-marks-dark-standard")
     }
 
     @MainActor
-    func testMarksListAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(app.navigationBars.firstMatch.buttons["weizhang.menu"].waitForExistence(timeout: 12))
-        attachScreenshot("weizhang-header-light-xl")
-        openMarks(in: app)
-        XCTAssertTrue(item("weizhang.device.status", in: app).waitForExistence(timeout: 10))
-        attachScreenshot("weizhang-marks-light-xl")
-        XCTAssertTrue(scrollUntilHittable(item("weizhang.mark.12.time", in: app), in: app, x: 0.5))
-        attachScreenshot("weizhang-marks-light-xl-list")
-    }
-
-    @MainActor
     func testEmptyList() {
-        let app = launch(.light, .standard, scenario: "marks-empty")
+        let app = launch(.light, scenario: "marks-empty")
         openMarks(in: app)
         XCTAssertTrue(item("weizhang.marks.empty", in: app).waitForExistence(timeout: 10))
         XCTAssertEqual(item("weizhang.marks.count", in: app).label, "共 0 条")
@@ -59,7 +47,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testListFailureOffersRetry() {
-        let app = launch(.light, .standard, scenario: "marks-failed")
+        let app = launch(.light, scenario: "marks-failed")
         openMarks(in: app)
         XCTAssertTrue(app.staticTexts["无法加载打点记录"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["连不上打点服务，请稍后再试"].exists, "原因就地写出来")
@@ -74,7 +62,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testClosesWithTheCloseButton() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openMarks(in: app)
         tapWhenSettled(app.buttons["weizhang.marks.close"])
         XCTAssertTrue(waitForDisappearance(of: item("weizhang.marks", in: app)))
@@ -85,7 +73,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testDeleteOneNeedsNoConfirmation() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openMarks(in: app)
         XCTAssertTrue(item("weizhang.mark.12.time", in: app).waitForExistence(timeout: 10))
         tapWhenSettled(app.buttons["weizhang.mark.12.delete"])
@@ -97,7 +85,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testDeletingAMarkThatIsAlreadyGoneIsSilent() {
-        let app = launch(.light, .standard, scenario: "marks-delete-gone")
+        let app = launch(.light, scenario: "marks-delete-gone")
         openMarks(in: app)
         XCTAssertTrue(item("weizhang.mark.12.time", in: app).waitForExistence(timeout: 10))
         tapWhenSettled(app.buttons["weizhang.mark.12.delete"])
@@ -107,7 +95,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testDeleteFailureIsWrittenInTheSheet() {
-        let app = launch(.light, .standard, scenario: "marks-delete-failed")
+        let app = launch(.light, scenario: "marks-delete-failed")
         openMarks(in: app)
         XCTAssertTrue(item("weizhang.mark.12.time", in: app).waitForExistence(timeout: 10))
         tapWhenSettled(app.buttons["weizhang.mark.12.delete"])
@@ -120,7 +108,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testClearAllNeedsTwoSteps() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openMarks(in: app)
         let clear = app.buttons["weizhang.marks.clear"]
         XCTAssertTrue(clear.waitForExistence(timeout: 10))
@@ -148,7 +136,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testClearFailureIsWrittenInTheSheet() {
-        let app = launch(.light, .standard, scenario: "marks-clear-failed")
+        let app = launch(.light, scenario: "marks-clear-failed")
         openMarks(in: app)
         tapWhenSettled(app.buttons["weizhang.marks.clear"])
         tapWhenSettled(app.buttons["weizhang.marks.clearConfirm"])
@@ -163,7 +151,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testPasscodeIsAskedForFirst() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openMarks(in: app)
         let field = app.textFields["weizhang.device.passcode"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "还没有口令就摆出输入框，直接显示输入的字")
@@ -186,7 +174,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testForgetThePasscode() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openMarks(in: app)
         savePasscode(passcode, in: app)
         tapWhenSettled(app.buttons["weizhang.device.forgetPasscode"])
@@ -196,7 +184,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testConnectReadsTheDevice() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openMarks(in: app)
         connectDevice(in: app)
         XCTAssertEqual(item("weizhang.device.status", in: app).label, "已连接 Weizhang-C5")
@@ -212,25 +200,15 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testConnectedDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openMarks(in: app)
         connectDevice(in: app)
         attachScreenshot("weizhang-device-connected-dark-standard")
     }
 
     @MainActor
-    func testConnectedAccessibilityXL() {
-        let app = launch(.light, .xl)
-        openMarks(in: app)
-        connectDevice(in: app)
-        attachScreenshot("weizhang-device-connected-light-xl")
-        XCTAssertTrue(scrollUntilHittable(item("weizhang.device.row.101.time", in: app), in: app, x: 0.5))
-        attachScreenshot("weizhang-device-connected-light-xl-rows")
-    }
-
-    @MainActor
     func testWrongPasscodeOpensTheChangeField() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openMarks(in: app)
         savePasscode("wrong-token", in: app)
         tapWhenSettled(app.buttons["weizhang.device.connect"])
@@ -252,7 +230,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testDeviceNotFound() {
-        let app = launch(.light, .standard, scenario: "marks-device-not-found")
+        let app = launch(.light, scenario: "marks-device-not-found")
         openMarks(in: app)
         savePasscode(passcode, in: app)
         tapWhenSettled(app.buttons["weizhang.device.connect"])
@@ -265,7 +243,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testConnectionLostAfterConnecting() {
-        let app = launch(.light, .standard, scenario: "marks-device-lost")
+        let app = launch(.light, scenario: "marks-device-lost")
         openMarks(in: app)
         connectDevice(in: app)
         tapWhenSettled(app.buttons["weizhang.device.refresh"])
@@ -279,7 +257,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testDisconnect() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openMarks(in: app)
         connectDevice(in: app)
         tapWhenSettled(app.buttons["weizhang.device.disconnect"])
@@ -292,7 +270,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testReportAndClear() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openMarks(in: app)
         connectDevice(in: app)
         tapWhenSettled(app.buttons["weizhang.device.report"])
@@ -327,7 +305,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testReportPartiallyFailed() {
-        let app = launch(.light, .standard, scenario: "marks-report-partial")
+        let app = launch(.light, scenario: "marks-report-partial")
         openMarks(in: app)
         connectDevice(in: app)
         tapWhenSettled(app.buttons["weizhang.device.report"])
@@ -341,7 +319,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testReportFailureLeavesTheDeviceAlone() {
-        let app = launch(.light, .standard, scenario: "marks-report-failed")
+        let app = launch(.light, scenario: "marks-report-failed")
         openMarks(in: app)
         connectDevice(in: app)
         tapWhenSettled(app.buttons["weizhang.device.report"])
@@ -355,7 +333,7 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     func testDeleteOneFromTheDevice() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openMarks(in: app)
         connectDevice(in: app)
         tapWhenSettled(app.buttons["weizhang.device.row.102.delete"])
@@ -369,9 +347,9 @@ final class WeizhangMarksTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("weizhang", appearance, size, scenario: scenario)
+        launchTool("weizhang", appearance, scenario: scenario)
     }
 
     @MainActor

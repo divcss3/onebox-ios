@@ -7,8 +7,6 @@ struct ModeCardView: View {
     let model: ClashViewModel
     let state: ClashState
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     /// selection 在内核处于页面不认识的模式（script）时为 nil：一个都不选，也不让切。
     private var selection: Binding<ClashMode?> {
         Binding(
@@ -31,16 +29,10 @@ struct ModeCardView: View {
 
     var body: some View {
         GroupedSection(ClashMessages.modeTitle, footer: state.modeNote) {
-            // 分段控件的字号不跟着系统字号放大，无障碍字号下改成点开的菜单：选项的字能跟着放大。
-            Group {
-                if typeSize.isAccessibilitySize {
-                    picker.pickerStyle(.menu)
-                } else {
-                    picker.pickerStyle(.segmented)
-                }
-            }
-            .padding(.horizontal, Spacing.lg)
-            .padding(.vertical, Spacing.md)
+            picker
+                .pickerStyle(.segmented)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.vertical, Spacing.md)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("clash.modeCard")

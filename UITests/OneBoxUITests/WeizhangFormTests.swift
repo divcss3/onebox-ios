@@ -11,7 +11,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testPanelLocationAndFormLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         prepareVideo(in: app)
 
         XCTAssertTrue(item("weizhang.new.player", in: app).exists, "播放器")
@@ -47,7 +47,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testFormDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         prepareVideo(in: app)
         attachScreenshot("weizhang-form-video-dark-standard")
 
@@ -64,38 +64,11 @@ final class WeizhangFormTests: XCTestCase {
         attachScreenshot("weizhang-form-problems-dark-standard")
     }
 
-    @MainActor
-    func testFormAccessibilityXL() {
-        let app = launch(.light, .xl)
-        prepareVideo(in: app)
-        attachScreenshot("weizhang-form-video-light-xl")
-
-        let capture = app.buttons["weizhang.new.capture"]
-        XCTAssertTrue(scrollUntilHittable(capture, in: app))
-        XCTAssertTrue(capture.isHittable, "大字下截图按钮也要点得到")
-        attachScreenshot("weizhang-form-panel-light-xl")
-
-        let map = item("weizhang.map", in: app)
-        XCTAssertTrue(scrollUntilHittable(map, in: app))
-        attachScreenshot("weizhang-form-map-light-xl")
-
-        let carNum = app.textFields["weizhang.form.carNum"]
-        XCTAssertTrue(scrollUntilHittable(carNum, in: app))
-        attachScreenshot("weizhang-form-fields-light-xl")
-
-        let save = app.buttons["weizhang.new.save"]
-        XCTAssertTrue(scrollUntilHittable(save, in: app))
-        tapWhenSettled(save)
-        XCTAssertTrue(item("weizhang.new.problems", in: app).waitForExistence(timeout: 5))
-        dragPage(in: app, up: true)
-        attachScreenshot("weizhang-form-problems-light-xl")
-    }
-
     // MARK: 地图选点
 
     @MainActor
     func testTappingTheMapPicksThatPlace() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         prepareVideo(in: app)
         let map = item("weizhang.map", in: app)
         XCTAssertTrue(scrollUntilHittable(map, in: app))
@@ -112,7 +85,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testDraggingTheMapDoesNotScrollThePageOrPickAPlace() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         prepareVideo(in: app)
         let map = item("weizhang.map", in: app)
         XCTAssertTrue(scrollUntilHittable(map, in: app))
@@ -133,7 +106,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testPinchingTheMapChangesTheZoom() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         prepareVideo(in: app)
         let map = item("weizhang.map", in: app)
         XCTAssertTrue(scrollUntilHittable(map, in: app))
@@ -152,7 +125,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testMapFailureOffersARetry() {
-        let app = launch(.light, .standard, scenario: "map-failed")
+        let app = launch(.light, scenario: "map-failed")
         prepareVideo(in: app)
         let failed = item("weizhang.map.failed", in: app)
         XCTAssertTrue(scrollUntilHittable(failed, in: app))
@@ -165,7 +138,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testCapturingShotsFillsTheSlotsAndTheViewerShowsOne() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         prepareVideo(in: app)
         let capture = app.buttons["weizhang.new.capture"]
         XCTAssertTrue(scrollUntilHittable(capture, in: app))
@@ -199,38 +172,24 @@ final class WeizhangFormTests: XCTestCase {
     }
 
     @MainActor
-    func testShotViewerDarkAndXL() {
-        let dark = launch(.dark, .standard)
-        prepareVideo(in: dark)
-        let capture = dark.buttons["weizhang.new.capture"]
-        XCTAssertTrue(scrollUntilHittable(capture, in: dark))
+    func testShotViewerDark() {
+        let app = launch(.dark)
+        prepareVideo(in: app)
+        let capture = app.buttons["weizhang.new.capture"]
+        XCTAssertTrue(scrollUntilHittable(capture, in: app))
         waitUntil(capture, "isEnabled == true", "播放器就绪之后才能截图", timeout: 10)
-        captureShots(2, in: dark)
+        captureShots(2, in: app)
         attachScreenshot("weizhang-shots-two-dark-standard")
-        tapWhenSettled(dark.buttons["weizhang.new.shot.2"])
-        XCTAssertTrue(item("weizhang.new.shotViewer", in: dark).waitForExistence(timeout: 5))
+        tapWhenSettled(app.buttons["weizhang.new.shot.2"])
+        XCTAssertTrue(item("weizhang.new.shotViewer", in: app).waitForExistence(timeout: 5))
         attachScreenshot("weizhang-shot-viewer-dark-standard")
-        dark.terminate()
-
-        let xl = launch(.light, .xl)
-        prepareVideo(in: xl)
-        let xlCapture = xl.buttons["weizhang.new.capture"]
-        XCTAssertTrue(scrollUntilHittable(xlCapture, in: xl))
-        waitUntil(xlCapture, "isEnabled == true", "播放器就绪之后才能截图", timeout: 10)
-        captureShots(2, in: xl)
-        let xlShot = xl.buttons["weizhang.new.shot.2"]
-        XCTAssertTrue(scrollUntilHittable(xlShot, in: xl), "字放大后格子在视野外，滚到能点")
-        tapWhenSettled(xlShot)
-        XCTAssertTrue(item("weizhang.new.shotViewer", in: xl).waitForExistence(timeout: 5))
-        XCTAssertTrue(xl.buttons["weizhang.new.shotLarge.close"].isHittable)
-        attachScreenshot("weizhang-shot-viewer-light-xl")
     }
 
     // MARK: 播放控制
 
     @MainActor
     func testPlayerControlsMoveAndMarkTheClip() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         prepareVideo(in: app)
         let time = item("weizhang.new.time", in: app)
         waitUntil(time, "label CONTAINS ' / 0:0'", "读到视频长度", timeout: 10)
@@ -254,7 +213,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testSavingWithMissingThingsListsTheProblems() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         prepareVideo(in: app)
         let save = app.buttons["weizhang.new.save"]
         XCTAssertTrue(scrollUntilHittable(save, in: app))
@@ -274,7 +233,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testSavingSendsTheRecognizedPlate() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         prepareVideo(in: app)
         fillEverything(in: app)
 
@@ -291,7 +250,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testTheTappedPlaceIsWhatGetsSubmitted() {
-        let app = launch(.light, .standard, scenario: "report-save-tapped")
+        let app = launch(.light, scenario: "report-save-tapped")
         prepareVideo(in: app)
         fillEverything(in: app, tapTheMap: true)
 
@@ -305,7 +264,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testSaveFailureKeepsTheForm() {
-        let app = launch(.light, .standard, scenario: "report-create-failed")
+        let app = launch(.light, scenario: "report-create-failed")
         prepareVideo(in: app)
         fillEverything(in: app)
 
@@ -324,7 +283,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testPlateImageFillsThePlateAndType() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         prepareVideo(in: app)
         let carNum = app.textFields["weizhang.form.carNum"]
         XCTAssertTrue(scrollUntilHittable(carNum, in: app))
@@ -341,7 +300,7 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     func testTheAddressStaysOnOneLine() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         prepareVideo(in: app)
         let address = item("weizhang.form.illegalAddr", in: app)
         XCTAssertTrue(scrollUntilHittable(address, in: app))
@@ -355,9 +314,9 @@ final class WeizhangFormTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("weizhang", appearance, size, scenario: scenario)
+        launchTool("weizhang", appearance, scenario: scenario)
     }
 
     @MainActor

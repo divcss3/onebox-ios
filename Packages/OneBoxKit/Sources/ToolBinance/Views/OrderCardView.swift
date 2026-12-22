@@ -3,8 +3,6 @@ import SwiftUI
 
 /// OrderCardView 是一张委托卡。
 struct OrderCardView: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     let order: BinanceOrder
     let writesBlocked: Bool
     let busy: BinanceBusy?
@@ -34,13 +32,9 @@ struct OrderCardView: View {
         .accessibilityIdentifier("binance.order.\(order.id)")
     }
 
-    /// 辅助功能字号下合约、标签与时间放不进一行，时间换到下一行。
+    /// header 是合约、标签与时间一行。
     private var header: some View {
-        let layout =
-            typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.sm))
-        return layout {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                 Text(order.symbol)
                     .font(Typography.cardTitle)
@@ -54,7 +48,7 @@ struct OrderCardView: View {
                     .foregroundStyle(tagTone.color)
                     .clipShape(Capsule())
             }
-            if !typeSize.isAccessibilitySize { Spacer(minLength: Spacing.sm) }
+            Spacer(minLength: Spacing.sm)
             Text(BinancePresentation.orderTime(order.time))
                 .font(Typography.caption)
                 .foregroundStyle(.inkSoft)
@@ -64,8 +58,6 @@ struct OrderCardView: View {
 
 /// OrderCardMetrics 是委托卡中间的两列读数区；普通限价单的价格与数量可点开修改。
 private struct OrderCardMetrics: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     let order: BinanceOrder
     let editable: Bool
     let canEdit: Bool
@@ -80,8 +72,7 @@ private struct OrderCardMetrics: View {
 
     private var metricsGrid: some View {
         LazyVGrid(
-            columns: Array(
-                repeating: GridItem(.flexible(), spacing: Spacing.md), count: typeSize.isAccessibilitySize ? 1 : 2),
+            columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.md), count: 2),
             spacing: Spacing.md
         ) {
             priceMetric

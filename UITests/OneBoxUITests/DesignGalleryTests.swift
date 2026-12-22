@@ -1,15 +1,14 @@
 import XCTest
 
-/// 设计系统陈列页的界面测试：浅色、深色、最大字号各翻一遍整页并逐屏截图，再截两个要点一下才看得到的状态（提示、两步确认的确认态）。
+/// 设计系统陈列页的界面测试：浅色、深色各翻一遍整页并逐屏截图，再截两个要点一下才看得到的状态（提示、两步确认的确认态）。
 /// 截图是给人看的（`node scripts/ios.mjs screenshots`），所以每一屏都留成附件；断言只守「页面起得来、翻得到底、点得动」。
 final class DesignGalleryTests: XCTestCase {
-    /// maxPages 是翻页的上限：最大字号下页面最长，翻不到底就说明有东西坏了，而不是无限翻下去。
+    /// maxPages 是翻页的上限：翻不到底就说明有东西坏了，而不是无限翻下去。
     private let maxPages = 30
 
     private enum Appearance: String {
         case light
         case dark
-        case xl
     }
 
     override func setUp() {
@@ -24,11 +23,6 @@ final class DesignGalleryTests: XCTestCase {
     @MainActor
     func testWalkGalleryDark() {
         walkGallery(.dark)
-    }
-
-    @MainActor
-    func testWalkGalleryAccessibilityXL() {
-        walkGallery(.xl)
     }
 
     @MainActor
@@ -116,11 +110,6 @@ final class DesignGalleryTests: XCTestCase {
             app.launchArguments += ["-OneBoxColorScheme", "light"]
         case .dark:
             app.launchArguments += ["-OneBoxColorScheme", "dark"]
-        case .xl:
-            app.launchArguments += [
-                "-OneBoxColorScheme", "light", "-UIPreferredContentSizeCategoryName",
-                "UICTContentSizeCategoryAccessibilityXL",
-            ]
         }
         app.launch()
         XCTAssertTrue(app.staticTexts["设计系统"].waitForExistence(timeout: 10), "启动后应当看到陈列页")

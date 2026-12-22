@@ -10,7 +10,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testDefaultLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let machine = item("monitor.machine", in: app)
         XCTAssertTrue(machine.waitForExistence(timeout: 12))
         XCTAssertEqual(
@@ -33,7 +33,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testDefaultDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         attachScreenshot("monitor-default-dark-standard")
         reveal(item("monitor.trend.cpu.chart", in: app), in: app)
@@ -43,20 +43,8 @@ final class MonitorTests: XCTestCase {
     }
 
     @MainActor
-    func testDefaultAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        XCTAssertTrue(item("monitor.range", in: app).exists, "大字号下范围选择换成菜单，仍然在")
-        attachScreenshot("monitor-default-light-xl")
-        app.swipeUp()
-        attachScreenshot("monitor-default-light-xl-scrolled")
-        reveal(item("monitor.trend.cpu.chart", in: app), in: app)
-        attachScreenshot("monitor-default-light-xl-trends")
-    }
-
-    @MainActor
     func testEveryTrendHasItsChart() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         for id in ["cpu", "memory", "network", "disk"] {
             let chart = item("monitor.trend.\(id).chart", in: app)
@@ -74,7 +62,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testLoadingShowsSkeletonsInsteadOfALine() {
-        let app = launch(.light, .standard, scenario: "loading")
+        let app = launch(.light, scenario: "loading")
         let skeletons = app.descendants(matching: .any).matching(identifier: "loadState.loading")
         XCTAssertTrue(skeletons.firstMatch.waitForExistence(timeout: 12))
         XCTAssertGreaterThanOrEqual(skeletons.count, 4, "CPU、内存、网络、磁盘各是一块骨架")
@@ -86,7 +74,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testLoadingDark() {
-        let app = launch(.dark, .standard, scenario: "loading")
+        let app = launch(.dark, scenario: "loading")
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "loadState.loading").firstMatch
                 .waitForExistence(timeout: 12))
@@ -98,7 +86,7 @@ final class MonitorTests: XCTestCase {
     /// 范围只管趋势里的图：选择器放在趋势的标题与第一张图之间，换了范围，图就在手边。
     @MainActor
     func testRangePickerSitsBetweenTheTrendsHeaderAndTheFirstChart() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let header = item("monitor.trendsHeader", in: app)
         let range = app.segmentedControls["monitor.range"]
@@ -115,7 +103,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testSwitchingTheRangeChangesTheWindow() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let range = app.segmentedControls["monitor.range"]
         XCTAssertTrue(range.waitForExistence(timeout: 12))
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
@@ -131,7 +119,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testWeekRangeShowsItsCharts() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let range = app.segmentedControls["monitor.range"]
         XCTAssertTrue(range.waitForExistence(timeout: 12))
         tapWhenSettled(range.buttons["7 天"])
@@ -145,7 +133,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testCoresExpandAndCollapse() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let toggle = app.buttons["monitor.cores.toggle"]
         reveal(toggle, in: app)
@@ -170,7 +158,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testCoresDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let toggle = app.buttons["monitor.cores.toggle"]
         reveal(toggle, in: app)
@@ -179,22 +167,11 @@ final class MonitorTests: XCTestCase {
         attachScreenshot("monitor-cores-dark-standard")
     }
 
-    @MainActor
-    func testCoresAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        let toggle = app.buttons["monitor.cores.toggle"]
-        reveal(toggle, in: app, swipes: 30)
-        tapWhenSettled(toggle)
-        XCTAssertTrue(item("monitor.cores.list", in: app).waitForExistence(timeout: 5))
-        attachScreenshot("monitor-cores-light-xl")
-    }
-
     // MARK: 明细
 
     @MainActor
     func testDetailTabs() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let tabs = app.segmentedControls["monitor.details.tabs"]
         reveal(tabs, in: app, swipes: 24)
@@ -224,7 +201,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testDetailsDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let tabs = app.segmentedControls["monitor.details.tabs"]
         reveal(tabs, in: app, swipes: 24)
@@ -234,21 +211,11 @@ final class MonitorTests: XCTestCase {
         attachScreenshot("monitor-details-network-dark-standard")
     }
 
-    @MainActor
-    func testDetailsAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        let tabs = item("monitor.details.tabs", in: app)
-        reveal(tabs, in: app, swipes: 40)
-        XCTAssertTrue(tabs.exists, "大字号下标签换成菜单，仍然在")
-        attachScreenshot("monitor-details-light-xl")
-    }
-
     // MARK: 进程
 
     @MainActor
     func testProcessesAreFoldedUntilOpened() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let toggle = app.buttons["monitor.processes.toggle"]
         reveal(toggle, in: app, swipes: 30)
@@ -276,7 +243,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testProcessSearch() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let toggle = app.buttons["monitor.processes.toggle"]
         reveal(toggle, in: app, swipes: 30)
@@ -318,7 +285,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testProcessSort() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let toggle = app.buttons["monitor.processes.toggle"]
         reveal(toggle, in: app, swipes: 30)
@@ -337,7 +304,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testProcessesDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let toggle = app.buttons["monitor.processes.toggle"]
         reveal(toggle, in: app, swipes: 30)
@@ -347,23 +314,11 @@ final class MonitorTests: XCTestCase {
         attachScreenshot("monitor-processes-dark-standard")
     }
 
-    @MainActor
-    func testProcessesAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        let toggle = app.buttons["monitor.processes.toggle"]
-        reveal(toggle, in: app, swipes: 60)
-        tapWhenSettled(toggle)
-        XCTAssertTrue(item("monitor.processes.list", in: app).waitForExistence(timeout: 8))
-        reveal(item("monitor.processes.summary", in: app), in: app)
-        attachScreenshot("monitor-processes-light-xl")
-    }
-
     // MARK: 机箱温度
 
     @MainActor
     func testCaseIsFoldedUntilOpened() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let toggle = app.buttons["monitor.case.toggle"]
         reveal(toggle, in: app)
@@ -400,7 +355,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testCaseRangeChangesTheWindow() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openSection("monitor.case", waitingFor: "monitor.case.reading", in: app)
         let range = app.segmentedControls["monitor.case.range"]
         reveal(range, in: app)
@@ -418,7 +373,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testTappingTheCaseChartShowsThatMomentsReadings() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openSection("monitor.case", waitingFor: "monitor.case.reading", in: app)
         let chart = item("monitor.case.temperature.chart", in: app)
         let legend = item("monitor.case.temperature.value", in: app)
@@ -438,7 +393,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testCaseWithoutASensorSaysSoCalmly() {
-        let app = launch(.light, .standard, scenario: "no-case-sensor")
+        let app = launch(.light, scenario: "no-case-sensor")
         openSection("monitor.case", waitingFor: "monitor.case.note", in: app)
         let note = item("monitor.case.note", in: app)
         XCTAssertTrue(note.label.contains("没有找到 CP2112"), "用服务器自己的话说（\(note.label)）")
@@ -454,28 +409,17 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testCaseDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openSection("monitor.case", waitingFor: "monitor.case.reading", in: app)
         reveal(item("monitor.case.temperature.chart", in: app), in: app)
         attachScreenshot("monitor-case-dark-standard")
-    }
-
-    @MainActor
-    func testCaseAccessibilityXL() {
-        let app = launch(.light, .xl)
-        openSection("monitor.case", waitingFor: "monitor.case.reading", in: app)
-        XCTAssertTrue(item("monitor.case.range", in: app).exists, "大字号下范围选择换成菜单，仍然在")
-        reveal(item("monitor.case.range", in: app), in: app)
-        attachScreenshot("monitor-case-light-xl")
-        reveal(item("monitor.case.temperature.chart", in: app), in: app)
-        attachScreenshot("monitor-case-light-xl-chart")
     }
 
     // MARK: 电量
 
     @MainActor
     func testMeterIsFoldedUntilOpened() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let toggle = app.buttons["monitor.meter.toggle"]
         reveal(toggle, in: app)
@@ -513,7 +457,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testUsageByDayShowsTheCurrentMonth() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openSection("monitor.meter", waitingFor: "monitor.meter.tile.power", in: app)
         let chart = item("monitor.meter.usage.chart", in: app)
         reveal(chart, in: app)
@@ -529,7 +473,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testUsageStepsBackAMonthAndForwardAgain() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openSection("monitor.meter", waitingFor: "monitor.meter.tile.power", in: app)
         reveal(item("monitor.meter.usage.chart", in: app), in: app)
         tapWhenSettled(app.buttons["上一个月"])
@@ -547,7 +491,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testUsageByMonthShowsTheWholeWindow() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openSection("monitor.meter", waitingFor: "monitor.meter.tile.power", in: app)
         let by = app.segmentedControls["monitor.meter.usage.by"]
         reveal(by, in: app)
@@ -568,7 +512,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testTappingAUsageBarShowsThatDay() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openSection("monitor.meter", waitingFor: "monitor.meter.tile.power", in: app)
         let chart = item("monitor.meter.usage.chart", in: app)
         reveal(chart, in: app)
@@ -588,7 +532,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testMeterWithoutAReceiverExplainsHowToStart() {
-        let app = launch(.light, .standard, scenario: "no-meter")
+        let app = launch(.light, scenario: "no-meter")
         openSection("monitor.meter", waitingFor: "monitor.meter.note", in: app)
         let note = item("monitor.meter.note", in: app)
         XCTAssertTrue(note.label.contains("还没有开启接收"), "平静地说怎么打开（\(note.label)）")
@@ -609,7 +553,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testMeterDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openSection("monitor.meter", waitingFor: "monitor.meter.tile.power", in: app)
         attachScreenshot("monitor-meter-dark-standard")
         reveal(item("monitor.meter.power.chart", in: app), in: app)
@@ -618,25 +562,11 @@ final class MonitorTests: XCTestCase {
         attachScreenshot("monitor-meter-dark-standard-usage")
     }
 
-    @MainActor
-    func testMeterAccessibilityXL() {
-        let app = launch(.light, .xl)
-        openSection("monitor.meter", waitingFor: "monitor.meter.tile.power", in: app)
-        attachScreenshot("monitor-meter-light-xl")
-        reveal(item("monitor.meter.power.chart", in: app), in: app)
-        attachScreenshot("monitor-meter-light-xl-power")
-        XCTAssertTrue(item("monitor.meter.usage.by", in: app).exists, "大字号下口径选择换成菜单，仍然在")
-        reveal(item("monitor.meter.usage.by", in: app), in: app)
-        attachScreenshot("monitor-meter-light-xl-usage")
-        reveal(item("monitor.meter.usage.chart", in: app), in: app)
-        attachScreenshot("monitor-meter-light-xl-usage-chart")
-    }
-
     // MARK: 读不到
 
     @MainActor
     func testWarmingUpExplainsAndKeepsRetrying() {
-        let app = launch(.light, .standard, scenario: "warming-up")
+        let app = launch(.light, scenario: "warming-up")
         let alert = item("inlineAlert", in: app)
         XCTAssertTrue(alert.waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["无法读取服务器指标"].exists, "一次都没读到过，标题写「无法读取」")
@@ -649,14 +579,14 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testWarmingUpDark() {
-        let app = launch(.dark, .standard, scenario: "warming-up")
+        let app = launch(.dark, scenario: "warming-up")
         XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 12))
         attachScreenshot("monitor-warming-dark-standard")
     }
 
     @MainActor
     func testStaleSnapshotWarns() {
-        let app = launch(.light, .standard, scenario: "stale")
+        let app = launch(.light, scenario: "stale")
         let stale = item("monitor.stale", in: app)
         XCTAssertTrue(stale.waitForExistence(timeout: 12))
         XCTAssertTrue(stale.label.contains("42 秒没有采到新数据"), "要写服务器停了多久")
@@ -666,7 +596,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testStaleSnapshotDark() {
-        let app = launch(.dark, .standard, scenario: "stale")
+        let app = launch(.dark, scenario: "stale")
         XCTAssertTrue(item("monitor.stale", in: app).waitForExistence(timeout: 12))
         attachScreenshot("monitor-stale-dark-standard")
     }
@@ -703,7 +633,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testPowerMenuIsOnTheNavigationBar() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let menu = powerMenu(in: app)
         XCTAssertTrue(menu.isHittable)
         XCTAssertEqual(menu.label, "电源")
@@ -716,7 +646,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testRebootAsksFirstThenSends() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openPowerMenu(app)
         choosePowerMenuItem("monitor.power.menu.reboot", in: app)
         let box = alert(app)
@@ -738,7 +668,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testPoweringOffAsksFirstThenSends() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openPowerMenu(app)
         choosePowerMenuItem("monitor.power.menu.poweroff", in: app)
         XCTAssertTrue(alert(app).staticTexts["关机？"].exists)
@@ -750,7 +680,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testRefusedPowerRequestShowsTheServersWords() {
-        let app = launch(.light, .standard, scenario: "power-refused")
+        let app = launch(.light, scenario: "power-refused")
         openPowerMenu(app)
         choosePowerMenuItem("monitor.power.menu.reboot", in: app)
         tapWhenSettled(alert(app).buttons["重启"])
@@ -763,7 +693,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testPowerIsStillThereWhenTheMetricsCannotBeRead() {
-        let app = launch(.light, .standard, scenario: "warming-up")
+        let app = launch(.light, scenario: "warming-up")
         XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 12))
         let menu = powerMenu(in: app, needsReading: false)
         XCTAssertTrue(menu.exists, "读不到指标时也要能重启：服务器出了毛病，正是最想重启它的时候")
@@ -775,22 +705,11 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testPowerDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openPowerMenu(app)
         choosePowerMenuItem("monitor.power.menu.reboot", in: app)
         XCTAssertTrue(alert(app).staticTexts["重启服务器？"].exists)
         attachScreenshot("monitor-power-dark-standard")
-    }
-
-    @MainActor
-    func testPowerAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(powerMenu(in: app).exists, "字号放大后电源仍在导航栏里")
-        attachScreenshot("monitor-power-light-xl")
-        openPowerMenu(app)
-        choosePowerMenuItem("monitor.power.menu.reboot", in: app)
-        XCTAssertTrue(alert(app).staticTexts["重启服务器？"].exists)
-        attachScreenshot("monitor-power-alert-light-xl")
     }
 
     // MARK: 手势
@@ -799,7 +718,7 @@ final class MonitorTests: XCTestCase {
     /// 图上的拖动类手势（系统的图表选择、长按之后拖动）都会把它抢走，页面纹丝不动，所以图上只认点一下。
     @MainActor
     func testDraggingSlowlyFromAChartStillScrollsThePage() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let chart = item("monitor.trend.memory.chart", in: app)
         reveal(chart, in: app)
@@ -816,7 +735,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testTappingAChartShowsThatMomentsReadings() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let chart = item("monitor.trend.cpu.chart", in: app)
         let legend = item("monitor.trend.cpu.cpu", in: app)
@@ -837,7 +756,7 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     func testFlickingFromAChartScrollsThePage() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         let chart = item("monitor.trend.network.chart", in: app)
         reveal(chart, in: app)
@@ -851,9 +770,9 @@ final class MonitorTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("monitor", appearance, size, scenario: scenario)
+        launchTool("monitor", appearance, scenario: scenario)
     }
 
     @MainActor

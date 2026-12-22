@@ -9,7 +9,7 @@ final class WeizhangRecordsTests: XCTestCase {
 
     @MainActor
     func testPendingLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("weizhang.tabs", in: app).waitForExistence(timeout: 12))
         // 页面一打开就问了一次计数：不必先点进标签。
         XCTAssertTrue(waitForLabel(weizhangTab("0", in: app), "受理中 13"))
@@ -33,34 +33,15 @@ final class WeizhangRecordsTests: XCTestCase {
 
     @MainActor
     func testPendingDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         tapWhenSettled(weizhangTab("0", in: app))
         XCTAssertTrue(item("weizhang.records.list", in: app).waitForExistence(timeout: 12))
         attachScreenshot("weizhang-records-pending-dark-standard")
     }
 
     @MainActor
-    func testPendingAccessibilityXL() {
-        let app = launch(.light, .xl)
-        // 字放得很大时标签变成菜单：先点开，再选「受理中」。
-        let menu = item("weizhang.tabs.menu", in: app)
-        XCTAssertTrue(menu.waitForExistence(timeout: 12))
-        tapWhenSettled(menu)
-        let pending = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "受理中")).firstMatch
-        XCTAssertTrue(pending.waitForExistence(timeout: 5))
-        tapWhenSettled(pending)
-        XCTAssertTrue(item("weizhang.records.list", in: app).waitForExistence(timeout: 12))
-        attachScreenshot("weizhang-records-pending-light-xl")
-        // 大字下卡片头部（车牌、类型、状态）要折行而不是挤在一起：滚到第一张卡片再看一眼。
-        XCTAssertTrue(scroll(to: item("weizhang.record.20261200001.plate", in: app), in: app))
-        // 车牌刚露头就算「在视野里」，再滑一下才能看全整张卡片。
-        app.swipeUp()
-        attachScreenshot("weizhang-records-pending-light-xl-cards")
-    }
-
-    @MainActor
     func testScrollingLoadsTheNextPage() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(weizhangTab("0", in: app))
         XCTAssertTrue(item("weizhang.records.list", in: app).waitForExistence(timeout: 12))
         XCTAssertFalse(item("weizhang.record.20261200011", in: app).exists, "第二页要滚到底才会取")
@@ -79,7 +60,7 @@ final class WeizhangRecordsTests: XCTestCase {
 
     @MainActor
     func testApprovedTab() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(weizhangTab("3", in: app))
         XCTAssertTrue(item("weizhang.records.list", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("weizhang.records.total", in: app).label, "共 2 条")
@@ -91,7 +72,7 @@ final class WeizhangRecordsTests: XCTestCase {
 
     @MainActor
     func testRejectedTabShowsTheReasons() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(weizhangTab("4", in: app))
         let reason = item("weizhang.record.20261200031.reason", in: app)
         XCTAssertTrue(reason.waitForExistence(timeout: 12))
@@ -103,7 +84,7 @@ final class WeizhangRecordsTests: XCTestCase {
 
     @MainActor
     func testRejectedDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         tapWhenSettled(weizhangTab("4", in: app))
         XCTAssertTrue(item("weizhang.record.20261200031.reason", in: app).waitForExistence(timeout: 12))
         attachScreenshot("weizhang-records-rejected-dark-standard")
@@ -113,7 +94,7 @@ final class WeizhangRecordsTests: XCTestCase {
 
     @MainActor
     func testEmptyRecords() {
-        let app = launch(.light, .standard, scenario: "records-empty")
+        let app = launch(.light, scenario: "records-empty")
         tapWhenSettled(weizhangTab("0", in: app))
         let empty = item("weizhang.records.empty", in: app)
         XCTAssertTrue(empty.waitForExistence(timeout: 12))
@@ -128,7 +109,7 @@ final class WeizhangRecordsTests: XCTestCase {
 
     @MainActor
     func testRecordsShowASkeletonWhileTheyLoad() {
-        let app = launch(.light, .standard, scenario: "records-loading")
+        let app = launch(.light, scenario: "records-loading")
         XCTAssertTrue(app.segmentedControls["weizhang.tabs"].waitForExistence(timeout: 12))
         tapWhenSettled(weizhangTab("0", in: app))
         XCTAssertTrue(item("weizhang.records.loading", in: app).waitForExistence(timeout: 10), "第一页读到之前是骨架")
@@ -139,7 +120,7 @@ final class WeizhangRecordsTests: XCTestCase {
 
     @MainActor
     func testFirstPageFailureOffersRetry() {
-        let app = launch(.light, .standard, scenario: "records-failed")
+        let app = launch(.light, scenario: "records-failed")
         tapWhenSettled(weizhangTab("0", in: app))
         XCTAssertTrue(app.staticTexts["无法加载举报记录"].waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["上游暂时连不上，请稍后重试"].exists, "原因写在列表里，不弹提示")
@@ -150,7 +131,7 @@ final class WeizhangRecordsTests: XCTestCase {
 
     @MainActor
     func testNextPageFailureOffersRetry() {
-        let app = launch(.light, .standard, scenario: "records-more-failed")
+        let app = launch(.light, scenario: "records-more-failed")
         tapWhenSettled(weizhangTab("0", in: app))
         XCTAssertTrue(item("weizhang.records.list", in: app).waitForExistence(timeout: 12))
         var tries = 0
@@ -168,7 +149,7 @@ final class WeizhangRecordsTests: XCTestCase {
 
     @MainActor
     func testRecordsNeedTheProfile() {
-        let app = launch(.light, .standard, scenario: "profile-missing")
+        let app = launch(.light, scenario: "profile-missing")
         XCTAssertTrue(item("weizhang.tabs", in: app).waitForExistence(timeout: 12))
         XCTAssertFalse(weizhangTab("0", in: app).label.contains("受理中 "), "查不了就没有数量")
         tapWhenSettled(weizhangTab("0", in: app))
@@ -186,9 +167,9 @@ final class WeizhangRecordsTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("weizhang", appearance, size, scenario: scenario)
+        launchTool("weizhang", appearance, scenario: scenario)
     }
 
     @MainActor

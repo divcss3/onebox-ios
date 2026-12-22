@@ -10,7 +10,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testDefaultLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("weizhang.tabs", in: app).waitForExistence(timeout: 12))
         XCTAssertFalse(item("weizhang.missing", in: app).exists, "资料填全了就没有提醒")
         XCTAssertEqual(weizhangTab("local", in: app).label, "待提交 4", "标签的读法带着数量")
@@ -22,7 +22,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testDefaultDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("weizhang.tabs", in: app).waitForExistence(timeout: 12))
         attachScreenshot("weizhang-default-dark-standard")
         app.swipeUp()
@@ -30,19 +30,8 @@ final class WeizhangTests: XCTestCase {
     }
 
     @MainActor
-    func testDefaultAccessibilityXL() {
-        let app = launch(.light, .xl)
-        // 字放得很大时四个标签一行放不下，改成一个菜单。
-        XCTAssertTrue(item("weizhang.tabs.menu", in: app).waitForExistence(timeout: 12))
-        XCTAssertTrue(app.navigationBars.firstMatch.buttons["weizhang.menu"].exists, "字号放大后菜单仍在导航栏里")
-        attachScreenshot("weizhang-default-light-xl")
-        app.swipeUp()
-        attachScreenshot("weizhang-default-light-xl-scrolled")
-    }
-
-    @MainActor
     func testNavigationBarHoldsThePageActions() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let bar = app.navigationBars.firstMatch
         let pick = bar.buttons["weizhang.pick"]
         let menu = bar.buttons["weizhang.menu"]
@@ -62,7 +51,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testPageShowsASkeletonWhileItLoads() {
-        let app = launch(.light, .standard, scenario: "page-loading")
+        let app = launch(.light, scenario: "page-loading")
         let loading = item("loadState.loading", in: app)
         XCTAssertTrue(loading.waitForExistence(timeout: 12), "读启动信息时是骨架，不是一行字")
         XCTAssertEqual(loading.label, "正在加载…")
@@ -73,7 +62,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testReportListShowsASkeletonWhileItLoads() {
-        let app = launch(.light, .standard, scenario: "reports-loading")
+        let app = launch(.light, scenario: "reports-loading")
         XCTAssertTrue(item("weizhang.reports.loading", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(item("loadState.loading", in: app).exists)
         XCTAssertTrue(app.segmentedControls["weizhang.tabs"].exists, "标签先出来，列表在下面等")
@@ -84,7 +73,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testTabsAreTheSystemSegmentedControl() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let tabs = app.segmentedControls["weizhang.tabs"]
         XCTAssertTrue(tabs.waitForExistence(timeout: 12))
         let labels = (0..<tabs.buttons.count).map { tabs.buttons.element(boundBy: $0).label }
@@ -95,7 +84,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testReportCardsSayWhatWillHappen() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let scheduled = item("weizhang.report.3.schedule", in: app)
         XCTAssertTrue(scheduled.waitForExistence(timeout: 12))
         XCTAssertTrue(scheduled.label.hasPrefix("将在 "), "待提交的写几点自动提交：\(scheduled.label)")
@@ -119,7 +108,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testEmptyReports() {
-        let app = launch(.light, .standard, scenario: "reports-empty")
+        let app = launch(.light, scenario: "reports-empty")
         XCTAssertTrue(item("weizhang.reports.empty", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(weizhangTab("local", in: app).label, "待提交 0")
         attachScreenshot("weizhang-empty-light-standard")
@@ -127,7 +116,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testReportsFailureOffersRetry() {
-        let app = launch(.light, .standard, scenario: "reports-failed")
+        let app = launch(.light, scenario: "reports-failed")
         let message = app.staticTexts["服务器内部错误"]
         XCTAssertTrue(message.waitForExistence(timeout: 12), "读举报列表失败时就地写原因")
         XCTAssertTrue(app.buttons["重试"].exists)
@@ -137,7 +126,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testTabsSwitch() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("weizhang.tabs", in: app).waitForExistence(timeout: 12))
         tapWhenSettled(weizhangTab("0", in: app))
         XCTAssertTrue(weizhangTab("0", in: app).isSelected)
@@ -151,7 +140,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testMissingProfileShowsTheBanner() {
-        let app = launch(.light, .standard, scenario: "profile-missing")
+        let app = launch(.light, scenario: "profile-missing")
         let banner = item("weizhang.missing", in: app)
         XCTAssertTrue(banner.waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["举报人资料还没填完"].exists)
@@ -162,14 +151,14 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testMissingProfileDark() {
-        let app = launch(.dark, .standard, scenario: "profile-missing")
+        let app = launch(.dark, scenario: "profile-missing")
         XCTAssertTrue(item("weizhang.missing", in: app).waitForExistence(timeout: 12))
         attachScreenshot("weizhang-missing-dark-standard")
     }
 
     @MainActor
     func testFillingTheProfileSavesAndClearsTheBanner() {
-        let app = launch(.light, .standard, scenario: "profile-missing")
+        let app = launch(.light, scenario: "profile-missing")
         XCTAssertTrue(item("weizhang.missing", in: app).waitForExistence(timeout: 12))
         tapWhenSettled(app.buttons["weizhang.missing.fill"])
         XCTAssertTrue(item("weizhang.profile", in: app).waitForExistence(timeout: 10))
@@ -198,7 +187,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testProfileSaveFailureStaysInTheSheet() {
-        let app = launch(.light, .standard, scenario: "profile-save-failed")
+        let app = launch(.light, scenario: "profile-save-failed")
         XCTAssertTrue(app.buttons["weizhang.menu"].waitForExistence(timeout: 12))
         tapWeizhangMenuItem("weizhang.profileButton", in: app)
         let name = app.textFields["weizhang.profile.field.name"]
@@ -216,26 +205,19 @@ final class WeizhangTests: XCTestCase {
     }
 
     @MainActor
-    func testProfileSheetDarkAndXL() {
-        let dark = launch(.dark, .standard)
-        XCTAssertTrue(dark.buttons["weizhang.menu"].waitForExistence(timeout: 12))
-        tapWeizhangMenuItem("weizhang.profileButton", in: dark)
-        XCTAssertTrue(dark.textFields["weizhang.profile.field.name"].waitForExistence(timeout: 10))
+    func testProfileSheetDark() {
+        let app = launch(.dark)
+        XCTAssertTrue(app.buttons["weizhang.menu"].waitForExistence(timeout: 12))
+        tapWeizhangMenuItem("weizhang.profileButton", in: app)
+        XCTAssertTrue(app.textFields["weizhang.profile.field.name"].waitForExistence(timeout: 10))
         attachScreenshot("weizhang-profile-dark-standard")
-        dark.terminate()
-
-        let xl = launch(.light, .xl)
-        XCTAssertTrue(xl.buttons["weizhang.menu"].waitForExistence(timeout: 12))
-        tapWeizhangMenuItem("weizhang.profileButton", in: xl)
-        XCTAssertTrue(xl.textFields["weizhang.profile.field.name"].waitForExistence(timeout: 10))
-        attachScreenshot("weizhang-profile-light-xl")
     }
 
     // MARK: 常用违法地址
 
     @MainActor
     func testUsingAPreset() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openPresets(in: app)
         XCTAssertTrue(item("weizhang.presets", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(item("weizhang.preset.2", in: app).exists)
@@ -251,7 +233,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testAddingAPresetPutsItFirst() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openPresets(in: app)
         let draft = app.textFields["weizhang.presets.draft"]
         XCTAssertTrue(draft.waitForExistence(timeout: 10))
@@ -271,7 +253,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testDuplicatePresetShowsTheReasonInTheSheet() {
-        let app = launch(.light, .standard, scenario: "preset-duplicate")
+        let app = launch(.light, scenario: "preset-duplicate")
         openPresets(in: app)
         let draft = app.textFields["weizhang.presets.draft"]
         XCTAssertTrue(draft.waitForExistence(timeout: 10))
@@ -287,7 +269,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testEditingAPreset() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openPresets(in: app)
         XCTAssertTrue(app.buttons["weizhang.preset.2.edit"].waitForExistence(timeout: 10))
         tapWhenSettled(app.buttons["weizhang.preset.2.edit"])
@@ -304,7 +286,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testDeletingAPresetNeedsTwoTaps() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openPresets(in: app)
         let delete = app.buttons["weizhang.preset.1.delete"]
         XCTAssertTrue(delete.waitForExistence(timeout: 10))
@@ -321,7 +303,7 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testCancellingTheDeleteConfirmation() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openPresets(in: app)
         let delete = app.buttons["weizhang.preset.1.delete"]
         XCTAssertTrue(delete.waitForExistence(timeout: 10))
@@ -333,31 +315,25 @@ final class WeizhangTests: XCTestCase {
 
     @MainActor
     func testEmptyPresets() {
-        let app = launch(.light, .standard, scenario: "presets-empty")
+        let app = launch(.light, scenario: "presets-empty")
         openPresets(in: app)
         XCTAssertTrue(item("weizhang.presets.empty", in: app).waitForExistence(timeout: 10))
         attachScreenshot("weizhang-presets-empty-light-standard")
     }
 
     @MainActor
-    func testPresetsDarkAndXL() {
-        let dark = launch(.dark, .standard)
-        openPresets(in: dark)
-        XCTAssertTrue(dark.buttons["weizhang.preset.2.use"].waitForExistence(timeout: 10))
+    func testPresetsDark() {
+        let app = launch(.dark)
+        openPresets(in: app)
+        XCTAssertTrue(app.buttons["weizhang.preset.2.use"].waitForExistence(timeout: 10))
         attachScreenshot("weizhang-presets-dark-standard")
-        dark.terminate()
-
-        let xl = launch(.light, .xl)
-        openPresets(in: xl)
-        XCTAssertTrue(xl.buttons["weizhang.preset.2.use"].waitForExistence(timeout: 10))
-        attachScreenshot("weizhang-presets-light-xl")
     }
 
     // MARK: 常用备注
 
     @MainActor
     func testUsingARemark() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openRemarks(in: app)
         XCTAssertTrue(item("weizhang.remarks", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["常用"].exists)
@@ -373,26 +349,20 @@ final class WeizhangTests: XCTestCase {
     }
 
     @MainActor
-    func testRemarksDarkAndXL() {
-        let dark = launch(.dark, .standard)
-        openRemarks(in: dark)
-        XCTAssertTrue(item("weizhang.remarks", in: dark).waitForExistence(timeout: 10))
+    func testRemarksDark() {
+        let app = launch(.dark)
+        openRemarks(in: app)
+        XCTAssertTrue(item("weizhang.remarks", in: app).waitForExistence(timeout: 10))
         attachScreenshot("weizhang-remarks-dark-standard")
-        dark.terminate()
-
-        let xl = launch(.light, .xl)
-        openRemarks(in: xl)
-        XCTAssertTrue(item("weizhang.remarks", in: xl).waitForExistence(timeout: 10))
-        attachScreenshot("weizhang-remarks-light-xl")
     }
 
     // MARK: 辅助
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("weizhang", appearance, size, scenario: scenario)
+        launchTool("weizhang", appearance, scenario: scenario)
     }
 
     @MainActor

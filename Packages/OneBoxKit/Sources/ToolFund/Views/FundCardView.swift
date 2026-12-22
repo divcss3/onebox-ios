@@ -12,8 +12,6 @@ struct FundCardView: View {
     let fund: Fund
     var idPrefix = "fund.card"
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -32,20 +30,12 @@ struct FundCardView: View {
 
     // MARK: 名字一行
 
-    /// titleRow 是图标、名字与右边的日涨跌幅胶囊；普通字号下固定一行，胶囊靠右，
-    /// 辅助功能字号下胶囊放到名字下面，名字不被挤成一两个字一行。
-    @ViewBuilder private var titleRow: some View {
-        if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                nameWithIcon
-                changeBadge
-            }
-        } else {
-            HStack(alignment: .center, spacing: Spacing.sm) {
-                nameWithIcon
-                Spacer(minLength: Spacing.xs)
-                changeBadge
-            }
+    /// titleRow 是图标、名字与右边的日涨跌幅胶囊，固定一行，胶囊靠右。
+    private var titleRow: some View {
+        HStack(alignment: .center, spacing: Spacing.sm) {
+            nameWithIcon
+            Spacer(minLength: Spacing.xs)
+            changeBadge
         }
     }
 
@@ -87,22 +77,12 @@ struct FundCardView: View {
 
     // MARK: 代码、净值日与徽标
 
-    /// codeRow 是「代码 · 月-日」与定投、待确认的徽标：普通字号下排在同一行、不折行；
-    /// 辅助功能字号下才把徽标换到下一行，免得日期被折成两截。
+    /// codeRow 是「代码 · 月-日」与定投、待确认的徽标，排在同一行、不折行。
     private var codeRow: some View {
-        Group {
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    codeText
-                    badges
-                }
-            } else {
-                HStack(alignment: .center, spacing: Spacing.sm) {
-                    codeText
-                    badges
-                    Spacer(minLength: 0)
-                }
-            }
+        HStack(alignment: .center, spacing: Spacing.sm) {
+            codeText
+            badges
+            Spacer(minLength: 0)
         }
         .font(.footnote.monospacedDigit())
     }
@@ -134,33 +114,18 @@ struct FundCardView: View {
 
     // MARK: 三个数
 
-    @ViewBuilder private var figures: some View {
-        if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                figure(
-                    FundMessages.valueLabel, FundFormat.money(fund.value), tone: .neutral, part: "value",
-                    alignment: .leading)
-                figure(
-                    FundMessages.dailyShort, FundFormat.money(fund.daily, sign: true),
-                    tone: FundFormat.tone(fund.daily),
-                    part: "daily", alignment: .leading)
-                figure(
-                    FundMessages.totalShort, FundFormat.money(fund.totalReturn, sign: true),
-                    tone: FundFormat.tone(fund.totalReturn), part: "total", alignment: .leading)
-            }
-        } else {
-            HStack(alignment: .top, spacing: Spacing.sm) {
-                figure(
-                    FundMessages.valueLabel, FundFormat.money(fund.value), tone: .neutral, part: "value",
-                    alignment: .leading)
-                figure(
-                    FundMessages.dailyShort, FundFormat.money(fund.daily, sign: true),
-                    tone: FundFormat.tone(fund.daily),
-                    part: "daily", alignment: .trailing)
-                figure(
-                    FundMessages.totalShort, FundFormat.money(fund.totalReturn, sign: true),
-                    tone: FundFormat.tone(fund.totalReturn), part: "total", alignment: .trailing)
-            }
+    private var figures: some View {
+        HStack(alignment: .top, spacing: Spacing.sm) {
+            figure(
+                FundMessages.valueLabel, FundFormat.money(fund.value), tone: .neutral, part: "value",
+                alignment: .leading)
+            figure(
+                FundMessages.dailyShort, FundFormat.money(fund.daily, sign: true),
+                tone: FundFormat.tone(fund.daily),
+                part: "daily", alignment: .trailing)
+            figure(
+                FundMessages.totalShort, FundFormat.money(fund.totalReturn, sign: true),
+                tone: FundFormat.tone(fund.totalReturn), part: "total", alignment: .trailing)
         }
     }
 

@@ -121,7 +121,6 @@ public struct GroupedRow<Accessory: View>: View {
     private let titleFitsOnOneLine: Bool
     private let accessory: Accessory
     @ScaledMetric(relativeTo: .title3) private var iconWidth: CGFloat = 28
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(
         _ title: String, subtitle: String? = nil, value: String? = nil, systemImage: String? = nil,
@@ -140,25 +139,11 @@ public struct GroupedRow<Accessory: View>: View {
     }
 
     public var body: some View {
-        Group {
-            if typeSize.isAccessibilitySize {
-                HStack(spacing: Spacing.md) {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        icon
-                        texts
-                        valueText
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    trailing(includesValue: false)
-                }
-            } else {
-                HStack(spacing: Spacing.md) {
-                    icon
-                    texts
-                    Spacer(minLength: Spacing.sm)
-                    trailing(includesValue: true)
-                }
-            }
+        HStack(spacing: Spacing.md) {
+            icon
+            texts
+            Spacer(minLength: Spacing.sm)
+            trailing(includesValue: true)
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.md)

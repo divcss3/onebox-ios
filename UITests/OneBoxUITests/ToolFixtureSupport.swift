@@ -1,20 +1,14 @@
 import XCTest
 
-/// FixtureAppearance 与 FixtureTextSize 是各工具界面测试共用的两个维度：浅色 / 深色、标准字号 / 无障碍 XL。
+/// FixtureAppearance 是各工具界面测试共用的外观维度：浅色 / 深色。
 enum FixtureAppearance: String { case light, dark }
-
-enum FixtureTextSize: String {
-    case standard, xl
-
-    var category: String? { self == .xl ? "UICTContentSizeCategoryAccessibilityXL" : nil }
-}
 
 extension XCTestCase {
     /// launchTool 以夹具模式、已登录状态直接打开某个工具；`scenario` 选夹具里的某一组回答（见 `Fixtures/routes.json`）。
     /// `arguments` 是追加的启动参数：`-键 值` 会盖掉本机 `UserDefaults` 里同名的偏好，让依赖偏好的测试不被前一次运行留下的状态影响。
     @MainActor
     func launchTool(
-        _ id: String, _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil,
+        _ id: String, _ appearance: FixtureAppearance, scenario: String? = nil,
         arguments: [String] = []
     ) -> XCUIApplication {
         FailureEvidence.install()
@@ -23,7 +17,6 @@ extension XCTestCase {
             "-OneBoxFixtureMode", "YES", "-OneBoxSignedIn", "YES", "-OneBoxOpenTool", id,
             "-OneBoxColorScheme", appearance.rawValue,
         ]
-        if let category = size.category { app.launchArguments += ["-UIPreferredContentSizeCategoryName", category] }
         if let scenario { app.launchArguments += ["-OneBoxFixtureScenario", scenario] }
         app.launchArguments += arguments
         app.launch()

@@ -5,7 +5,7 @@ final class BinanceTests: XCTestCase {
 
     @MainActor
     func testDefaultLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("binance.pair.QQQUSDT", in: app).waitForExistence(timeout: 12))
         XCTAssertEqual(item("binance.pair.QQQUSDT.symbol", in: app).label, "QQQ")
         XCTAssertEqual(item("binance.pair.QQQUSDT.session", in: app).label, "盘中")
@@ -21,23 +21,14 @@ final class BinanceTests: XCTestCase {
 
     @MainActor
     func testDefaultDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("binance.pair.BTCUSDT", in: app).waitForExistence(timeout: 12))
         attachScreenshot("binance-default-dark-standard")
     }
 
     @MainActor
-    func testDefaultAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("binance.pair.QQQUSDT", in: app).waitForExistence(timeout: 12))
-        attachScreenshot("binance-default-light-xl")
-        app.swipeUp()
-        attachScreenshot("binance-default-light-xl-scrolled")
-    }
-
-    @MainActor
     func testStaleDisablesOrderButtons() {
-        let app = launch(.light, .standard, scenario: "stale")
+        let app = launch(.light, scenario: "stale")
         XCTAssertTrue(item("binance.pair.QQQUSDT.price", in: app).waitForExistence(timeout: 12))
         tapWhenSettled(item("binance.pair.QQQUSDT.price", in: app))
         XCTAssertTrue(item("binance.order.buy", in: app).waitForExistence(timeout: 8))
@@ -46,9 +37,9 @@ final class BinanceTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ text: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("binance", appearance, text, scenario: scenario)
+        launchTool("binance", appearance, scenario: scenario)
     }
 
     private func item(_ id: String, in app: XCUIApplication) -> XCUIElement {

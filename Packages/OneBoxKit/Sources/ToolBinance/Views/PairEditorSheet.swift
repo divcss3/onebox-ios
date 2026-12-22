@@ -59,7 +59,6 @@ final class PairEditorDraft: Identifiable {
 
 /// PairEditorSheet 是编辑或添加交易对的弹层。
 struct PairEditorSheet: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Bindable var draft: PairEditorDraft
     let busy: Bool
     let onCancel: () -> Void
@@ -145,16 +144,10 @@ struct PairEditorSheet: View {
         id: String, keyboard: UIKeyboardType = .decimalPad,
         capitalization: TextInputAutocapitalization = .never
     ) -> some View {
-        // 辅助功能字号下说明放在标签下面：并排会把两边都挤成一字一行。
-        let stacked = typeSize.isAccessibilitySize
-        let heading =
-            stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.sm))
-        return VStack(alignment: .leading, spacing: Spacing.xs) {
-            heading {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                 Text(label).font(Typography.rowTitle)
-                if !stacked { Spacer(minLength: Spacing.sm) }
+                Spacer(minLength: Spacing.sm)
                 if let hint {
                     Text(hint).font(Typography.caption).foregroundStyle(.inkSoft)
                 }

@@ -11,7 +11,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testPickerMenuOffersEverySource() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("weizhang.new", in: app).waitForExistence(timeout: 12))
         XCTAssertFalse(item("weizhang.new.hint", in: app).exists, "没选视频时不再摆提示文案")
         let pick = app.buttons["weizhang.pick"]
@@ -29,7 +29,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testSampleVideoIsUploadedAndRecognizedLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         pickSample(in: app)
 
         XCTAssertEqual(item("weizhang.new.fileName", in: app).label, "sample-drive.mp4")
@@ -48,30 +48,18 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testSampleVideoDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         pickSample(in: app)
         XCTAssertTrue(item("weizhang.new.upload.done", in: app).waitForExistence(timeout: 15))
         XCTAssertTrue(waitForLabel(item("weizhang.new.readout.time", in: app), contains: "2026-12-06 08:11:30"))
         attachScreenshot("weizhang-new-video-dark-standard")
     }
 
-    @MainActor
-    func testSampleVideoAccessibilityXL() {
-        let app = launch(.light, .xl)
-        pickSample(in: app)
-        XCTAssertTrue(item("weizhang.new.upload.done", in: app).waitForExistence(timeout: 15))
-        XCTAssertTrue(waitForLabel(item("weizhang.new.readout.time", in: app), contains: "2026-12-06 08:11:30"))
-        attachScreenshot("weizhang-new-video-light-xl")
-        // 大字下文件名、放弃按钮与两个状态行要折行，而不是互相挤压：滚下去再看一眼识别的读数。
-        XCTAssertTrue(scroll(to: item("weizhang.new.readout.place.raw", in: app), in: app))
-        attachScreenshot("weizhang-new-video-light-xl-readouts")
-    }
-
     // MARK: 进行中
 
     @MainActor
     func testWorkingStates() {
-        let app = launch(.light, .standard, scenario: "intake-working")
+        let app = launch(.light, scenario: "intake-working")
         pickSample(in: app)
 
         let progress = item("weizhang.new.upload.progress", in: app)
@@ -88,7 +76,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testRecognitionFailureOffersRetry() {
-        let app = launch(.light, .standard, scenario: "recognize-failed")
+        let app = launch(.light, scenario: "recognize-failed")
         pickSample(in: app)
 
         let reason = item("weizhang.new.recognition.error", in: app)
@@ -103,7 +91,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testPartialReadingSaysWhatIsMissing() {
-        let app = launch(.light, .standard, scenario: "recognize-partial")
+        let app = launch(.light, scenario: "recognize-partial")
         pickSample(in: app)
 
         let summary = item("weizhang.new.recognition.message", in: app)
@@ -115,7 +103,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testNothingReadSaysSo() {
-        let app = launch(.light, .standard, scenario: "recognize-empty")
+        let app = launch(.light, scenario: "recognize-empty")
         pickSample(in: app)
 
         let summary = item("weizhang.new.recognition.message", in: app)
@@ -128,7 +116,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testUploadFailureShowsTheServerReason() {
-        let app = launch(.light, .standard, scenario: "upload-chunk-rejected")
+        let app = launch(.light, scenario: "upload-chunk-rejected")
         pickSample(in: app)
 
         let reason = item("weizhang.new.upload.error", in: app)
@@ -142,7 +130,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testUploadRefusedByTheServerShowsTheReason() {
-        let app = launch(.light, .standard, scenario: "upload-create-failed")
+        let app = launch(.light, scenario: "upload-create-failed")
         pickSample(in: app)
 
         let reason = item("weizhang.new.upload.error", in: app)
@@ -154,7 +142,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testGivingUpNeedsTwoTaps() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         pickSample(in: app)
         XCTAssertTrue(item("weizhang.new.upload.done", in: app).waitForExistence(timeout: 15))
 
@@ -179,7 +167,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testGivingUpConfirmationDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         pickSample(in: app)
         XCTAssertTrue(item("weizhang.new.upload.done", in: app).waitForExistence(timeout: 15))
 
@@ -189,21 +177,8 @@ final class WeizhangVideoTests: XCTestCase {
     }
 
     @MainActor
-    func testGivingUpConfirmationAccessibilityXL() {
-        let app = launch(.light, .xl)
-        pickSample(in: app)
-        XCTAssertTrue(item("weizhang.new.upload.done", in: app).waitForExistence(timeout: 15))
-
-        tapWhenSettled(app.buttons["weizhang.new.giveUp"])
-        XCTAssertTrue(app.buttons["weizhang.new.giveUp.cancel"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["weizhang.new.giveUp"].isHittable, "大字下两个按钮都要点得到")
-        XCTAssertTrue(app.buttons["weizhang.new.giveUp.cancel"].isHittable)
-        attachScreenshot("weizhang-new-giveup-confirm-light-xl")
-    }
-
-    @MainActor
     func testGivingUpWhileWorkingStopsEverything() {
-        let app = launch(.light, .standard, scenario: "intake-working")
+        let app = launch(.light, scenario: "intake-working")
         pickSample(in: app)
         XCTAssertTrue(item("weizhang.new.upload.progress", in: app).waitForExistence(timeout: 12))
 
@@ -218,7 +193,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testLeavingAsksOnceAVideoIsChosen() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         pickSample(in: app)
         XCTAssertTrue(item("weizhang.new.upload.done", in: app).waitForExistence(timeout: 15))
 
@@ -231,7 +206,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testLeavingDoesNotAskWithoutAVideo() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("weizhang.new", in: app).waitForExistence(timeout: 12))
 
         tapWhenSettled(app.navigationBars.buttons["更多"])
@@ -242,7 +217,7 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     func testSwitchingTabsKeepsTheChosenVideoWithoutAsking() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         pickSample(in: app)
         XCTAssertTrue(item("weizhang.new.upload.done", in: app).waitForExistence(timeout: 15))
 
@@ -258,9 +233,9 @@ final class WeizhangVideoTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("weizhang", appearance, size, scenario: scenario)
+        launchTool("weizhang", appearance, scenario: scenario)
     }
 
     /// pickSample 从「选择视频」菜单里选夹具模式多出来的示例视频。

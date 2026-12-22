@@ -28,29 +28,17 @@ struct StatsCardView: View {
     }
 }
 
-/// StatsFiguresView 是四块统计：手机上两列两行；无障碍字号下一列，数字才放得下。
+/// StatsFiguresView 是四块统计：手机上两列两行。
 private struct StatsFiguresView: View {
     let stats: BinanceStats
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
-        tiles
-    }
-
-    @ViewBuilder private var tiles: some View {
         let items = BinanceStatsPresentation.tiles(stats)
-        if typeSize.isAccessibilitySize {
-            VStack(spacing: Spacing.md) {
-                ForEach(items) { StatTileView(tile: $0) }
-            }
-        } else {
-            // 非惰性的 `Grid`：惰性容器只给屏幕上的格子生成无障碍元素，读屏软件与界面测试就看不到屏外的那几块。
-            Grid(horizontalSpacing: Spacing.md, verticalSpacing: Spacing.md) {
-                ForEach(Array(stride(from: 0, to: items.count, by: 2)), id: \.self) { start in
-                    GridRow {
-                        ForEach(items[start..<min(start + 2, items.count)]) { StatTileView(tile: $0) }
-                    }
+        // 非惰性的 `Grid`：惰性容器只给屏幕上的格子生成无障碍元素，读屏软件与界面测试就看不到屏外的那几块。
+        Grid(horizontalSpacing: Spacing.md, verticalSpacing: Spacing.md) {
+            ForEach(Array(stride(from: 0, to: items.count, by: 2)), id: \.self) { start in
+                GridRow {
+                    ForEach(items[start..<min(start + 2, items.count)]) { StatTileView(tile: $0) }
                 }
             }
         }

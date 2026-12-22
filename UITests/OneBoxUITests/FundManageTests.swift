@@ -10,7 +10,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testOpeningACardShowsTheDetailPage() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
 
         XCTAssertTrue(app.navigationBars["示例纳斯达克100指数A"].exists, "详情页以基金名为标题")
@@ -32,7 +32,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testDetailOfAFundWithoutPendingHasNoPendingList() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 2, in: app)
         XCTAssertTrue(item("fund.detail.holdings", in: app).exists)
         XCTAssertFalse(item("fund.detail.pending.21", in: app).exists)
@@ -41,7 +41,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testDetailDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openDetail(of: 1, in: app)
         attachScreenshot("fund-detail-dark-standard")
     }
@@ -49,7 +49,7 @@ final class FundManageTests: XCTestCase {
     /// 详情页的操作是分组里整行可点的行（图标、文字、整行热区），不是两列的小按钮。
     @MainActor
     func testDetailActionsAreFullWidthRows() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         for action in ["calibrate", "trade", "dca", "transactions", "rename", "archive"] {
             let row = app.buttons["fund.detail.action.\(action)"]
@@ -58,21 +58,11 @@ final class FundManageTests: XCTestCase {
         }
     }
 
-    @MainActor
-    func testDetailAccessibilityXL() {
-        let app = launch(.light, .xl)
-        openDetail(of: 1, in: app)
-        XCTAssertTrue(app.buttons["fund.detail.action.archive"].exists, "大字号下六个按钮仍然都在")
-        attachScreenshot("fund-detail-light-xl")
-        app.swipeUp()
-        attachScreenshot("fund-detail-light-xl-scrolled")
-    }
-
     // MARK: 添加基金
 
     @MainActor
     func testAddFundChecksTheFormBeforeSending() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openAdd(in: app)
         tapWhenSettled(app.buttons["fund.add.submit"])
 
@@ -94,7 +84,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testAddFundSucceedsWithAToast() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openAdd(in: app)
         type("000001", into: app.textFields["fund.add.code"])
         type("100", into: app.textFields["fund.add.shares"])
@@ -109,7 +99,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testAddFundFailureStaysInTheSheet() {
-        let app = launch(.light, .standard, scenario: "write-error")
+        let app = launch(.light, scenario: "write-error")
         openAdd(in: app)
         type("000001", into: app.textFields["fund.add.code"])
         tapWhenSettled(app.buttons["fund.add.submit"])
@@ -125,24 +115,14 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testAddFundDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openAdd(in: app)
         attachScreenshot("fund-add-dark-standard")
     }
 
     @MainActor
-    func testAddFundAccessibilityXL() {
-        let app = launch(.light, .xl)
-        openAdd(in: app)
-        attachScreenshot("fund-add-light-xl")
-        tapWhenSettled(app.buttons["fund.add.submit"])
-        XCTAssertTrue(item("fund.add.code.error", in: app).waitForExistence(timeout: 5))
-        attachScreenshot("fund-add-error-light-xl")
-    }
-
-    @MainActor
     func testCancellingTheAddSheetClosesItWithoutSaving() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openAdd(in: app)
         tapWhenSettled(app.buttons["fund.add.cancel"])
         XCTAssertTrue(waitForDisappearance(of: item("fund.add", in: app)))
@@ -154,7 +134,7 @@ final class FundManageTests: XCTestCase {
     /// 输入框少的弹层先停在半屏、可以拉到全屏；表单长的（买入·卖出、添加基金）直接全屏。
     @MainActor
     func testShortFormsStopAtHalfHeightAndLongOnesAtFull() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.rename"])
         let rename = item("fund.rename", in: app)
@@ -174,7 +154,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testCalibrateStartsWithTheCurrentValuesAndSaves() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.calibrate"])
 
@@ -196,7 +176,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testDcaZeroTurnsItOff() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.dca"])
 
@@ -214,7 +194,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testRenameSaves() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.rename"])
 
@@ -234,7 +214,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testBuyRecordsAPendingTrade() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.trade"])
 
@@ -256,7 +236,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testSellAllNeedsNoSharesAndRecordsAConfirmedTrade() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.trade"])
         XCTAssertTrue(app.textFields["fund.trade.amount"].waitForExistence(timeout: 10))
@@ -278,7 +258,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testFutureDateIsRefused() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.trade"])
         let amount = app.textFields["fund.trade.amount"]
@@ -298,7 +278,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testTransactionsListsEveryKindAndRevokesBySwipe() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.transactions"])
 
@@ -332,7 +312,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testCancellingTheRevokeKeepsTheRow() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.transactions"])
         let row = item("fund.tx.21", in: app)
@@ -348,7 +328,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testTransactionsDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.transactions"])
         XCTAssertTrue(item("fund.tx.21", in: app).waitForExistence(timeout: 10))
@@ -356,17 +336,8 @@ final class FundManageTests: XCTestCase {
     }
 
     @MainActor
-    func testTransactionsAccessibilityXL() {
-        let app = launch(.light, .xl)
-        openDetail(of: 1, in: app)
-        tapWhenSettled(app.buttons["fund.detail.action.transactions"])
-        XCTAssertTrue(item("fund.tx.21", in: app).waitForExistence(timeout: 10))
-        attachScreenshot("fund-transactions-light-xl")
-    }
-
-    @MainActor
     func testNoTransactionsSaysSo() {
-        let app = launch(.light, .standard, scenario: "tx-empty")
+        let app = launch(.light, scenario: "tx-empty")
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.transactions"])
         XCTAssertTrue(app.staticTexts["还没有流水。"].waitForExistence(timeout: 10))
@@ -375,7 +346,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testTransactionsLoadFailureOffersRetry() {
-        let app = launch(.light, .standard, scenario: "tx-error")
+        let app = launch(.light, scenario: "tx-error")
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.transactions"])
         XCTAssertTrue(item("inlineAlert", in: app).waitForExistence(timeout: 10))
@@ -391,7 +362,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testRevokingAPendingTradeFromTheDetailPageAsksFirst() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.revoke.21"])
 
@@ -405,7 +376,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testArchiveExplainsTheConsequencesThenLeavesTheDetailPage() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.archive"])
 
@@ -427,7 +398,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testCancellingTheArchiveChangesNothing() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.archive"])
         let alert = app.alerts.firstMatch
@@ -439,7 +410,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testFailedArchiveShowsAToastAndStaysOnThePage() {
-        let app = launch(.light, .standard, scenario: "write-error")
+        let app = launch(.light, scenario: "write-error")
         openDetail(of: 1, in: app)
         tapWhenSettled(app.buttons["fund.detail.action.archive"])
         let alert = app.alerts.firstMatch
@@ -456,7 +427,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testArchivedSectionIsClosedUntilOpened() {
-        let app = launch(.light, .standard, scenario: "with-archived")
+        let app = launch(.light, scenario: "with-archived")
         let toggle = item("fund.archived.toggle", in: app)
         reveal(toggle, in: app)
         XCTAssertEqual(toggle.value as? String, "已折叠", "已归档默认收起")
@@ -476,7 +447,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testRestoreShowsAToast() {
-        let app = launch(.light, .standard, scenario: "with-archived")
+        let app = launch(.light, scenario: "with-archived")
         openArchived(in: app)
         tapWhenSettled(app.buttons["fund.archived.restore.9"])
         XCTAssertTrue(waitForToast("success", containing: "已恢复", in: app))
@@ -484,7 +455,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testRemoveAsksForAConfirmationWithTheWarning() {
-        let app = launch(.light, .standard, scenario: "with-archived")
+        let app = launch(.light, scenario: "with-archived")
         openArchived(in: app)
         tapWhenSettled(app.buttons["fund.archived.remove.9"])
 
@@ -501,7 +472,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testCancellingTheRemoveChangesNothing() {
-        let app = launch(.light, .standard, scenario: "with-archived")
+        let app = launch(.light, scenario: "with-archived")
         openArchived(in: app)
         tapWhenSettled(app.buttons["fund.archived.remove.9"])
         let alert = app.alerts.firstMatch
@@ -513,7 +484,7 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testFailedRestoreShowsAToast() {
-        let app = launch(.light, .standard, scenario: "write-error")
+        let app = launch(.light, scenario: "write-error")
         openArchived(in: app)
         tapWhenSettled(app.buttons["fund.archived.restore.9"])
         XCTAssertTrue(waitForToast("error", containing: "基金服务暂时无法保存", in: app))
@@ -522,28 +493,20 @@ final class FundManageTests: XCTestCase {
 
     @MainActor
     func testArchivedDark() {
-        let app = launch(.dark, .standard, scenario: "with-archived")
+        let app = launch(.dark, scenario: "with-archived")
         openArchived(in: app)
         app.swipeUp()
         attachScreenshot("fund-archived-dark-standard")
-    }
-
-    @MainActor
-    func testArchivedAccessibilityXL() {
-        let app = launch(.light, .xl, scenario: "with-archived")
-        openArchived(in: app)
-        app.swipeUp()
-        attachScreenshot("fund-archived-light-xl")
     }
 
     // MARK: 帮手
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
         launchTool(
-            "fund", appearance, size, scenario: scenario,
+            "fund", appearance, scenario: scenario,
             arguments: ["-fund.sort", "", "-fund.holdings.open", ""])
     }
 

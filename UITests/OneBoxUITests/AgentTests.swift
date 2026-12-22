@@ -11,7 +11,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testTitleAndSessionsLiveInTheNavigationBar() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let title = item("agent.title", in: app)
         XCTAssertTrue(title.waitForExistence(timeout: 12))
         let bar = app.navigationBars.firstMatch
@@ -28,7 +28,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testStartingANewSessionIsOneTapAwayWhileReadingAThread() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThreads(app)
         tapWhenSettled(item("agent.thread.fixture-thread-1", in: app))
         waitUntil(item("agent.title", in: app), "label == '排查磁盘占用'", "先进了一个会话")
@@ -47,7 +47,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testNewSessionShowsTheNewPage() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         let title = item("agent.title", in: app)
         XCTAssertTrue(title.waitForExistence(timeout: 12))
         XCTAssertEqual(title.label, "新会话")
@@ -61,7 +61,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testBannerWhenCodexIsNotConnected() {
-        let app = launch(.dark, .standard, scenario: "disconnected")
+        let app = launch(.dark, scenario: "disconnected")
         let banner = item("agent.banner", in: app)
         XCTAssertTrue(banner.waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["没连上 Codex 服务"].exists)
@@ -79,7 +79,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testBannerWhenCodexIsNotInstalled() {
-        let app = launch(.light, .standard, scenario: "not-installed")
+        let app = launch(.light, scenario: "not-installed")
         XCTAssertTrue(item("agent.banner", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["服务器上还没装 Codex 服务"].exists)
         XCTAssertTrue(
@@ -92,7 +92,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testTheThreadListShowsEveryThread() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThreads(app)
 
         let running = item("agent.thread.fixture-thread-2", in: app)
@@ -110,7 +110,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testThreadListShowsASkeletonWhileLoading() {
-        let app = launch(.light, .standard, scenario: "threads-loading")
+        let app = launch(.light, scenario: "threads-loading")
         openThreads(app)
         let loading = item("loadState.loading", in: app)
         XCTAssertTrue(loading.waitForExistence(timeout: 5), "会话列表还没读回来时是骨架")
@@ -120,23 +120,15 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testThreadListDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openThreads(app)
         XCTAssertTrue(item("agent.thread.fixture-thread-2", in: app).waitForExistence(timeout: 10))
         attachScreenshot("agent-threads-dark-standard")
     }
 
     @MainActor
-    func testThreadListAccessibilityXL() {
-        let app = launch(.light, .xl)
-        openThreads(app)
-        XCTAssertTrue(item("agent.thread.fixture-thread-2", in: app).waitForExistence(timeout: 10))
-        attachScreenshot("agent-threads-light-xl")
-    }
-
-    @MainActor
     func testLoadingMoreAddsOlderThreads() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThreads(app)
         let more = app.buttons["agent.threads.more"]
         XCTAssertTrue(more.waitForExistence(timeout: 10))
@@ -151,7 +143,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testSelectingAThreadClosesTheListAndShowsItsName() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThreads(app)
         tapWhenSettled(item("agent.thread.fixture-thread-2", in: app))
 
@@ -171,7 +163,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testNewThreadInTheListGoesBackToTheIntro() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThreads(app)
         tapWhenSettled(item("agent.thread.fixture-thread-1", in: app))
         waitUntil(item("agent.title", in: app), "label == '排查磁盘占用'", "先进了一个会话")
@@ -185,7 +177,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testClosingTheListKeepsTheCurrentThread() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThreads(app)
         tapWhenSettled(app.buttons["agent.threads.close"])
         XCTAssertTrue(waitForDisappearance(of: item("agent.threads", in: app)))
@@ -194,7 +186,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testEmptyThreadList() {
-        let app = launch(.light, .standard, scenario: "empty")
+        let app = launch(.light, scenario: "empty")
         openThreads(app)
         let empty = item("agent.threads.empty", in: app)
         XCTAssertTrue(empty.waitForExistence(timeout: 10))
@@ -208,7 +200,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testThreadListReadFailureHasARetry() {
-        let app = launch(.light, .standard, scenario: "error")
+        let app = launch(.light, scenario: "error")
         openThreads(app)
         let failed = item("agent.threads.failed", in: app)
         XCTAssertTrue(failed.waitForExistence(timeout: 10))
@@ -225,7 +217,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testRenameFromTheSwipeActions() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThreads(app)
         let row = item("agent.thread.fixture-thread-1", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
@@ -252,7 +244,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testRenameFailureStaysInTheSheetAndKeepsTheText() {
-        let app = launch(.light, .standard, scenario: "rename-error")
+        let app = launch(.light, scenario: "rename-error")
         openThreads(app)
         let row = item("agent.thread.fixture-thread-1", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
@@ -281,7 +273,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testSwipeDeleteAsksThenRemovesTheRow() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThreads(app)
         let row = item("agent.thread.fixture-thread-1", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
@@ -305,7 +297,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testCancellingTheDeleteKeepsTheRow() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThreads(app)
         let row = item("agent.thread.fixture-thread-1", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
@@ -320,7 +312,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testDeleteFailureIsShownAtTheTopOfTheList() {
-        let app = launch(.light, .standard, scenario: "delete-error")
+        let app = launch(.light, scenario: "delete-error")
         openThreads(app)
         let row = item("agent.thread.fixture-thread-1", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
@@ -340,7 +332,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testDeletingTheCurrentThreadReturnsToANewSession() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThreads(app)
         tapWhenSettled(item("agent.thread.fixture-thread-1", in: app))
         waitUntil(item("agent.title", in: app), "label == '排查磁盘占用'", "先进了这个会话")
@@ -362,7 +354,7 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testDeletingAnotherThreadKeepsTheCurrentOne() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openThreads(app)
         tapWhenSettled(item("agent.thread.fixture-thread-1", in: app))
         waitUntil(item("agent.title", in: app), "label == '排查磁盘占用'", "先进了这个会话")
@@ -387,35 +379,18 @@ final class AgentTests: XCTestCase {
 
     @MainActor
     func testNewSessionDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("agent.title", in: app).waitForExistence(timeout: 12))
         attachScreenshot("agent-new-dark-standard")
-    }
-
-    @MainActor
-    func testNewSessionAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("agent.title", in: app).waitForExistence(timeout: 12))
-        XCTAssertTrue(app.navigationBars.firstMatch.buttons["agent.threads.open"].exists, "字号放大后「会话」仍在导航栏里")
-        let composer = item("agent.composer", in: app)
-        XCTAssertTrue(composer.exists)
-        XCTAssertLessThan(composer.frame.height, app.frame.height * 0.45, "字号放大后输入条也不能把页面占满")
-        for id in ["agent.composer.input", "agent.composer.allowWrite", "agent.composer.access"] {
-            let element = item(id, in: app)
-            XCTAssertTrue(element.exists, "\(id) 仍在")
-            XCTAssertGreaterThanOrEqual(element.frame.minX, 0)
-            XCTAssertLessThanOrEqual(element.frame.maxX, app.frame.width + 1, "\(id) 没有挤出屏幕")
-        }
-        attachScreenshot("agent-new-light-xl")
     }
 
     // MARK: 辅助
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("agent", appearance, size, scenario: scenario)
+        launchTool("agent", appearance, scenario: scenario)
     }
 
     @MainActor

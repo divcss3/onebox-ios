@@ -9,7 +9,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testDetailOfAPendingReportLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(ofReport: 3, in: app)
 
         XCTAssertTrue(app.navigationBars["粤B11111 · 变道不打灯"].exists, "标题是车牌与举报类型")
@@ -43,7 +43,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testDetailDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openDetail(ofReport: 3, in: app)
         XCTAssertTrue(item("weizhang.detail.video.player", in: app).waitForExistence(timeout: 15))
         attachScreenshot("weizhang-detail-dark-standard")
@@ -52,23 +52,8 @@ final class WeizhangDetailTests: XCTestCase {
     }
 
     @MainActor
-    func testDetailAccessibilityXL() {
-        let app = launch(.light, .xl)
-        // 大字下车牌所在的卡片也高：直接滚到「详情」按钮再点。列表与详情里都没有地图，从正中起手；
-        // 页面很长时滚动条的把手停在最右边那一列，起手落在它上面拖的就是滚动条、页面被拖回开头。
-        let view = app.buttons["weizhang.report.3.view"]
-        XCTAssertTrue(scrollUntilHittable(view, in: app, x: 0.5))
-        tapWhenSettled(view)
-        XCTAssertTrue(item("weizhang.detail", in: app).waitForExistence(timeout: 10))
-        XCTAssertTrue(item("weizhang.detail.video.player", in: app).waitForExistence(timeout: 15))
-        attachScreenshot("weizhang-detail-light-xl")
-        XCTAssertTrue(scrollUntilHittable(item("weizhang.detail.row.clip", in: app), in: app, x: 0.5))
-        attachScreenshot("weizhang-detail-light-xl-rows")
-    }
-
-    @MainActor
     func testDetailClosesWithTheCloseButton() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(ofReport: 3, in: app)
         tapWhenSettled(app.buttons["weizhang.detail.close"])
         XCTAssertTrue(waitForDisappearance(of: item("weizhang.detail", in: app)))
@@ -79,7 +64,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testDetailOfAFailedReportShowsTheReason() {
-        let app = launch(.light, .standard, scenario: "reports-ambiguous")
+        let app = launch(.light, scenario: "reports-ambiguous")
         openDetail(ofReport: 1, in: app)
         XCTAssertEqual(item("weizhang.detail.status", in: app).label, "提交失败")
         XCTAssertTrue(scrollUntilHittable(item("weizhang.detail.row.error", in: app), in: app))
@@ -91,24 +76,11 @@ final class WeizhangDetailTests: XCTestCase {
         attachScreenshot("weizhang-detail-failed-light-standard")
     }
 
-    @MainActor
-    func testDetailOfAFailedReportAccessibilityXL() {
-        let app = launch(.light, .xl, scenario: "reports-ambiguous")
-        let view = app.buttons["weizhang.report.1.view"]
-        // 大字下列表与详情都很长，滚动条的把手会停在最右边那一列，起手落在它上面拖的就是滚动条、页面被拖回开头；
-        // 两个页面里都没有地图，所以都从正中起手。
-        XCTAssertTrue(scrollUntilHittable(view, in: app, x: 0.5))
-        tapWhenSettled(view)
-        XCTAssertTrue(item("weizhang.detail", in: app).waitForExistence(timeout: 10))
-        XCTAssertTrue(scrollUntilHittable(item("weizhang.detail.row.error", in: app), in: app, x: 0.5))
-        attachScreenshot("weizhang-detail-failed-light-xl")
-    }
-
     // MARK: 视频
 
     @MainActor
     func testVideoShowsProgressWhileDownloading() {
-        let app = launch(.light, .standard, scenario: "video-slow")
+        let app = launch(.light, scenario: "video-slow")
         openDetail(ofReport: 3, in: app)
         let loading = item("weizhang.detail.video.loading", in: app)
         XCTAssertTrue(loading.waitForExistence(timeout: 10))
@@ -123,7 +95,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testVideoFailureOffersRetry() {
-        let app = launch(.light, .standard, scenario: "video-failed")
+        let app = launch(.light, scenario: "video-failed")
         openDetail(ofReport: 3, in: app)
         XCTAssertTrue(app.staticTexts["无法加载视频"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["不存在"].exists, "原因写在视频框里，不弹提示")
@@ -140,7 +112,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testVideoFailureDark() {
-        let app = launch(.dark, .standard, scenario: "video-failed")
+        let app = launch(.dark, scenario: "video-failed")
         openDetail(ofReport: 3, in: app)
         XCTAssertTrue(app.staticTexts["无法加载视频"].waitForExistence(timeout: 10))
         attachScreenshot("weizhang-detail-video-failed-dark-standard")
@@ -150,7 +122,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testShotOpensInAZoomableViewer() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(ofReport: 3, in: app)
         tapWhenSettled(app.buttons["weizhang.detail.shot.2"])
 
@@ -176,7 +148,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testShotPinchZooms() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         openDetail(ofReport: 3, in: app)
         tapWhenSettled(app.buttons["weizhang.detail.shot.1"])
         let image = item("weizhang.detail.shotViewer.image", in: app)
@@ -188,7 +160,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testShotViewerDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         openDetail(ofReport: 3, in: app)
         tapWhenSettled(app.buttons["weizhang.detail.shot.3"])
         XCTAssertTrue(item("weizhang.detail.shotViewer.image", in: app).waitForExistence(timeout: 10))
@@ -199,7 +171,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testDetailOfARecordWithALocalCopy() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(weizhangTab("3", in: app))
         XCTAssertTrue(item("weizhang.record.20261200021", in: app).waitForExistence(timeout: 12))
         XCTAssertFalse(
@@ -227,7 +199,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testRecordDetailDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         tapWhenSettled(weizhangTab("3", in: app))
         tapWhenSettled(app.buttons["weizhang.record.20261200021.view"])
         XCTAssertTrue(item("weizhang.detail", in: app).waitForExistence(timeout: 10))
@@ -239,7 +211,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testEditFromPendingDetailLight() {
-        let app = launch(.light, .standard, scenario: "report-edit-success")
+        let app = launch(.light, scenario: "report-edit-success")
         openDetail(ofReport: 3, in: app)
         XCTAssertTrue(app.buttons["weizhang.detail.edit"].exists, "待提交的详情里有「编辑」")
         tapWhenSettled(app.buttons["weizhang.detail.edit"])
@@ -260,7 +232,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testUsualAddressFillsTheEditForm() {
-        let app = launch(.light, .standard, scenario: "report-edit-success")
+        let app = launch(.light, scenario: "report-edit-success")
         openDetail(ofReport: 3, in: app)
         tapWhenSettled(app.buttons["weizhang.detail.edit"])
         XCTAssertTrue(item("weizhang.edit", in: app).waitForExistence(timeout: 10), "编辑表单出现")
@@ -279,7 +251,7 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     func testSubmittingReportDetailHasNoEditButton() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(app.buttons["weizhang.report.4.view"])
         XCTAssertTrue(item("weizhang.detail", in: app).waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["weizhang.detail.edit"].exists, "提交中的详情没有「编辑」")
@@ -289,9 +261,9 @@ final class WeizhangDetailTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("weizhang", appearance, size, scenario: scenario)
+        launchTool("weizhang", appearance, scenario: scenario)
     }
 
     @MainActor

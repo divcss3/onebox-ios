@@ -15,8 +15,7 @@ struct PlacesTopActions: View {
     @Namespace private var glass
 
     /// slotWidth 是栏上这一格的固定宽度：栏按内容宽度排版，内容一变宽就整格跳一下，形变的动画会被撕开；
-    /// 格子定宽、内容靠右，动画才能在格子里从容地走完。比字号封顶（xxxLarge）时「查看全部」加爱心的宽度（约 173 点）多留一些，
-    /// 差一点点「查看全部」就会被截成「查看…」。
+    /// 格子定宽、内容靠右，动画才能在格子里从容地走完；宽度够放下「查看全部」与爱心两枚按钮。
     private static let slotWidth: CGFloat = 184
 
     var body: some View {
@@ -58,8 +57,6 @@ struct PlacesTopActions: View {
             .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: results != nil)
         }
         .foregroundStyle(.ink)
-        // 悬浮在地图上的按钮不随辅助功能字号放大：放大后「查看全部」会把返回键挤走。
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(width: Self.slotWidth, alignment: .trailing)
     }
 }

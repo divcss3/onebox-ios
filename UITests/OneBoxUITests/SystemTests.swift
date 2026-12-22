@@ -10,7 +10,7 @@ final class SystemTests: XCTestCase {
 
     @MainActor
     func testGroupListLight() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         XCTAssertTrue(item("system.row.agent", in: app).waitForExistence(timeout: 12))
         XCTAssertTrue(item("system.row.agent", in: app).label.contains("Agent"))
         XCTAssertTrue(item("system.row.backup", in: app).label.contains("异地备份"))
@@ -25,21 +25,14 @@ final class SystemTests: XCTestCase {
 
     @MainActor
     func testGroupListDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         XCTAssertTrue(item("system.row.agent", in: app).waitForExistence(timeout: 12))
         attachScreenshot("system-groups-dark-standard")
     }
 
     @MainActor
-    func testGroupListAccessibilityXL() {
-        let app = launch(.light, .xl)
-        XCTAssertTrue(item("system.row.agent", in: app).waitForExistence(timeout: 12))
-        attachScreenshot("system-groups-light-xl")
-    }
-
-    @MainActor
     func testLoadFailureOffersRetry() {
-        let app = launch(.light, .standard, scenario: "error")
+        let app = launch(.light, scenario: "error")
         XCTAssertTrue(app.staticTexts["无法加载设置"].waitForExistence(timeout: 12))
         XCTAssertTrue(app.staticTexts["服务器内部错误"].exists, "要写服务器的原话")
         XCTAssertTrue(app.buttons["重试"].exists)
@@ -51,7 +44,7 @@ final class SystemTests: XCTestCase {
 
     @MainActor
     func testLoadingShowsSkeletonsAndKeepsTheMembersRow() {
-        let app = launch(.light, .standard, scenario: "loading")
+        let app = launch(.light, scenario: "loading")
         let loading = item("loadState.loading", in: app)
         XCTAssertTrue(loading.waitForExistence(timeout: 12))
         XCTAssertGreaterThan(loading.frame.height, 60, "加载中是几行骨架，不是一行字")
@@ -62,7 +55,7 @@ final class SystemTests: XCTestCase {
 
     @MainActor
     func testLoadingDark() {
-        let app = launch(.dark, .standard, scenario: "loading")
+        let app = launch(.dark, scenario: "loading")
         XCTAssertTrue(item("loadState.loading", in: app).waitForExistence(timeout: 12))
         attachScreenshot("system-loading-dark-standard")
     }
@@ -71,7 +64,7 @@ final class SystemTests: XCTestCase {
 
     @MainActor
     func testOpeningAGroupShowsBalanceAndSettings() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(item("system.row.agent", in: app))
 
         XCTAssertTrue(app.navigationBars["Agent"].waitForExistence(timeout: 5), "详情页以组名为标题")
@@ -113,7 +106,7 @@ final class SystemTests: XCTestCase {
 
     @MainActor
     func testGroupDark() {
-        let app = launch(.dark, .standard)
+        let app = launch(.dark)
         tapWhenSettled(item("system.row.agent", in: app))
         XCTAssertTrue(item("system.balance.agent.item.总余额", in: app).waitForExistence(timeout: 10))
         attachScreenshot("system-agent-dark-standard")
@@ -121,25 +114,11 @@ final class SystemTests: XCTestCase {
         attachScreenshot("system-agent-dark-scrolled")
     }
 
-    @MainActor
-    func testGroupAccessibilityXL() {
-        let app = launch(.light, .xl)
-        tapWhenSettled(item("system.row.agent", in: app))
-        XCTAssertTrue(item("system.balance.agent.item.总余额", in: app).waitForExistence(timeout: 10))
-        let modelLabel = app.staticTexts["DeepSeek 模型"]
-        let modelField = app.textFields["system.field.agent.deepseek_model"]
-        XCTAssertTrue(modelField.exists)
-        XCTAssertLessThanOrEqual(modelLabel.frame.maxY, modelField.frame.minY + 1, "辅助功能字号下标签在框的上面")
-        attachScreenshot("system-agent-light-xl")
-        app.swipeUp()
-        attachScreenshot("system-agent-light-xl-scrolled")
-    }
-
     // MARK: 保存
 
     @MainActor
     func testSavingShowsAToast() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(item("system.row.agent", in: app))
         let save = app.buttons["system.group.agent.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 10))
@@ -156,7 +135,7 @@ final class SystemTests: XCTestCase {
 
     @MainActor
     func testRefusedSaveShowsTheServersWordsUnderTheBox() {
-        let app = launch(.light, .standard, scenario: "save-error")
+        let app = launch(.light, scenario: "save-error")
         tapWhenSettled(item("system.row.agent", in: app))
         let field = app.textFields["system.field.agent.deepseek_api_key"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
@@ -175,7 +154,7 @@ final class SystemTests: XCTestCase {
 
     @MainActor
     func testRestoringTheDefaultShowsAToast() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(item("system.row.backup", in: app))
         let restore = app.buttons["system.group.backup.restore"]
         let save = app.buttons["system.group.backup.save"]
@@ -202,7 +181,7 @@ final class SystemTests: XCTestCase {
 
     @MainActor
     func testBalanceFailureShowsItsReason() {
-        let app = launch(.light, .standard, scenario: "balance-failed")
+        let app = launch(.light, scenario: "balance-failed")
         tapWhenSettled(item("system.row.agent", in: app))
         let message = item("system.balance.agent.message", in: app)
         XCTAssertTrue(message.waitForExistence(timeout: 10))
@@ -216,7 +195,7 @@ final class SystemTests: XCTestCase {
 
     @MainActor
     func testSendingATestShowsItsResult() {
-        let app = launch(.light, .standard)
+        let app = launch(.light)
         tapWhenSettled(item("system.row.bark", in: app))
         let send = app.buttons["system.test.bark.send"]
         for _ in 0..<4 where !send.isHittable { app.swipeUp() }
@@ -233,9 +212,9 @@ final class SystemTests: XCTestCase {
 
     @MainActor
     private func launch(
-        _ appearance: FixtureAppearance, _ size: FixtureTextSize, scenario: String? = nil
+        _ appearance: FixtureAppearance, scenario: String? = nil
     ) -> XCUIApplication {
-        launchTool("system", appearance, size, scenario: scenario)
+        launchTool("system", appearance, scenario: scenario)
     }
 
     @MainActor

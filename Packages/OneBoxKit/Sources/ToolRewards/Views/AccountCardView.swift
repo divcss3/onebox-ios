@@ -2,7 +2,7 @@ import OneBoxDesign
 import SwiftUI
 
 /// AccountCardView 是一个账号一组：邮箱与基本设置、当前积分、上次运行的结果、计划，
-/// 底下是这个账号自己的三个操作：只运行它、编辑、删除，排成 `GroupedActionStrip`（一行三格，无障碍字号下各占一行）。
+/// 底下是这个账号自己的三个操作：只运行它、编辑、删除，排成 `GroupedActionStrip`（一行三格，放不下时各占一行）。
 struct AccountCardView: View {
     let account: Account
     let presentation: AccountPresentation
@@ -13,8 +13,6 @@ struct AccountCardView: View {
     let onRun: () -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
-
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var identifier: String { "rewards.account.\(account.index)" }
 
@@ -38,20 +36,13 @@ struct AccountCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// header 是邮箱与基本设置在左、当前积分在右；无障碍字号下右边的积分挤不下，换到下面。
-    @ViewBuilder private var header: some View {
-        if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                identity
-                balance(alignment: .leading)
-            }
-        } else {
-            HStack(alignment: .top, spacing: Spacing.md) {
-                identity
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                balance(alignment: .trailing)
-                    .fixedSize()
-            }
+    /// header 是邮箱与基本设置在左、当前积分在右。
+    private var header: some View {
+        HStack(alignment: .top, spacing: Spacing.md) {
+            identity
+                .frame(maxWidth: .infinity, alignment: .leading)
+            balance(alignment: .trailing)
+                .fixedSize()
         }
     }
 

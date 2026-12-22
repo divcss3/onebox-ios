@@ -5,23 +5,16 @@ final class BinanceKlineTests: XCTestCase {
 
     @MainActor
     func testChartOpensFromPairSheet() {
-        let app = launchTool("binance", .light, .standard)
+        let app = launchTool("binance", .light)
         openBtcOrder(app)
         attachScreenshot("binance-kline-light-standard")
     }
 
     @MainActor
     func testChartDark() {
-        let app = launchTool("binance", .dark, .standard)
+        let app = launchTool("binance", .dark)
         openBtcOrder(app)
         attachScreenshot("binance-kline-dark-standard")
-    }
-
-    @MainActor
-    func testChartAccessibilityXL() {
-        let app = launchTool("binance", .light, .xl)
-        openBtcOrder(app)
-        attachScreenshot("binance-kline-light-xl")
     }
 
     @MainActor
@@ -38,7 +31,7 @@ final class BinanceKlineTests: XCTestCase {
 
     @MainActor
     func testCrossToggle() {
-        let app = launchTool("binance", .light, .standard)
+        let app = launchTool("binance", .light)
         _ = revealPair("BTCUSDT", in: app)
         tapWhenSettled(app.descendants(matching: .any)["binance.pair.BTCUSDT.price"])
         let toggle = app.switches["binance.cross.switch"]
