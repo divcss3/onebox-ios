@@ -153,7 +153,7 @@ struct OrderSheetView: View {
     /// 合约名与价格一行。
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-            Text(BinanceMessages.perpetual(pair.symbol))
+            Text(BinanceMessages.perpetual(BinanceFormat.pairName(pair.symbol)))
                 .font(Typography.title)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

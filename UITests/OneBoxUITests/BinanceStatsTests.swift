@@ -10,8 +10,8 @@ final class BinanceStatsTests: XCTestCase {
     @MainActor
     func testStatsShowTheFourPeriods() {
         let app = launch(.light)
-        // 滚到最后一块统计露出来为止：「收益」整张卡的四块统计才都在屏幕里。
-        reveal(item("binance.stats.tile.total", in: app), in: app)
+        // 统计已并到顶部总余额卡里，四块就在开屏可见的位置。
+        XCTAssertTrue(item("binance.stats.tile.today", in: app).waitForExistence(timeout: 12))
         XCTAssertFalse(item("binance.stats.capital", in: app).exists, "收益卡上不再有资金文案")
         let amounts = [
             "today": "今日，净盈亏 +$12.34", "month": "本月，净盈亏 -$30.20",

@@ -120,6 +120,7 @@ final class BinanceTradeTests: XCTestCase {
         XCTAssertTrue(
             app.descendants(matching: .any)["binance.position.QQQUSDT-long.liquidation"].waitForExistence(timeout: 8))
         XCTAssertEqual(app.descendants(matching: .any)["binance.position.QQQUSDT-long.last"].label, "505.00")
+        XCTAssertTrue(app.descendants(matching: .any)["binance.position.QQQUSDT-long.stopLoss"].exists)
         attachScreenshot("binance-position-expanded-light-standard")
     }
 
@@ -133,6 +134,35 @@ final class BinanceTradeTests: XCTestCase {
         XCTAssertTrue(
             app.descendants(matching: .any)["binance.position.QQQUSDT-long.liquidation"].waitForExistence(timeout: 8))
         attachScreenshot("binance-position-expanded-dark-standard")
+    }
+
+    @MainActor
+    func testStopLossDialogSavesNegativeLossAmount() {
+        let app = launchTool("binance", .light)
+        let card = app.descendants(matching: .any)["binance.position.QQQUSDT-long"]
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        reveal(card, in: app)
+        tapWhenSettled(card)
+        let stop = app.descendants(matching: .any)["binance.position.QQQUSDT-long.stopLoss"]
+        reveal(stop, in: app)
+        tapWhenSettled(stop)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["binance.stopLoss.sheet"].waitForExistence(timeout: 8))
+        XCTAssertEqual(app.descendants(matching: .any)["binance.stopLoss.preview"].label, "—")
+        let input = app.textFields["binance.stopLoss.amount"]
+        XCTAssertTrue(input.waitForExistence(timeout: 8))
+        tapWhenSettled(input)
+        input.typeText("-100")
+        let preview = app.descendants(matching: .any)["binance.stopLoss.preview"]
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline {
+            if preview.label == "490.00" { break }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        XCTAssertEqual(preview.label, "490.00")
+        attachScreenshot("binance-stop-loss-light-standard")
+        tapWhenSettled(app.descendants(matching: .any)["binance.stopLoss.submit"])
+        XCTAssertTrue(waitForToast("success", containing: "已设置止损价", in: app))
     }
 
     @MainActor

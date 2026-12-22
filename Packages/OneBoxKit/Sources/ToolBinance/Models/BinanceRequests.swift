@@ -62,6 +62,25 @@ public struct BinanceCloseLimitRequest: Sendable, Equatable, Encodable {
     }
 }
 
+/// BinanceStopLossRequest 是 `PUT /api/binance/stop-loss`：按亏损金额（负数，0 清除）设置某方向的止损参考价。
+public struct BinanceStopLossRequest: Sendable, Equatable, Encodable {
+    public let symbol: String
+    public let side: BinanceSide
+    public let lossAmount: Double
+
+    public init(symbol: String, side: BinanceSide, lossAmount: Double) {
+        self.symbol = symbol
+        self.side = side
+        self.lossAmount = lossAmount
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case symbol
+        case side
+        case lossAmount = "loss_amount"
+    }
+}
+
 /// BinanceModifyOrderRequest 是 `POST /api/binance/modify`。
 public struct BinanceModifyOrderRequest: Sendable, Equatable, Encodable {
     public let symbol: String

@@ -3,7 +3,7 @@ import Testing
 
 @testable import ToolBinance
 
-/// 「收益」卡上的文字逐条对应 Web 的 `StatsCard.vue`：同一份数据，两个客户端写出同一串字。
+/// 顶部总余额卡里收益区域的文字逐条对应 Web 的 `BalanceCard.vue`：同一份数据，两个客户端写出同一串字。
 struct BinanceStatsPresentationTests {
     @Test("四块统计：今日、本月、本年、累计，金额带 $、收益率带正负号")
     func tiles() {
@@ -36,5 +36,6 @@ struct BinanceStatsPresentationTests {
         let tile = BinanceStatsPresentation.tiles(makeStats(total: 12.5))[0]
         #expect(BinanceStatsPresentation.tileLabel(tile, showPercent: false) == "今日，净盈亏 +$3.20")
         #expect(BinanceStatsPresentation.tileLabel(tile, showPercent: true) == "今日，收益率 +0.32%")
+        #expect(BinanceStatsMessages.todayIncome == "今日收益")
     }
 }

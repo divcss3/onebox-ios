@@ -17,7 +17,7 @@ struct BinanceStatTile: Identifiable, Equatable {
     var id: Key { key }
 }
 
-/// BinanceStatsPresentation 是「收益」卡上的文字，逐条对应 Web `StatsCard.vue` 里的 `computed`；
+/// BinanceStatsPresentation 是顶部总余额卡里收益区域的文字，逐条对应 Web `BalanceCard.vue` 里的 `computed`；
 /// 纯函数，不碰界面，所以能直接用单元测试验。
 enum BinanceStatsPresentation {
     /// tiles 是四块统计，次序是今日、本月、本年、累计。

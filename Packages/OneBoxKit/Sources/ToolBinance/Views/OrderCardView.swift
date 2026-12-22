@@ -36,7 +36,7 @@ struct OrderCardView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                Text(order.symbol)
+                Text(BinanceFormat.pairName(order.symbol))
                     .font(Typography.cardTitle)
                     .lineLimit(1)
                 Text(order.tag)

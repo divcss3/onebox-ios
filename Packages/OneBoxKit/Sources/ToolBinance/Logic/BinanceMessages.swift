@@ -51,8 +51,21 @@ public enum BinanceMessages {
     public static let quantityLabel = "持仓数量"
     public static let entryLabel = "开仓均价"
     public static let lastLabel = "最新价"
-    public static let targetLabel = "目标止盈价"
+    public static let stopLossLabel = "止损价"
     public static let liquidationPrice = "强平价格"
+    public static let floatingProfit = "浮盈"
+    public static let floatingLoss = "浮亏"
+
+    // MARK: 止损参考价
+
+    public static func stopLossTitle(_ name: String) -> String { "设置止损价 · \(name)" }
+    public static let lossAmountLabel = "亏损金额"
+    public static let saveStopLoss = "保存止损价"
+    public static let stopLossHint = "只能填亏损金额（负数），按开仓均价与持仓数量折算成止损价；留空表示清除。"
+    public static let stopLossInvalid = "请输入有效的亏损金额（负数，例如 -100）"
+    public static let stopLossMustBeNegative = "亏损金额要填负数，例如 -100"
+    public static let stopLossTooPrecise = "亏损金额最多 2 位小数"
+    public static let stopLossTooLarge = "亏损金额过大，止损价不能低于 0"
 
     // MARK: 平仓弹层
 
@@ -116,6 +129,8 @@ public enum BinanceMessages {
     public static let orderedShort = "已挂出卖出做空委托"
     public static let closed = "已挂出平仓委托"
     public static let cancelled = "已撤销委托"
+    public static let stopLossSaved = "已设置止损价"
+    public static let stopLossCleared = "已清除止损价"
     public static let pairAdded = "已添加交易对"
     public static let pairSaved = "已保存"
     public static let pairDeleted = "已删除交易对"

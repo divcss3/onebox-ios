@@ -16,6 +16,7 @@ final class BinanceTests: XCTestCase {
         XCTAssertEqual(item("binance.balance.total", in: app).label, "$125.50")
         XCTAssertTrue(app.segmentedControls["binance.tab"].buttons["持有仓位 2"].exists)
         XCTAssertTrue(item("binance.position.QQQUSDT-long", in: app).exists)
+        XCTAssertEqual(item("binance.positions.totalPnl", in: app).label, "浮盈 +$49.60")
         attachScreenshot("binance-default-light-standard")
     }
 

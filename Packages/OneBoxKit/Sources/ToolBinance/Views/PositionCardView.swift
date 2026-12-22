@@ -17,6 +17,7 @@ struct PositionCardView: View {
     let onCloseConfirm: () -> Void
     let onManualClose: () -> Void
     let onEditOrderPrice: (BinanceOrder) -> Void
+    let onEditStopLoss: () -> Void
 
     private var gauge: BinanceGauge { BinanceGauge.make(position: position) }
     private var idKey: String { position.id }
@@ -76,7 +77,7 @@ struct PositionCardView: View {
         HStack(alignment: .center, spacing: Spacing.sm) {
             HStack(alignment: .center, spacing: Spacing.sm) {
                 PositionSideBadge(side: position.side)
-                Text(position.symbol)
+                Text(BinanceFormat.pairName(position.symbol))
                     .font(Typography.cardTitle)
                     .foregroundStyle(.ink)
                     .lineLimit(1)
@@ -128,14 +129,39 @@ struct PositionCardView: View {
                 position.last.map { BinanceFormat.price($0, decimals: d) } ?? Format.noFigure,
                 identifier: "binance.position.\(idKey).last")
             orderPriceMetric
-            metric(
-                BinanceMessages.targetLabel,
-                position.target > 0 ? BinanceFormat.price(position.target, decimals: d) : Format.noFigure)
+            stopLossMetric
             metric(
                 BinanceMessages.liquidationPrice,
                 BinanceFormat.liquidationPrice(position.liquidation, decimals: d),
                 identifier: "binance.position.\(idKey).liquidation")
         }
+    }
+
+    private var stopLossMetric: some View {
+        let value =
+            position.stopLoss > 0
+            ? BinanceFormat.price(position.stopLoss, decimals: position.priceDecimals)
+            : Format.noFigure
+        let enabled = !writesBlocked && busy == nil
+        return Button(action: onEditStopLoss) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                HStack(spacing: Spacing.xs) {
+                    Text(BinanceMessages.stopLossLabel).font(Typography.caption).foregroundStyle(.inkSoft)
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.inkSoft)
+                }
+                Text(value)
+                    .font(Typography.rowDetail.weight(.semibold))
+                    .foregroundStyle(Token.link)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.6)
+        .accessibilityIdentifier("binance.position.\(idKey).stopLoss")
     }
 
     @ViewBuilder private var orderPriceMetric: some View {

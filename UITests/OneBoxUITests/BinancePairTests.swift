@@ -42,11 +42,12 @@ final class BinancePairTests: XCTestCase {
         XCTAssertTrue(qqq.waitForExistence(timeout: 12))
         let ant = item("binance.pair.ANTUSDT", in: app)
         XCTAssertTrue(ant.exists)
-        XCTAssertEqual(qqq.frame.midY, ant.frame.midY, accuracy: 2, "两张卡片在同一行")
-        XCTAssertLessThan(qqq.frame.maxX, ant.frame.minX, "两张卡片并排、不重叠")
-        XCTAssertGreaterThan(ant.frame.maxX, app.frame.midX, "第二张卡片在大半屏里")
+        XCTAssertEqual(qqq.frame.midY, ant.frame.midY, accuracy: 2, "卡片在同一行")
+        XCTAssertLessThan(qqq.frame.maxX, ant.frame.minX, "卡片并排、不重叠")
+        XCTAssertLessThan(qqq.frame.width, app.frame.width / 3, "一屏四张卡片")
+        XCTAssertTrue(item("binance.pair.SOLUSDT", in: app).exists)
         let btc = revealPair("BTCUSDT", in: app)
-        XCTAssertTrue(btc.isHittable, "横向滑动后能看到第三张卡片")
+        XCTAssertTrue(btc.isHittable, "横向滑动后能看到后面的卡片")
         attachScreenshot("binance-pairs-scrolled-light-standard")
     }
 

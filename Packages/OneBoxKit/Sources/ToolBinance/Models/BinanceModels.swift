@@ -107,6 +107,8 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
     public let closePrice: Double
     public let liquidation: Double
     public let target: Double
+    public let stopLoss: Double
+    public let stopLossAmount: Double
     public let progress: Double
     public let configured: Bool
     public let priceDecimals: Int
@@ -123,6 +125,8 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
         case closePrice = "close_price"
         case liquidation
         case target
+        case stopLoss = "stop_loss"
+        case stopLossAmount = "stop_loss_amount"
         case progress
         case configured
         case priceDecimals = "price_decimals"
@@ -141,6 +145,8 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
         closePrice = try c.decodeIfPresent(Double.self, forKey: .closePrice) ?? 0
         liquidation = try c.decodeIfPresent(Double.self, forKey: .liquidation) ?? 0
         target = try c.decodeIfPresent(Double.self, forKey: .target) ?? 0
+        stopLoss = try c.decodeIfPresent(Double.self, forKey: .stopLoss) ?? 0
+        stopLossAmount = try c.decodeIfPresent(Double.self, forKey: .stopLossAmount) ?? 0
         progress = try c.decodeIfPresent(Double.self, forKey: .progress) ?? 0
         configured = try c.decodeIfPresent(Bool.self, forKey: .configured) ?? false
         priceDecimals = try c.decodeIfPresent(Int.self, forKey: .priceDecimals) ?? 2

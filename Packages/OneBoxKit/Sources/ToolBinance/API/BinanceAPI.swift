@@ -15,6 +15,7 @@ public protocol BinanceTradeAPI: Sendable {
     func order(_ request: BinanceOrderRequest) async throws -> BinanceReply
     func close(_ request: BinanceCloseRequest) async throws -> BinanceReply
     func closeLimit(_ request: BinanceCloseLimitRequest) async throws -> BinanceReply
+    func setStopLoss(_ request: BinanceStopLossRequest) async throws -> BinanceReply
     func modify(_ request: BinanceModifyOrderRequest) async throws -> BinanceReply
     func cancel(_ request: BinanceCancelRequest) async throws -> BinanceReply
 }
@@ -81,6 +82,10 @@ public struct LiveBinanceAPI: BinanceStateAPI, BinanceTradeAPI, BinanceKlineAPI,
 
     public func closeLimit(_ request: BinanceCloseLimitRequest) async throws -> BinanceReply {
         try await act("/binance/close-limit", request)
+    }
+
+    public func setStopLoss(_ request: BinanceStopLossRequest) async throws -> BinanceReply {
+        try await act("/binance/stop-loss", request, method: .put)
     }
 
     public func modify(_ request: BinanceModifyOrderRequest) async throws -> BinanceReply {

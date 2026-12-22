@@ -26,6 +26,7 @@ private enum BinanceSheet: Identifiable {
     case sort
     case order(OrderDraft)
     case manualClose(ManualCloseDraft)
+    case stopLoss(StopLossDraft)
     case modify(ModifyOrderDraft)
 
     var id: String {
@@ -34,6 +35,7 @@ private enum BinanceSheet: Identifiable {
         case .sort: "sort"
         case .order(let draft): "order-\(draft.id.uuidString)"
         case .manualClose(let draft): "manualClose-\(draft.id)"
+        case .stopLoss(let draft): "stopLoss-\(draft.id)"
         case .modify(let draft): "modify-\(draft.id)"
         }
     }
@@ -62,19 +64,16 @@ private struct BinancePage: View {
     var body: some View {
         PageScaffold {
             banners
-            BalanceCardView(balance: balance.balance, error: balance.error)
+            BalanceCardView(
+                balance: balance.balance, error: balance.error, stats: model.stats,
+                showsStats: model.state != nil || model.stats != nil)
             if model.isLoading { BinancePlaceholder() }
             if !model.pairs.isEmpty {
                 pairRow
             }
             if model.state != nil || !model.pairs.isEmpty {
-                BinanceTabBar(
-                    tab: $model.selectedTab, positionCount: model.positions.count,
-                    orderCount: model.orders.count)
+                tabBarRow
                 tabContent
-            }
-            if model.state != nil || model.stats != nil {
-                StatsCardView(stats: model.stats)
             }
         }
         .refreshable { await refreshAll() }
@@ -133,6 +132,11 @@ private struct BinancePage: View {
                     draft: draft, busy: model.busy == .close,
                     onCancel: { sheet = nil },
                     onSubmit: { Task { await submitManualClose(draft) } })
+            case .stopLoss(let draft):
+                StopLossSheet(
+                    draft: draft, busy: model.busy == .stopLoss,
+                    onCancel: { sheet = nil },
+                    onSubmit: { Task { await submitStopLoss(draft) } })
             case .modify(let draft):
                 ModifyOrderSheet(
                     draft: draft, busy: model.busy == .modify,
@@ -143,7 +147,7 @@ private struct BinancePage: View {
     }
 
     private var pairRow: some View {
-        // 一屏正好两张；横向滚动条不显示，滑动照常。
+        // 一屏四张卡片横向滚动；横向滚动条不显示，滑动照常。
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: Spacing.md) {
                 ForEach(model.pairs) { pair in
@@ -159,12 +163,45 @@ private struct BinancePage: View {
                         onSort: openPairSort
                     )
                     .containerRelativeFrame(.horizontal) { width, _ in
-                        (width - Spacing.md) / 2
+                        (width - Spacing.md * 3) / 4
                     }
                 }
             }
         }
         .scrollIndicators(.hidden)
+    }
+
+    private var showTotalPnl: Bool {
+        model.selectedTab == .positions && Set(model.positions.map(\.symbol)).count > 1
+    }
+
+    private var totalUnrealized: Double {
+        model.positions.reduce(0) { $0 + $1.unrealized }
+    }
+
+    @ViewBuilder private var tabBarRow: some View {
+        if showTotalPnl {
+            HStack(alignment: .center, spacing: Spacing.md) {
+                BinanceTabBar(
+                    tab: $model.selectedTab, positionCount: model.positions.count,
+                    orderCount: model.orders.count)
+                Spacer(minLength: Spacing.sm)
+                Text(
+                    verbatim:
+                        "\(totalUnrealized < 0 ? BinanceMessages.floatingLoss : BinanceMessages.floatingProfit) "
+                        + BinanceFormat.dollar(totalUnrealized)
+                )
+                .font(Typography.rowDetail.weight(.semibold))
+                .foregroundStyle(BinanceFormat.tone(totalUnrealized).color)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("binance.positions.totalPnl")
+            }
+        } else {
+            BinanceTabBar(
+                tab: $model.selectedTab, positionCount: model.positions.count,
+                orderCount: model.orders.count)
+        }
     }
 
     @ViewBuilder private var tabContent: some View {
@@ -188,7 +225,8 @@ private struct BinancePage: View {
                             onCloseTap: { handleCloseTap(position) },
                             onCloseConfirm: { confirmClose(position) },
                             onManualClose: { sheet = .manualClose(ManualCloseDraft(position: position)) },
-                            onEditOrderPrice: { order in openModify(order, field: .price) })
+                            onEditOrderPrice: { order in openModify(order, field: .price) },
+                            onEditStopLoss: { sheet = .stopLoss(StopLossDraft(position: position)) })
                     }
                 }
             }
@@ -325,6 +363,15 @@ private struct BinancePage: View {
     private func submitManualClose(_ draft: ManualCloseDraft) async {
         guard let body = draft.body() else { return }
         if let err = await model.closeLimit(body) {
+            draft.failure = err
+            return
+        }
+        sheet = nil
+    }
+
+    private func submitStopLoss(_ draft: StopLossDraft) async {
+        guard let body = draft.body() else { return }
+        if let err = await model.setStopLoss(body) {
             draft.failure = err
             return
         }

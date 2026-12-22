@@ -41,6 +41,7 @@ final class ScriptedBinanceAPI: BinanceAPI {
     var lastClose: BinanceCloseRequest?
     var lastCloseLimit: BinanceCloseLimitRequest?
     var lastModify: BinanceModifyOrderRequest?
+    var lastStopLoss: BinanceStopLossRequest?
     var lastCancel: BinanceCancelRequest?
     var pairOrderRequests: [BinancePairOrderRequest] = []
     /// pairOrderReplies 依次回答排序请求；用完（或空着）就回 stateReply。
@@ -77,6 +78,10 @@ final class ScriptedBinanceAPI: BinanceAPI {
     }
     func modify(_ request: BinanceModifyOrderRequest) async throws -> BinanceReply {
         lastModify = request
+        return try stateReply.get()
+    }
+    func setStopLoss(_ request: BinanceStopLossRequest) async throws -> BinanceReply {
+        lastStopLoss = request
         return try stateReply.get()
     }
     func cancel(_ request: BinanceCancelRequest) async throws -> BinanceReply {

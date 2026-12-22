@@ -10,6 +10,7 @@ public enum BinanceBusy: String, Sendable, Equatable {
     case cancel
     case pair
     case modify
+    case stopLoss
 }
 
 /// BinanceMainTab 是「持有仓位 / 当前委托」分段。
@@ -150,6 +151,11 @@ public final class BinanceViewModel {
 
     public func modify(_ request: BinanceModifyOrderRequest) async -> String? {
         await perform(.modify, done: BinanceMessages.orderModified) { try await $0.modify(request) }
+    }
+
+    public func setStopLoss(_ request: BinanceStopLossRequest) async -> String? {
+        let done = request.lossAmount == 0 ? BinanceMessages.stopLossCleared : BinanceMessages.stopLossSaved
+        return await perform(.stopLoss, done: done) { try await $0.setStopLoss(request) }
     }
 
     public func cancel(_ request: BinanceCancelRequest) async {

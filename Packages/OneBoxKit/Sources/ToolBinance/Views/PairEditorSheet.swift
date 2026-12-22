@@ -115,7 +115,9 @@ struct PairEditorSheet: View {
             }
             .background(Token.canvas)
             .navigationTitle(
-                draft.editing ? BinanceMessages.editPairTitle(draft.fullSymbol) : BinanceMessages.addPair
+                draft.editing
+                    ? BinanceMessages.editPairTitle(BinanceFormat.pairName(draft.fullSymbol))
+                    : BinanceMessages.addPair
             )
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

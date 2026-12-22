@@ -12,7 +12,7 @@ public struct BinanceGauge: Sendable, Equatable {
         let unrealized = position.unrealized
         if unrealized > 0, position.target > 0 {
             let text =
-                "盈利 \(BinanceFormat.money(unrealized)) 美元，已到目标止盈价 \(BinanceFormat.price(position.target, decimals: position.priceDecimals)) 的 \(Int((fraction * 100).rounded()))%"
+                "盈利 \(BinanceFormat.money(unrealized)) 美元，已到盈利进度目标的 \(Int((fraction * 100).rounded()))%"
             return BinanceGauge(fraction: fraction, tone: .rise, text: text)
         }
         if unrealized < 0 {

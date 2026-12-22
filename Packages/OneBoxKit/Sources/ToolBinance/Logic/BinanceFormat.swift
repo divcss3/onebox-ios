@@ -17,7 +17,7 @@ public enum BinanceFormat {
         return value < 0 ? "-" + body : body
     }
 
-    /// pairName 是卡片标题上写的币种：去掉合约名末尾的 USDT，别的业务文案仍用完整合约名。
+    /// pairName 是页面显示的币种：去掉合约名末尾的 USDT；接口仍用完整合约名。
     public static func pairName(_ symbol: String) -> String {
         symbol.hasSuffix("USDT") ? String(symbol.dropLast(4)) : symbol
     }

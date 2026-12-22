@@ -115,7 +115,7 @@ struct ManualCloseSheet: View {
                 .padding(Spacing.lg)
             }
             .background(Token.canvas)
-            .navigationTitle(BinanceMessages.manualCloseTitle(draft.symbol))
+            .navigationTitle(BinanceMessages.manualCloseTitle(BinanceFormat.pairName(draft.symbol)))
             .navigationBarTitleDisplayMode(.inline)
         }
         .accessibilityElement(children: .contain)

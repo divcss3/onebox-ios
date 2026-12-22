@@ -17,12 +17,21 @@ import Testing
         #expect(account.positions.count == 2)
         #expect(account.orders.count == 2)
         #expect(account.positions[0].target == 510)
+        #expect(account.positions[0].stopLoss == 0)
+        #expect(account.positions[0].stopLossAmount == 0)
         #expect(account.positions[0].progress == 0.5)
         #expect(account.positions[0].liquidation == 495.2)
         #expect(account.positions[0].last == 505)
         #expect(account.positions[1].liquidation == 9.1)
         #expect(account.orders[0].positionSide == .long)
         #expect(account.orders[0].last == 505)
+    }
+
+    @Test func decodesStopLossWithPosition() throws {
+        let reply = try decodeReply("reply-stop-loss.json")
+        let position = try #require(reply.state?.positions.first)
+        #expect(position.stopLoss == 490)
+        #expect(position.stopLossAmount == -100)
     }
 
     @Test func decodesFlatState() throws {

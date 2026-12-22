@@ -68,7 +68,9 @@
           "progress": 0.5,
           "configured": true,
           "price_decimals": 2,
-          "qty_decimals": 2
+          "qty_decimals": 2,
+          "stop_loss": 0,
+          "stop_loss_amount": 0
         },
         {
           "symbol": "ANTUSDT",
@@ -84,7 +86,9 @@
           "progress": 0.4705882353,
           "configured": true,
           "price_decimals": 3,
-          "qty_decimals": 1
+          "qty_decimals": 1,
+          "stop_loss": 0,
+          "stop_loss_amount": 0
         }
       ],
       "orders": [

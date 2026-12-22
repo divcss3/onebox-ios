@@ -2,7 +2,10 @@
   "code": 0,
   "message": "ok",
   "data": {
-    "link": { "status": "ok", "message": "" },
+    "link": {
+      "status": "ok",
+      "message": ""
+    },
     "pairs": [
       {
         "symbol": "QQQUSDT",
@@ -35,7 +38,9 @@
           "progress": 0.5,
           "configured": true,
           "price_decimals": 2,
-          "qty_decimals": 2
+          "qty_decimals": 2,
+          "stop_loss": 0,
+          "stop_loss_amount": 0
         }
       ],
       "orders": [

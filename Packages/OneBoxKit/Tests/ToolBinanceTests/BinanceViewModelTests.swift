@@ -38,6 +38,11 @@ import Testing
             BinanceModifyOrderRequest(symbol: "QQQUSDT", id: "o123456", price: "508.00", qty: "8"))
         #expect(modifyError == nil)
         #expect(api.lastModify?.id == "o123456")
+        let stopError = await vm.setStopLoss(
+            BinanceStopLossRequest(symbol: "QQQUSDT", side: .long, lossAmount: -100))
+        #expect(stopError == nil)
+        #expect(api.lastStopLoss?.lossAmount == -100)
+        #expect(api.lastStopLoss?.side == .long)
     }
 
     @Test func failedOrderReturnsReasonSoTheSheetStaysOpen() async throws {
