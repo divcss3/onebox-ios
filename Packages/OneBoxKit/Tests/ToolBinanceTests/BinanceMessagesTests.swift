@@ -19,6 +19,8 @@ struct BinanceMessagesTests {
         #expect(BinanceMessages.lastLabel == "最新价")
         #expect(BinanceMessages.manualCloseTitle("QQQUSDT") == "平仓 · QQQUSDT")
         #expect(BinanceMessages.priceTooPrecise(2) == "价格最多 2 位小数")
+        #expect(BinanceMessages.expandDetails == "展开详情")
+        #expect(BinanceMessages.collapseDetails == "收起详情")
     }
 
     @Test func sessionLabels() {

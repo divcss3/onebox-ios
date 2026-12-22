@@ -2,7 +2,8 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// PositionCardView 是一张持仓卡。
+/// PositionCardView 是一张持仓卡：折叠时只有标题、浮盈与盈利进度条，点卡片展开详情；
+/// 详情底部放手动平仓与一键平仓。
 struct PositionCardView: View {
     let position: BinancePosition
     let closeOrder: BinanceOrder?
@@ -19,31 +20,55 @@ struct PositionCardView: View {
 
     private var gauge: BinanceGauge { BinanceGauge.make(position: position) }
     private var idKey: String { position.id }
+    private var toggleActionName: String {
+        detailsOpen ? BinanceMessages.collapseDetails : BinanceMessages.expandDetails
+    }
 
     var body: some View {
-        OneBoxCard {
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                header
-                GaugeBarView(gauge: gauge)
-                    .accessibilityIdentifier("binance.position.\(idKey).gauge")
-                actionRow
-                if writesBlocked {
-                    Text(blockReason)
-                        .font(Typography.caption)
-                        .foregroundStyle(.inkSoft)
-                }
+        OneBoxCard(padded: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                summary
                 if detailsOpen {
-                    detailsGrid
-                    HStack(spacing: 0) {
-                        Spacer(minLength: 0)
-                        outlineClose
-                    }
+                    details
                 }
             }
         }
         // 卡片要是一个容器：不然这个标识会落到每个没有自己标识的子元素上，卡片里的按钮就按不到了。
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("binance.position.\(idKey)")
+        .accessibilityAction(named: Text(toggleActionName)) { onToggleDetails() }
+    }
+
+    /// summary 是折叠时看到的整块：点它展开或收起详情。
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            header
+            GaugeBarView(gauge: gauge)
+                .accessibilityIdentifier("binance.position.\(idKey).gauge")
+            if writesBlocked {
+                Text(blockReason)
+                    .font(Typography.caption)
+                    .foregroundStyle(.inkSoft)
+            }
+        }
+        .padding(Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { onToggleDetails() }
+    }
+
+    /// details 是展开后的 3×2 读数与底部两颗平仓按钮。
+    private var details: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            detailsGrid
+            HStack(spacing: Spacing.sm) {
+                Spacer(minLength: 0)
+                manualClose
+                outlineClose
+            }
+        }
+        .padding(.horizontal, Spacing.lg)
+        .padding(.bottom, Spacing.lg)
     }
 
     /// header 是方向徽标、币种与浮盈一行，浮盈靠右。
@@ -65,18 +90,6 @@ struct PositionCardView: View {
                 .minimumScaleFactor(0.5)
                 .layoutPriority(1)
                 .accessibilityIdentifier("binance.position.\(idKey).pnl")
-        }
-    }
-
-    private var actionRow: some View {
-        HStack(alignment: .center, spacing: Spacing.md) {
-            DisclosureButton(
-                title: BinanceMessages.positionDetails, isExpanded: detailsOpen,
-                accessibilityIdentifier: "binance.position.\(idKey).details.toggle",
-                action: onToggleDetails
-            )
-            Spacer(minLength: 0)
-            manualClose
         }
     }
 
@@ -187,30 +200,5 @@ private struct PositionSideBadge: View {
             .frame(width: sideLength, height: sideLength)
             .background(fill, in: RoundedRectangle(cornerRadius: sideLength * 0.25, style: .continuous))
             .accessibilityLabel(BinancePresentation.positionBadge(side))
-    }
-}
-
-/// DisclosureButton 是「仓位详情」折叠行。
-private struct DisclosureButton: View {
-    let title: String
-    let isExpanded: Bool
-    let accessibilityIdentifier: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.xs) {
-                Text(title)
-                    .foregroundStyle(.ink)
-                Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.inkSoft)
-                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                    .transaction { $0.animation = nil }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(accessibilityIdentifier)
-        .accessibilityValue(isExpanded ? "已展开" : "已折叠")
     }
 }

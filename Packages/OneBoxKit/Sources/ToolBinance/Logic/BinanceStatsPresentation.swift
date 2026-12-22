@@ -1,7 +1,7 @@
 import Foundation
 import OneBoxCore
 
-/// BinanceStatTile 是统计里的一块：今日、本月、本年或累计的收益率与净盈亏，两行都按盈亏上色。
+/// BinanceStatTile 是统计里的一块：今日、本月、本年或累计的金额（带 $）与收益率，两种显示都按盈亏上色。
 struct BinanceStatTile: Identifiable, Equatable {
     enum Key: String, Sendable {
         case today, month, year, total
@@ -9,7 +9,7 @@ struct BinanceStatTile: Identifiable, Equatable {
 
     let key: Key
     let label: String
-    /// ratio 是带号的收益率，amount 是带号的净盈亏（美元）。
+    /// ratio 是带号的收益率，amount 是带号且带 `$` 的净盈亏。
     let ratio: String
     let amount: String
     let tone: BinanceTone
@@ -30,14 +30,16 @@ enum BinanceStatsPresentation {
         ]
     }
 
-    /// tileLabel 是读屏软件读一块统计的整句：两个数字光念出来分不清是什么，补上「收益率」与单位。
-    static func tileLabel(_ tile: BinanceStatTile) -> String {
-        "\(tile.label)，收益率 \(tile.ratio)，\(tile.amount) 美元"
+    /// tileLabel 是读屏软件读一块统计的整句：只念此刻显示的那一项，补上单位。
+    static func tileLabel(_ tile: BinanceStatTile, showPercent: Bool) -> String {
+        showPercent
+            ? "\(tile.label)，收益率 \(tile.ratio)"
+            : "\(tile.label)，净盈亏 \(tile.amount)"
     }
 
     private static func tile(_ key: BinanceStatTile.Key, _ label: String, _ period: BinancePeriod) -> BinanceStatTile {
         BinanceStatTile(
             key: key, label: label, ratio: BinanceFormat.percent(period.ratio, sign: true),
-            amount: BinanceFormat.money(period.pnl, sign: true), tone: BinanceFormat.tone(period.pnl))
+            amount: BinanceFormat.dollar(period.pnl), tone: BinanceFormat.tone(period.pnl))
     }
 }

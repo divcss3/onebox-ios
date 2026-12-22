@@ -16,6 +16,14 @@ import Testing
         #expect(BinanceBalanceFormat.usdt("") == "—")
     }
 
+    @Test func showsBalanceWithDollarSign() {
+        #expect(BinanceBalanceFormat.dollar("125.5") == "$125.50")
+        #expect(BinanceBalanceFormat.dollar("1000000.12345678") == "$1,000,000.12")
+        #expect(BinanceBalanceFormat.dollar("-1.235") == "-$1.24")
+        #expect(BinanceBalanceFormat.dollar("-0.004") == "$0.00")
+        #expect(BinanceBalanceFormat.dollar("") == "—")
+    }
+
     @Test func decodesBalanceFixture() throws {
         let envelope = try JSONDecoder().decode(
             FixtureEnvelope<BinanceBalanceReply>.self, from: fixtureJSON("balance.json"))

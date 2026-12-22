@@ -143,7 +143,7 @@ private struct BinancePage: View {
     }
 
     private var pairRow: some View {
-        // 一屏正好两张；横向滚动条在滑动时出现。
+        // 一屏正好两张；横向滚动条不显示，滑动照常。
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: Spacing.md) {
                 ForEach(model.pairs) { pair in
@@ -164,7 +164,7 @@ private struct BinancePage: View {
                 }
             }
         }
-        .scrollIndicators(.visible)
+        .scrollIndicators(.hidden)
     }
 
     @ViewBuilder private var tabContent: some View {

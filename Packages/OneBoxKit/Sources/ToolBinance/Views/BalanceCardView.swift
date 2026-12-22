@@ -2,7 +2,7 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// BalanceCardView 是页面顶部的账户总余额：USDT 计价的钱包余额汇总，不包含合约未实现盈亏。
+/// BalanceCardView 是页面顶部的账户总余额：钱包余额以 `$` 显示，不包含合约未实现盈亏。
 struct BalanceCardView: View {
     let balance: BinanceAccountBalance?
     let error: String
@@ -16,7 +16,7 @@ struct BalanceCardView: View {
                         .foregroundStyle(.inkSoft)
                     Spacer(minLength: Spacing.sm)
                     if let balance {
-                        Text(verbatim: BinanceBalanceFormat.usdt(balance.total) + " " + balance.quoteAsset)
+                        Text(verbatim: BinanceBalanceFormat.dollar(balance.total))
                             .font(Typography.figure)
                             .foregroundStyle(.ink)
                             .lineLimit(1)

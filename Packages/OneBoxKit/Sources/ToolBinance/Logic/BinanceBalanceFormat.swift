@@ -3,6 +3,13 @@ import OneBoxCore
 
 /// BinanceBalanceFormat 是钱包余额的显示格式：按十进制字符串四舍五入到两位小数并加千分位，不转 float；口径对齐 Web `formatBalance`。
 public enum BinanceBalanceFormat {
+    /// dollar 在格式化后的金额前加 `$`，负数把负号写在 `$` 前；读不到仍是 `—`。
+    public static func dollar(_ text: String) -> String {
+        let body = usdt(text)
+        guard body != Format.noFigure else { return body }
+        return body.hasPrefix("-") ? "-$" + String(body.dropFirst()) : "$" + body
+    }
+
     public static func usdt(_ text: String) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return Format.noFigure }

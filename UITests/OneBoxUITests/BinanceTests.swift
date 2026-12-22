@@ -13,7 +13,7 @@ final class BinanceTests: XCTestCase {
         XCTAssertEqual(item("binance.pair.QQQUSDT.price", in: app).label, "505.00")
         XCTAssertEqual(item("binance.pair.QQQUSDT.offset", in: app).label, "平仓偏移 ±1.50")
         XCTAssertTrue(item("binance.balance.total", in: app).waitForExistence(timeout: 12))
-        XCTAssertEqual(item("binance.balance.total", in: app).label, "125.50 USDT")
+        XCTAssertEqual(item("binance.balance.total", in: app).label, "$125.50")
         XCTAssertTrue(app.segmentedControls["binance.tab"].buttons["持有仓位 2"].exists)
         XCTAssertTrue(item("binance.position.QQQUSDT-long", in: app).exists)
         attachScreenshot("binance-default-light-standard")

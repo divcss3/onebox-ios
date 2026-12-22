@@ -41,7 +41,10 @@ public enum BinanceMessages {
 
     public static let longBadge = "多"
     public static let shortBadge = "空"
-    public static let positionDetails = "仓位详情"
+    /// expandDetails 是读屏软件对持仓卡的操作：卡片本身点按展开，没有可见的按钮。iOS 独有：Web 用可聚焦的按钮与 aria-expanded。
+    public static let expandDetails = "展开详情"
+    /// collapseDetails 是读屏软件在持仓卡展开后的收起操作。iOS 独有：Web 用可聚焦的按钮与 aria-expanded。
+    public static let collapseDetails = "收起详情"
     public static let closePosition = "一键平仓"
     public static let confirmClose = "确认平仓"
     public static let manualClose = "平仓"

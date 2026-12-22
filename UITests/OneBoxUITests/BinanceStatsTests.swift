@@ -13,18 +13,38 @@ final class BinanceStatsTests: XCTestCase {
         // 滚到最后一块统计露出来为止：「收益」整张卡的四块统计才都在屏幕里。
         reveal(item("binance.stats.tile.total", in: app), in: app)
         XCTAssertFalse(item("binance.stats.capital", in: app).exists, "收益卡上不再有资金文案")
-        let tiles = [
-            "today": "今日，收益率 +1.00%，+12.34 美元", "month": "本月，收益率 -2.36%，-30.20 美元",
-            "year": "本年，收益率 +25.05%，+250.50 美元", "total": "累计，收益率 +25.05%，+250.50 美元",
+        let amounts = [
+            "today": "今日，净盈亏 +$12.34", "month": "本月，净盈亏 -$30.20",
+            "year": "本年，净盈亏 +$250.50", "total": "累计，净盈亏 +$250.50",
         ]
-        for (key, label) in tiles {
+        for (key, label) in amounts {
             let tile = item("binance.stats.tile.\(key)", in: app)
             XCTAssertTrue(tile.exists, key)
+            waitForLabel(label, on: tile)
             XCTAssertEqual(tile.label, label, key)
         }
         XCTAssertFalse(item("binance.stats.pending", in: app).exists, "有统计就没有「还在准备」那句话")
         XCTAssertFalse(item("binance.calendar.title", in: app).exists, "页面上没有历史板块")
         attachScreenshot("binance-stats-light-standard")
+
+        tapWhenSettled(item("binance.stats.tile.today", in: app))
+        let ratios = [
+            "today": "今日，收益率 +1.00%", "month": "本月，收益率 -2.36%",
+            "year": "本年，收益率 +25.05%", "total": "累计，收益率 +25.05%",
+        ]
+        for (key, label) in ratios {
+            let tile = item("binance.stats.tile.\(key)", in: app)
+            waitForLabel(label, on: tile)
+            XCTAssertEqual(tile.label, label, key)
+        }
+        attachScreenshot("binance-stats-percent-light-standard")
+
+        tapWhenSettled(item("binance.stats.tile.total", in: app))
+        for (key, label) in amounts {
+            let tile = item("binance.stats.tile.\(key)", in: app)
+            waitForLabel(label, on: tile)
+            XCTAssertEqual(tile.label, label, key)
+        }
     }
 
     @MainActor
@@ -47,11 +67,11 @@ final class BinanceStatsTests: XCTestCase {
     }
 
     @MainActor
-    func testAnUnconfiguredCloudServiceShowsPendingStats() {
+    func testAnUnconfiguredCloudServiceShowsNoStats() {
         let app = launch(.light, scenario: "not-configured")
-        let pending = item("binance.stats.pending", in: app)
-        reveal(pending, in: app)
-        XCTAssertTrue(pending.exists, "没配置云服务就没有收益统计")
+        XCTAssertTrue(item("binance.link.title", in: app).waitForExistence(timeout: 12))
+        XCTAssertFalse(item("binance.stats.pending", in: app).exists, "没配置云服务就没有收益统计")
+        XCTAssertFalse(item("binance.stats.tile.today", in: app).exists)
     }
 
     @MainActor
@@ -73,6 +93,13 @@ final class BinanceStatsTests: XCTestCase {
     @MainActor
     private func item(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[identifier]
+    }
+
+    @MainActor
+    private func waitForLabel(_ label: String, on element: XCUIElement, timeout: TimeInterval = 5) {
+        let met = expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: element)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [met], timeout: timeout), .completed, "统计应读作 \(label)")
     }
 
     /// reveal 滑动页面，直到元素点得到：元素在屏幕上半以上就往下拉，否则往上推。
