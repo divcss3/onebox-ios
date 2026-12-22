@@ -10,8 +10,12 @@ final class BinanceStatsTests: XCTestCase {
     @MainActor
     func testStatsShowTheFourPeriods() {
         let app = launch(.light)
-        // 统计已并到顶部总余额卡里，四块就在开屏可见的位置。
-        XCTAssertTrue(item("binance.stats.tile.today", in: app).waitForExistence(timeout: 12))
+        // 统计默认收起在顶部总余额卡里，点总余额才展开。
+        let toggle = item("binance.balance.total", in: app)
+        XCTAssertTrue(toggle.waitForExistence(timeout: 12))
+        XCTAssertFalse(item("binance.stats.tile.today", in: app).exists)
+        tapWhenSettled(toggle)
+        XCTAssertTrue(item("binance.stats.tile.today", in: app).waitForExistence(timeout: 5))
         XCTAssertFalse(item("binance.stats.capital", in: app).exists, "收益卡上不再有资金文案")
         let amounts = [
             "today": "今日，净盈亏 +$12.34", "month": "本月，净盈亏 -$30.20",
@@ -50,6 +54,10 @@ final class BinanceStatsTests: XCTestCase {
     @MainActor
     func testANewLedgerOnlyHasThePendingSentence() {
         let app = launch(.light, scenario: "flat")
+        let toggle = item("binance.balance.total", in: app)
+        XCTAssertTrue(toggle.waitForExistence(timeout: 12))
+        XCTAssertFalse(item("binance.stats.pending", in: app).exists)
+        tapWhenSettled(toggle)
         let pending = item("binance.stats.pending", in: app)
         reveal(pending, in: app)
         XCTAssertEqual(pending.label, "收益统计还在准备：OneBox 读到第一批收入流水之后就会显示。")
@@ -61,6 +69,9 @@ final class BinanceStatsTests: XCTestCase {
     @MainActor
     func testStatsDoNotNeedTheCloudService() {
         let app = launch(.light, scenario: "cloud-unreachable")
+        let toggle = item("binance.balance.total", in: app)
+        XCTAssertTrue(toggle.waitForExistence(timeout: 12))
+        tapWhenSettled(toggle)
         let tile = item("binance.stats.tile.today", in: app)
         reveal(tile, in: app)
         XCTAssertTrue(tile.exists)
@@ -77,6 +88,9 @@ final class BinanceStatsTests: XCTestCase {
     @MainActor
     func testStatsInDark() {
         let app = launch(.dark)
+        let toggle = item("binance.balance.total", in: app)
+        XCTAssertTrue(toggle.waitForExistence(timeout: 12))
+        tapWhenSettled(toggle)
         reveal(item("binance.stats.tile.total", in: app), in: app)
         attachScreenshot("binance-stats-dark-standard")
     }

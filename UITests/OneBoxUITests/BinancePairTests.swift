@@ -36,19 +36,23 @@ final class BinancePairTests: XCTestCase {
     }
 
     @MainActor
-    func testPairsSitInOneHorizontalRow() {
+    func testPairsSitInATwoByTwoGridPage() {
         let app = launchTool("binance", .light)
         let qqq = item("binance.pair.QQQUSDT", in: app)
         XCTAssertTrue(qqq.waitForExistence(timeout: 12))
         let ant = item("binance.pair.ANTUSDT", in: app)
+        let btc = item("binance.pair.BTCUSDT", in: app)
+        let sol = item("binance.pair.SOLUSDT", in: app)
         XCTAssertTrue(ant.exists)
-        XCTAssertEqual(qqq.frame.midY, ant.frame.midY, accuracy: 2, "卡片在同一行")
+        XCTAssertTrue(btc.exists)
+        XCTAssertTrue(sol.exists)
+        XCTAssertEqual(qqq.frame.midY, ant.frame.midY, accuracy: 2, "第一行两张卡片")
         XCTAssertLessThan(qqq.frame.maxX, ant.frame.minX, "卡片并排、不重叠")
-        XCTAssertLessThan(qqq.frame.width, app.frame.width / 3, "一屏四张卡片")
-        XCTAssertTrue(item("binance.pair.SOLUSDT", in: app).exists)
-        let btc = revealPair("BTCUSDT", in: app)
-        XCTAssertTrue(btc.isHittable, "横向滑动后能看到后面的卡片")
-        attachScreenshot("binance-pairs-scrolled-light-standard")
+        XCTAssertEqual(btc.frame.midY, sol.frame.midY, accuracy: 2, "第二行两张卡片")
+        XCTAssertLessThan(btc.frame.maxX, sol.frame.minX, "第二行并排、不重叠")
+        XCTAssertGreaterThan(btc.frame.minY, qqq.frame.maxY, "第二行在第一行下方")
+        XCTAssertGreaterThan(qqq.frame.width, app.frame.width / 3, "田字格每张卡片约占半屏宽")
+        attachScreenshot("binance-pairs-light-standard")
     }
 
     @MainActor

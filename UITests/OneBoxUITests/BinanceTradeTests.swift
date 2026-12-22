@@ -115,8 +115,8 @@ final class BinanceTradeTests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 12))
         reveal(card, in: app)
         tapWhenSettled(card)
-        XCTAssertTrue(card.buttons["平仓"].waitForExistence(timeout: 5))
-        XCTAssertTrue(card.buttons["一键平仓"].exists)
+        XCTAssertTrue(card.buttons["一键平仓"].waitForExistence(timeout: 5))
+        XCTAssertFalse(card.buttons["平仓"].exists, "详情里不再有单独的平仓按钮")
         XCTAssertTrue(
             app.descendants(matching: .any)["binance.position.QQQUSDT-long.liquidation"].waitForExistence(timeout: 8))
         XCTAssertEqual(app.descendants(matching: .any)["binance.position.QQQUSDT-long.last"].label, "505.00")
@@ -173,9 +173,9 @@ final class BinanceTradeTests: XCTestCase {
         XCTAssertFalse(card.buttons["平仓"].exists, "平仓在仓位详情里面")
         reveal(card, in: app)
         tapWhenSettled(card)
-        let manual = app.descendants(matching: .any)["binance.position.QQQUSDT-long.manualClose"]
-        reveal(manual, in: app)
-        tapWhenSettled(manual)
+        let orderPrice = app.descendants(matching: .any)["binance.position.QQQUSDT-long.orderPrice"]
+        reveal(orderPrice, in: app)
+        tapWhenSettled(orderPrice)
         XCTAssertTrue(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].waitForExistence(timeout: 8))
         XCTAssertEqual(app.descendants(matching: .any)["binance.manualClose.last"].label, "505.00")
         XCTAssertEqual(app.textFields["binance.manualClose.price"].value as? String, "506.51")
@@ -203,7 +203,7 @@ final class BinanceTradeTests: XCTestCase {
     }
 
     @MainActor
-    func testModifyCloseOrderPriceFromPosition() {
+    func testOrderPriceAlwaysOpensManualClose() {
         let app = launchTool("binance", .light)
         let card = app.descendants(matching: .any)["binance.position.QQQUSDT-long"]
         XCTAssertTrue(card.waitForExistence(timeout: 12))
@@ -212,9 +212,8 @@ final class BinanceTradeTests: XCTestCase {
         let price = app.descendants(matching: .any)["binance.position.QQQUSDT-long.orderPrice"]
         reveal(price, in: app)
         tapWhenSettled(price)
-        XCTAssertTrue(app.navigationBars["修改委托价格"].waitForExistence(timeout: 8))
-        tapWhenSettled(app.buttons["保存修改"])
-        XCTAssertTrue(waitForToast("success", containing: "已修改委托", in: app))
+        XCTAssertTrue(app.navigationBars["平仓 · QQQ"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].exists)
     }
 
     @MainActor

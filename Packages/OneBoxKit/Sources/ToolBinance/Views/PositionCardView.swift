@@ -16,7 +16,6 @@ struct PositionCardView: View {
     let onCloseTap: () -> Void
     let onCloseConfirm: () -> Void
     let onManualClose: () -> Void
-    let onEditOrderPrice: (BinanceOrder) -> Void
     let onEditStopLoss: () -> Void
 
     private var gauge: BinanceGauge { BinanceGauge.make(position: position) }
@@ -58,13 +57,12 @@ struct PositionCardView: View {
         .onTapGesture { onToggleDetails() }
     }
 
-    /// details 是展开后的 3×2 读数与底部两颗平仓按钮。
+    /// details 是展开后的 3×2 读数与底部的一键平仓按钮；手动平仓从「委托价格」进入。
     private var details: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             detailsGrid
             HStack(spacing: Spacing.sm) {
                 Spacer(minLength: 0)
-                manualClose
                 outlineClose
             }
         }
@@ -92,14 +90,6 @@ struct PositionCardView: View {
                 .layoutPriority(1)
                 .accessibilityIdentifier("binance.position.\(idKey).pnl")
         }
-    }
-
-    private var manualClose: some View {
-        OneBoxButton(BinanceMessages.manualClose, variant: .secondary, size: .small) {
-            onManualClose()
-        }
-        .disabled(writesBlocked || busy != nil)
-        .accessibilityIdentifier("binance.position.\(idKey).manualClose")
     }
 
     private var outlineClose: some View {
@@ -164,32 +154,30 @@ struct PositionCardView: View {
         .accessibilityIdentifier("binance.position.\(idKey).stopLoss")
     }
 
-    @ViewBuilder private var orderPriceMetric: some View {
-        if let order = closeOrder {
-            Button {
-                onEditOrderPrice(order)
-            } label: {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    HStack(spacing: Spacing.xs) {
-                        Text(BinanceMessages.orderPrice).font(Typography.caption).foregroundStyle(.inkSoft)
-                        Image(systemName: "chevron.down")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.inkSoft)
-                    }
-                    Text(BinanceFormat.price(order.price, decimals: order.priceDecimals))
-                        .font(Typography.rowDetail.weight(.semibold))
-                        .foregroundStyle(Token.link)
+    private var orderPriceMetric: some View {
+        let value =
+            closeOrder.map { BinanceFormat.price($0.price, decimals: $0.priceDecimals) }
+            ?? Format.noFigure
+        let enabled = !writesBlocked && busy == nil
+        return Button(action: onManualClose) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                HStack(spacing: Spacing.xs) {
+                    Text(BinanceMessages.orderPrice).font(Typography.caption).foregroundStyle(.inkSoft)
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.inkSoft)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+                Text(value)
+                    .font(Typography.rowDetail.weight(.semibold))
+                    .foregroundStyle(Token.link)
             }
-            .buttonStyle(.plain)
-            .disabled(writesBlocked || busy != nil)
-            .opacity(writesBlocked || busy != nil ? 0.6 : 1)
-            .accessibilityIdentifier("binance.position.\(idKey).orderPrice")
-        } else {
-            metric(BinanceMessages.orderPrice, Format.noFigure)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.6)
+        .accessibilityIdentifier("binance.position.\(idKey).orderPrice")
     }
 
     private func metric(

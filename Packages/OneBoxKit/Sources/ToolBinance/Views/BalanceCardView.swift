@@ -2,13 +2,14 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// BalanceCardView 是页面顶部的账户总余额卡：钱包余额以 `$` 显示，下面接着本地账本算出的收益统计。
-/// 统计不单独成卡、没有展开收起：今日收益一行，下面本月、本年、累计三列；点任意一块四块一起切换金额与百分比。
+/// BalanceCardView 是页面顶部的账户总余额卡：钱包余额以 `$` 显示，点一下总余额展开本地账本算出的收益统计。
+/// 统计默认收起，没有展开收起图标：展开后今日收益一行，下面本月、本年、累计三列；点任意一块四块一起切换金额与百分比。
 struct BalanceCardView: View {
     let balance: BinanceAccountBalance?
     let error: String
     let stats: BinanceStats?
     let showsStats: Bool
+    @State private var expanded = false
 
     var body: some View {
         OneBoxCard {
@@ -32,21 +33,25 @@ struct BalanceCardView: View {
                             .accessibilityIdentifier("binance.balance.total")
                     }
                 }
+                .contentShape(Rectangle())
+                .onTapGesture { expanded.toggle() }
                 if !error.isEmpty {
                     Text(error)
                         .font(Typography.caption)
                         .foregroundStyle(.danger)
                         .accessibilityIdentifier("binance.balance.error")
                 }
-                if let stats {
-                    BalanceStatsView(stats: stats)
-                        .padding(.top, Spacing.xs)
-                } else if showsStats {
-                    Text(BinanceStatsMessages.pending)
-                        .font(Typography.caption)
-                        .foregroundStyle(.inkSoft)
-                        .padding(.top, Spacing.sm)
-                        .accessibilityIdentifier("binance.stats.pending")
+                if expanded {
+                    if let stats {
+                        BalanceStatsView(stats: stats)
+                            .padding(.top, Spacing.xs)
+                    } else if showsStats {
+                        Text(BinanceStatsMessages.pending)
+                            .font(Typography.caption)
+                            .foregroundStyle(.inkSoft)
+                            .padding(.top, Spacing.sm)
+                            .accessibilityIdentifier("binance.stats.pending")
+                    }
                 }
             }
         }

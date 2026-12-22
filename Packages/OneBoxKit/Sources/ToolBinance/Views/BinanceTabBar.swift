@@ -12,6 +12,8 @@ struct BinanceTabBar: View {
             Text(tabTitle(.orders, orderCount)).tag(BinanceMainTab.orders)
         }
         .pickerStyle(.segmented)
+        .controlSize(.small)
+        .fixedSize(horizontal: true, vertical: false)
         .accessibilityIdentifier("binance.tab")
     }
 

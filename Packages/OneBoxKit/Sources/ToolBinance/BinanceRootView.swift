@@ -146,29 +146,53 @@ private struct BinancePage: View {
         }
     }
 
+    private var pairPages: [[BinancePair]] {
+        stride(from: 0, to: model.pairs.count, by: 4).map {
+            Array(model.pairs[$0..<min($0 + 4, model.pairs.count)])
+        }
+    }
+
     private var pairRow: some View {
-        // 一屏四张卡片横向滚动；横向滚动条不显示，滑动照常。
+        // 一页四张卡片按田字格排两列两行，横向滑动翻到下一页；不显示滚动条。
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: Spacing.md) {
-                ForEach(model.pairs) { pair in
-                    PairCardView(
-                        pair: pair,
-                        sparkCloses: spark.closes[pair.symbol] ?? [],
-                        sparkSession: spark.sessionSeries[pair.symbol],
-                        serverTime: model.state?.serverTime ?? Int64(Date().timeIntervalSince1970 * 1000),
-                        onEdit: { sheet = .pair(PairEditorDraft(pair: pair)) },
-                        onOrder: {
-                            sheet = .order(OrderDraft(pair: pair))
-                        },
-                        onSort: openPairSort
-                    )
-                    .containerRelativeFrame(.horizontal) { width, _ in
-                        (width - Spacing.md * 3) / 4
-                    }
+                ForEach(Array(pairPages.enumerated()), id: \.offset) { _, page in
+                    pairPage(page)
+                        .containerRelativeFrame(.horizontal) { width, _ in width }
                 }
             }
         }
         .scrollIndicators(.hidden)
+    }
+
+    private func pairPage(_ page: [BinancePair]) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            ForEach(Array(stride(from: 0, to: page.count, by: 2)), id: \.self) { start in
+                HStack(alignment: .top, spacing: Spacing.md) {
+                    ForEach(page[start..<min(start + 2, page.count)]) { pair in
+                        pairCard(pair)
+                    }
+                    if start + 1 >= page.count {
+                        Color.clear.frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+    }
+
+    private func pairCard(_ pair: BinancePair) -> some View {
+        PairCardView(
+            pair: pair,
+            sparkCloses: spark.closes[pair.symbol] ?? [],
+            sparkSession: spark.sessionSeries[pair.symbol],
+            serverTime: model.state?.serverTime ?? Int64(Date().timeIntervalSince1970 * 1000),
+            onEdit: { sheet = .pair(PairEditorDraft(pair: pair)) },
+            onOrder: {
+                sheet = .order(OrderDraft(pair: pair))
+            },
+            onSort: openPairSort
+        )
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     private var showTotalPnl: Bool {
@@ -225,7 +249,6 @@ private struct BinancePage: View {
                             onCloseTap: { handleCloseTap(position) },
                             onCloseConfirm: { confirmClose(position) },
                             onManualClose: { sheet = .manualClose(ManualCloseDraft(position: position)) },
-                            onEditOrderPrice: { order in openModify(order, field: .price) },
                             onEditStopLoss: { sheet = .stopLoss(StopLossDraft(position: position)) })
                     }
                 }

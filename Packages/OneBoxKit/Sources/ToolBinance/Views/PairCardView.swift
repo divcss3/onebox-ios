@@ -20,30 +20,12 @@ struct PairCardView: View {
     private var sessionText: String { BinanceMessages.sessionLabel(pair.session?.type) }
 
     var body: some View {
-        OneBoxCard(padded: false) {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
+        OneBoxCard {
+            VStack(alignment: .leading, spacing: Spacing.md) {
                 titleRow
-                Group {
-                    if !sessionText.isEmpty {
-                        Text(sessionText)
-                            .font(.caption2)
-                            .foregroundStyle(.inkSoft)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .padding(.horizontal, Spacing.xs)
-                            .padding(.vertical, 1)
-                            .background(Token.shade.opacity(0.08))
-                            .clipShape(Capsule())
-                            .accessibilityIdentifier("binance.pair.\(pair.symbol).session")
-                    } else {
-                        Color.clear
-                    }
-                }
-                .frame(height: 16, alignment: .leading)
                 priceRow
                 sparkline
             }
-            .padding(Spacing.sm)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -71,19 +53,31 @@ struct PairCardView: View {
     }
 
     private var titleRow: some View {
-        HStack(alignment: .center, spacing: 2) {
+        HStack(alignment: .center, spacing: Spacing.sm) {
             Text(BinanceFormat.pairName(pair.symbol))
-                .font(.subheadline.weight(.semibold))
+                .font(Typography.cardTitle)
                 .foregroundStyle(.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.55)
+                .minimumScaleFactor(0.85)
                 .accessibilityIdentifier("binance.pair.\(pair.symbol).symbol")
-            Spacer(minLength: 0)
+            if !sessionText.isEmpty {
+                Text(sessionText)
+                    .font(Typography.caption)
+                    .foregroundStyle(.inkSoft)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, Spacing.sm)
+                    .padding(.vertical, Spacing.xs)
+                    .background(Token.shade.opacity(0.08))
+                    .clipShape(Capsule())
+                    .accessibilityIdentifier("binance.pair.\(pair.symbol).session")
+            }
+            Spacer(minLength: Spacing.xs)
             Button(action: onEdit) {
                 Image(systemName: "pencil")
-                    .font(.caption2)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.ink)
-                    // 图标很小：把可点的范围撑到够手指按，又不改变排版。
+                    // 图标只有十几点见方：把可点的范围撑到够手指按，又不改变排版。
                     .padding(Spacing.md)
                     .contentShape(Rectangle())
                     .padding(-Spacing.md)
@@ -95,19 +89,21 @@ struct PairCardView: View {
     }
 
     private var priceRow: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .center, spacing: Spacing.xs) {
             Text(verbatim: quote.priceText)
-                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .font(Typography.figure)
                 .foregroundStyle(quote.tone.color)
                 .lineLimit(1)
-                .minimumScaleFactor(0.5)
+                .minimumScaleFactor(0.45)
+                .layoutPriority(1)
                 .accessibilityIdentifier("binance.pair.\(pair.symbol).price")
             Text(verbatim: quote.changeText)
-                .font(.caption2)
+                .font(Typography.caption)
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .padding(.horizontal, Spacing.xs)
-                .padding(.vertical, 1)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(2)
+                .padding(.horizontal, Spacing.sm)
+                .padding(.vertical, Spacing.xs)
                 .background(quote.tone.chipBackground)
                 .foregroundStyle(quote.tone.color)
                 .clipShape(Capsule())
