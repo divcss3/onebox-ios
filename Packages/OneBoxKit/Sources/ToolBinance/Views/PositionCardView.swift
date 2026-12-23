@@ -6,6 +6,11 @@ import SwiftUI
 enum BinancePositionForm: Hashable {
     case manualClose
     case stopLoss
+
+    /// scrollID 是表单在滚动页里的锚点：展开时只滚到这一张卡的表单，不写死滚到页底。
+    static func scrollID(_ positionID: String) -> String {
+        "binance.position.\(positionID).formAnchor"
+    }
 }
 
 /// PositionCardView 是一张持仓卡：折叠时只有标题、浮盈与盈利进度条，点卡片展开详情；
@@ -72,10 +77,13 @@ struct PositionCardView: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             detailsGrid
             if let activeForm {
-                Rectangle()
-                    .fill(Token.shade.opacity(0.08))
-                    .frame(height: 1)
-                inlineForm(activeForm)
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    Rectangle()
+                        .fill(Token.shade.opacity(0.08))
+                        .frame(height: 1)
+                    inlineForm(activeForm)
+                }
+                .id(BinancePositionForm.scrollID(idKey))
             } else {
                 HStack(spacing: Spacing.sm) {
                     Spacer(minLength: 0)

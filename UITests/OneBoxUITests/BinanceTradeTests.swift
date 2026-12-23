@@ -86,7 +86,8 @@ final class BinanceTradeTests: XCTestCase {
         tapWhenSettled(close)
         let confirm = card.buttons["确认平仓"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 2))
-        tapWhenSettled(confirm)
+        reveal(confirm, in: app)
+        confirm.tap()
         XCTAssertTrue(waitForToast("success", containing: "已挂出平仓委托", in: app))
     }
 
@@ -150,21 +151,14 @@ final class BinanceTradeTests: XCTestCase {
             app.descendants(matching: .any)["binance.stopLoss.form"].waitForExistence(timeout: 8))
         XCTAssertFalse(card.buttons["一键平仓"].exists, "表单展开时不显示一键平仓")
         XCTAssertFalse(card.buttons["取消"].exists, "表单没有取消按钮")
-        XCTAssertEqual(app.descendants(matching: .any)["binance.stopLoss.preview"].label, "—")
         let input = app.textFields["binance.stopLoss.amount"]
-        XCTAssertTrue(input.waitForExistence(timeout: 8))
-        reveal(input, in: app)
-        tapWhenSettled(input)
-        input.typeText("-100")
-        let preview = app.descendants(matching: .any)["binance.stopLoss.preview"]
-        let deadline = Date().addingTimeInterval(5)
-        while Date() < deadline {
-            if preview.label == "490.00" { break }
-            Thread.sleep(forTimeInterval: 0.1)
-        }
-        XCTAssertEqual(preview.label, "490.00")
-        attachScreenshot("binance-stop-loss-light-standard")
+        XCTAssertTrue(waitForHittable(input), "展开后自动滚到止损表单可见")
         let submit = app.descendants(matching: .any)["binance.stopLoss.submit"]
+        XCTAssertTrue(waitForHittable(submit), "保存按钮在屏幕内可见")
+        tapWhenSettled(input)
+        // 末尾的换行是键盘上的「完成」：收起键盘，保存按钮才不会被盖住。
+        input.typeText("-100\n")
+        attachScreenshot("binance-stop-loss-light-standard")
         reveal(submit, in: app)
         tapWhenSettled(submit)
         XCTAssertTrue(waitForToast("success", containing: "已设置止损价", in: app))
@@ -185,13 +179,13 @@ final class BinanceTradeTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["binance.manualClose.form"].waitForExistence(timeout: 8))
         XCTAssertFalse(card.buttons["一键平仓"].exists, "表单展开时不显示一键平仓")
         XCTAssertFalse(card.buttons["取消"].exists, "表单没有取消按钮")
-        XCTAssertTrue(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].waitForExistence(timeout: 8))
-        XCTAssertEqual(app.descendants(matching: .any)["binance.manualClose.last"].label, "505.00")
+        XCTAssertFalse(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["binance.manualClose.last"].exists)
         XCTAssertEqual(app.textFields["binance.manualClose.price"].value as? String, "506.51")
         XCTAssertFalse(app.staticTexts["标记价"].exists)
-        attachScreenshot("binance-manual-close-light-standard")
         let submit = app.buttons["挂单平仓"]
-        reveal(submit, in: app)
+        XCTAssertTrue(waitForHittable(submit), "展开后自动把平仓表单滚到可见位置")
+        attachScreenshot("binance-manual-close-light-standard")
         tapWhenSettled(submit)
         let confirm = app.buttons["确认挂单平仓"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 2))
@@ -226,12 +220,22 @@ final class BinanceTradeTests: XCTestCase {
         reveal(price, in: app)
         tapWhenSettled(price)
         XCTAssertTrue(app.descendants(matching: .any)["binance.manualClose.form"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].exists)
+        XCTAssertFalse(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].exists)
         XCTAssertFalse(card.buttons["一键平仓"].exists)
         reveal(price, in: app)
         tapWhenSettled(price)
         XCTAssertTrue(waitForDisappearance(of: app.descendants(matching: .any)["binance.manualClose.form"]))
         XCTAssertTrue(card.buttons["一键平仓"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func waitForHittable(_ element: XCUIElement, timeout: TimeInterval = 3) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if element.exists && element.isHittable { return true }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return element.exists && element.isHittable
     }
 
     @MainActor

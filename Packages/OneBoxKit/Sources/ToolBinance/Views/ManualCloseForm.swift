@@ -64,27 +64,6 @@ struct ManualCloseForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            Text(BinanceMessages.manualCloseHint)
-                .font(Typography.caption)
-                .foregroundStyle(.inkSoft)
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                Text(BinanceMessages.lastLabel)
-                    .font(Typography.caption)
-                    .foregroundStyle(.inkSoft)
-                Spacer(minLength: Spacing.md)
-                Text(
-                    verbatim: draft.last.map { BinanceFormat.price($0, decimals: draft.priceDecimals) }
-                        ?? Format.noFigure
-                )
-                .font(Typography.rowDetail.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.ink)
-                .accessibilityIdentifier("binance.manualClose.last")
-            }
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.sm)
-            .background(Token.shade.opacity(0.04))
-            .clipShape(RoundedRectangle(cornerRadius: Radius.control))
             if !draft.failure.isEmpty {
                 Text(draft.failure)
                     .font(Typography.rowDetail)

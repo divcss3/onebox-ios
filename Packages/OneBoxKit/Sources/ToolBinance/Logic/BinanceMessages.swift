@@ -68,7 +68,6 @@ public enum BinanceMessages {
 
     // MARK: 手动平仓表单
 
-    public static let manualCloseHint = "只挂 Maker 限价单，不会立即成交。"
     public static let manualCloseAction = "挂单平仓"
     public static let confirmManualClose = "确认挂单平仓"
 

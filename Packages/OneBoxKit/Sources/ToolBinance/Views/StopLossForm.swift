@@ -68,21 +68,6 @@ struct StopLossForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                Text(BinanceMessages.stopLossLabel)
-                    .font(Typography.caption)
-                    .foregroundStyle(.inkSoft)
-                Spacer(minLength: Spacing.md)
-                Text(verbatim: draft.previewText)
-                    .font(Typography.rowDetail.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(.ink)
-                    .accessibilityIdentifier("binance.stopLoss.preview")
-            }
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.sm)
-            .background(Token.shade.opacity(0.04))
-            .clipShape(RoundedRectangle(cornerRadius: Radius.control))
             OneBoxTextField(
                 BinanceMessages.lossAmountLabel, text: $draft.amountText,
                 error: draft.errorText.isEmpty ? nil : draft.errorText,

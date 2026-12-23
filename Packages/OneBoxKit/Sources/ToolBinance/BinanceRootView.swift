@@ -38,6 +38,7 @@ private enum BinanceSheet: Identifiable {
 }
 
 private struct BinancePage: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model: BinanceViewModel
     @State private var chart: BinanceChartModel
     @State private var cross: BinanceCrossModel
@@ -61,20 +62,34 @@ private struct BinancePage: View {
     }
 
     var body: some View {
-        PageScaffold {
-            banners
-            BalanceCardView(
-                balance: balance.balance, error: balance.error, stats: model.stats,
-                showsStats: model.state != nil || model.stats != nil)
-            if model.isLoading { BinancePlaceholder() }
-            if !model.pairs.isEmpty {
-                pairRow
-            }
-            if model.state != nil || !model.pairs.isEmpty {
-                tabBarRow
-                tabContent
-            }
+        ScrollViewReader { proxy in
+            page(proxy: proxy)
         }
+    }
+
+    private func page(proxy: ScrollViewProxy) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
+                banners
+                BalanceCardView(
+                    balance: balance.balance, error: balance.error, stats: model.stats,
+                    showsStats: model.state != nil || model.stats != nil)
+                if model.isLoading { BinancePlaceholder() }
+                if !model.pairs.isEmpty {
+                    pairRow
+                }
+                if model.state != nil || !model.pairs.isEmpty {
+                    tabBarRow
+                    tabContent(proxy: proxy)
+                }
+            }
+            .padding(.horizontal, Spacing.lg)
+            .padding(.top, Spacing.sm)
+            .padding(.bottom, Spacing.xl)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(.canvas)
         .refreshable { await refreshAll() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -218,7 +233,7 @@ private struct BinancePage: View {
         }
     }
 
-    @ViewBuilder private var tabContent: some View {
+    @ViewBuilder private func tabContent(proxy: ScrollViewProxy) -> some View {
         switch model.selectedTab {
         case .positions:
             if model.positions.isEmpty {
@@ -227,23 +242,7 @@ private struct BinancePage: View {
             } else {
                 VStack(spacing: Spacing.lg) {
                     ForEach(model.positions) { position in
-                        PositionCardView(
-                            position: position,
-                            closeOrder: BinanceOrderEdit.closeOrder(for: position, orders: model.orders),
-                            writesBlocked: model.writesBlocked,
-                            blockReason: model.blockReason,
-                            busy: model.busy,
-                            closeArmed: closePositionID == position.id && closeStep.isArmed,
-                            activeForm: activeForms[position.id],
-                            manualDraft: manualCloseDrafts[position.id],
-                            stopLossDraft: stopLossDrafts[position.id],
-                            onToggleDetails: { toggleDetails(position.id) },
-                            detailsOpen: expandedPositions.contains(position.id),
-                            onCloseTap: { handleCloseTap(position) },
-                            onCloseConfirm: { confirmClose(position) },
-                            onToggleForm: { toggleForm(position, form: $0) },
-                            onSubmitManualClose: { Task { await submitManualClose(position.id) } },
-                            onSubmitStopLoss: { Task { await submitStopLoss(position.id) } })
+                        positionCard(position, proxy: proxy)
                     }
                 }
             }
@@ -267,6 +266,27 @@ private struct BinancePage: View {
                 }
             }
         }
+    }
+
+    private func positionCard(_ position: BinancePosition, proxy: ScrollViewProxy) -> some View {
+        PositionCardView(
+            position: position,
+            closeOrder: BinanceOrderEdit.closeOrder(for: position, orders: model.orders),
+            writesBlocked: model.writesBlocked,
+            blockReason: model.blockReason,
+            busy: model.busy,
+            closeArmed: closePositionID == position.id && closeStep.isArmed,
+            activeForm: activeForms[position.id],
+            manualDraft: manualCloseDrafts[position.id],
+            stopLossDraft: stopLossDrafts[position.id],
+            onToggleDetails: { toggleDetails(position.id) },
+            detailsOpen: expandedPositions.contains(position.id),
+            onCloseTap: { handleCloseTap(position) },
+            onCloseConfirm: { confirmClose(position) },
+            onToggleForm: { toggleForm(position, form: $0, proxy: proxy) },
+            onSubmitManualClose: { Task { await submitManualClose(position.id) } },
+            onSubmitStopLoss: { Task { await submitStopLoss(position.id) } }
+        )
     }
 
     @ViewBuilder private var banners: some View {
@@ -355,7 +375,7 @@ private struct BinancePage: View {
         }
     }
 
-    private func toggleForm(_ position: BinancePosition, form: BinancePositionForm) {
+    private func toggleForm(_ position: BinancePosition, form: BinancePositionForm, proxy: ScrollViewProxy) {
         let id = position.id
         if activeForms[id] == form {
             closePositionForm(id)
@@ -369,6 +389,14 @@ private struct BinancePage: View {
         case .stopLoss:
             stopLossDrafts[id] = StopLossDraft(position: position)
             manualCloseDrafts[id] = nil
+        }
+        let anchor = BinancePositionForm.scrollID(id)
+        // 等展开后的表单完成布局再滚到中间，让整张卡与表单都留在标签栏上方。
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50))
+            withAnimation(reduceMotion ? nil : Motion.snappy) {
+                proxy.scrollTo(anchor, anchor: .center)
+            }
         }
     }
 
