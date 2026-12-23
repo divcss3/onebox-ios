@@ -2,7 +2,7 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// StopLossDraft 是设置止损参考价的表单草稿：只能填亏损金额（负数，留空清除），按开仓均价与数量折算成价。
+/// StopLossDraft 是设置止损金额的表单草稿：左边固定负号、只填正数（留空清除），按开仓均价与数量折算成触发价。
 @MainActor @Observable
 final class StopLossDraft {
     let symbol: String
@@ -42,7 +42,7 @@ final class StopLossDraft {
         return BinanceFormat.price(price, decimals: priceDecimals)
     }
 
-    /// errorText 是输入框下即时显示的错误：格式、正负、小数位或亏损过大。
+    /// errorText 是输入框下即时显示的错误：格式、大于 0、小数位或亏损过大。
     var errorText: String {
         let current = validation
         if !current.error.isEmpty { return current.error }
@@ -59,7 +59,7 @@ final class StopLossDraft {
     }
 }
 
-/// StopLossForm 是持仓详情里设置止损参考价的内联表单。
+/// StopLossForm 是持仓详情里设置止损金额的内联表单。
 struct StopLossForm: View {
     @Bindable var draft: StopLossDraft
     let busy: Bool
@@ -69,7 +69,7 @@ struct StopLossForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             OneBoxTextField(
-                BinanceMessages.lossAmountLabel, text: $draft.amountText,
+                BinanceMessages.lossAmountLabel, text: $draft.amountText, prefix: "-",
                 error: draft.errorText.isEmpty ? nil : draft.errorText,
                 keyboard: .numbersAndPunctuation, identifier: "binance.stopLoss.amount",
                 suffix: {

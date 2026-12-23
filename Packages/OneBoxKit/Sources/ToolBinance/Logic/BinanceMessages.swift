@@ -56,13 +56,13 @@ public enum BinanceMessages {
     public static let floatingProfit = "浮盈"
     public static let floatingLoss = "浮亏"
 
-    // MARK: 止损参考价
+    // MARK: 止损
 
     public static let lossAmountLabel = "亏损金额"
     public static let saveStopLoss = "保存止损价"
-    public static let stopLossHint = "只能填亏损金额（负数），按开仓均价与持仓数量折算成止损价；留空表示清除。"
-    public static let stopLossInvalid = "请输入有效的亏损金额（负数，例如 -100）"
-    public static let stopLossMustBeNegative = "亏损金额要填负数，例如 -100"
+    public static let stopLossHint = "填亏损金额；到达止损价后按一键平仓偏移挂单，继续偏移 0.5 美元重挂，超过 2 美元市价平仓；留空清除。"
+    public static let stopLossInvalid = "请输入有效的亏损金额（例如 100）"
+    public static let stopLossMustBePositive = "亏损金额要大于 0，例如 100"
     public static let stopLossTooPrecise = "亏损金额最多 2 位小数"
     public static let stopLossTooLarge = "亏损金额过大，止损价不能低于 0"
 

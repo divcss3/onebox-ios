@@ -97,7 +97,7 @@ struct FieldChrome<Content: View, Suffix: View>: View {
     private var box: some View {
         HStack(spacing: 0) {
             content
-            suffix.padding(.trailing, Spacing.xs)
+            suffix.padding(.trailing, Spacing.md)
         }
         .frame(minHeight: Metrics.minTapTarget)
         .background(
@@ -164,6 +164,7 @@ private struct FieldBox: ViewModifier {
 /// 要换键盘用 `keyboard`，要让系统帮着填验证码用 `contentType: .oneTimeCode`。
 public struct OneBoxTextField<Suffix: View>: View {
     private let label: String
+    private let prefix: String?
     @Binding private var text: String
     private let placeholder: String
     private let hint: String?
@@ -193,14 +194,15 @@ public struct OneBoxTextField<Suffix: View>: View {
     /// 用户点进、点出这个框时它也跟着变。`showsLabel` 传 false 只是不画标签（读屏仍读它），对应 Web 的 `sr-only` 标签。
     /// `layout` 默认标签在上；传 `.inline(boxWidth:)` 让短值的框靠右、标签在它左边同一行。
     public init(
-        _ label: String, text: Binding<String>, placeholder: String = "", hint: String? = nil, error: String? = nil,
-        keyboard: UIKeyboardType = .default, contentType: UITextContentType? = nil,
+        _ label: String, text: Binding<String>, prefix: String? = nil, placeholder: String = "", hint: String? = nil,
+        error: String? = nil, keyboard: UIKeyboardType = .default, contentType: UITextContentType? = nil,
         autocapitalization: TextInputAutocapitalization = .never, submitLabel: SubmitLabel = .done,
         maxLength: Int? = nil, mono: Bool = false, showsLabel: Bool = true, layout: FieldLayout = .stacked,
         identifier: String? = nil, focus: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil,
         @ViewBuilder suffix: () -> Suffix
     ) {
         self.label = label
+        self.prefix = prefix
         _text = text
         _draft = State(initialValue: text.wrappedValue)
         self.placeholder = placeholder
@@ -225,22 +227,32 @@ public struct OneBoxTextField<Suffix: View>: View {
             label: label, labelVisible: showsLabel, layout: layout, hint: hint, error: error, identifier: identifier,
             isFocused: isFocused
         ) {
-            TextField(placeholder, text: $draft)
-                .font(mono ? .body.monospaced() : .body)
-                .foregroundStyle(.ink)
-                .keyboardType(keyboard)
-                .textContentType(contentType)
-                .textInputAutocapitalization(autocapitalization)
-                .autocorrectionDisabled()
-                .submitLabel(submitLabel)
-                .onSubmit { onSubmit?() }
-                .focused($isFocused)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, minHeight: Metrics.minTapTarget, alignment: .leading)
-                .accessibilityLabel(label)
-                .accessibilityHint(error ?? hint ?? "")
-                .accessibilityIdentifier(identifier ?? "")
+            HStack(spacing: 0) {
+                if let prefix {
+                    Text(verbatim: prefix)
+                        .font(.body)
+                        .foregroundStyle(.ink)
+                        .padding(.leading, Spacing.md)
+                        .accessibilityHidden(true)
+                }
+                TextField(placeholder, text: $draft)
+                    .font(mono ? .body.monospaced() : .body)
+                    .foregroundStyle(.ink)
+                    .keyboardType(keyboard)
+                    .textContentType(contentType)
+                    .textInputAutocapitalization(autocapitalization)
+                    .autocorrectionDisabled()
+                    .submitLabel(submitLabel)
+                    .onSubmit { onSubmit?() }
+                    .focused($isFocused)
+                    .padding(.leading, prefix == nil ? Spacing.md : Spacing.sm)
+                    .padding(.trailing, Spacing.md)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, minHeight: Metrics.minTapTarget, alignment: .leading)
+                    .accessibilityLabel(label)
+                    .accessibilityHint(error ?? hint ?? "")
+                    .accessibilityIdentifier(identifier ?? "")
+            }
         } suffix: {
             suffix
         }
@@ -290,14 +302,14 @@ private let settleDelay: Duration = .milliseconds(80)
 
 extension OneBoxTextField where Suffix == EmptyView {
     public init(
-        _ label: String, text: Binding<String>, placeholder: String = "", hint: String? = nil, error: String? = nil,
-        keyboard: UIKeyboardType = .default, contentType: UITextContentType? = nil,
+        _ label: String, text: Binding<String>, prefix: String? = nil, placeholder: String = "", hint: String? = nil,
+        error: String? = nil, keyboard: UIKeyboardType = .default, contentType: UITextContentType? = nil,
         autocapitalization: TextInputAutocapitalization = .never, submitLabel: SubmitLabel = .done,
         maxLength: Int? = nil, mono: Bool = false, showsLabel: Bool = true, layout: FieldLayout = .stacked,
         identifier: String? = nil, focus: Binding<Bool>? = nil, onSubmit: (() -> Void)? = nil
     ) {
         self.init(
-            label, text: text, placeholder: placeholder, hint: hint, error: error, keyboard: keyboard,
+            label, text: text, prefix: prefix, placeholder: placeholder, hint: hint, error: error, keyboard: keyboard,
             contentType: contentType, autocapitalization: autocapitalization, submitLabel: submitLabel,
             maxLength: maxLength, mono: mono, showsLabel: showsLabel, layout: layout, identifier: identifier,
             focus: focus, onSubmit: onSubmit

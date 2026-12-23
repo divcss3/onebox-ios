@@ -157,7 +157,7 @@ final class BinanceTradeTests: XCTestCase {
         XCTAssertTrue(waitForHittable(submit), "保存按钮在屏幕内可见")
         tapWhenSettled(input)
         // 末尾的换行是键盘上的「完成」：收起键盘，保存按钮才不会被盖住。
-        input.typeText("-100\n")
+        input.typeText("100\n")
         attachScreenshot("binance-stop-loss-light-standard")
         reveal(submit, in: app)
         tapWhenSettled(submit)

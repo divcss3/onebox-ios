@@ -197,6 +197,7 @@ private struct BinancePage: View {
             },
             onSort: openPairSort
         )
+        .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: .infinity, alignment: .top)
     }
 

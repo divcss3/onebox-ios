@@ -6,7 +6,9 @@ final class BinanceTests: XCTestCase {
     @MainActor
     func testDefaultLight() {
         let app = launch(.light)
-        XCTAssertTrue(item("binance.pair.QQQUSDT", in: app).waitForExistence(timeout: 12))
+        let card = item("binance.pair.QQQUSDT", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        XCTAssertEqual(card.frame.width, card.frame.height, accuracy: 2, "交易对卡片是正方形")
         XCTAssertEqual(item("binance.pair.QQQUSDT.symbol", in: app).label, "QQQ")
         XCTAssertEqual(item("binance.pair.QQQUSDT.session", in: app).label, "盘中")
         XCTAssertFalse(item("binance.pair.BTCUSDT.session", in: app).exists)
