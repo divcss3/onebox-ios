@@ -42,4 +42,15 @@ import Testing
         #expect(BinanceStopLoss.inputText(-100.5) == "-100.5")
         #expect(BinanceStopLoss.inputText(0) == "")
     }
+
+    @Test @MainActor func draftFollowsLiveEntryAndQuantityWithoutOverwritingAmount() throws {
+        let reply = try decodeReply("state.json")
+        let position = try #require(reply.state?.positions.first)
+        let draft = StopLossDraft(position: position)
+        draft.amountText = "-100"
+        #expect(draft.previewText == "490.00")
+        draft.update(entry: 510, qty: 10)
+        #expect(draft.amountText == "-100")
+        #expect(draft.previewText == "500.00")
+    }
 }

@@ -2,8 +2,14 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
+/// BinancePositionForm 是持仓详情里可展开的内联表单。
+enum BinancePositionForm: Hashable {
+    case manualClose
+    case stopLoss
+}
+
 /// PositionCardView 是一张持仓卡：折叠时只有标题、浮盈与盈利进度条，点卡片展开详情；
-/// 详情底部放手动平仓与一键平仓。
+/// 详情底部在委托价格或止损价表单展开时显示对应表单，否则显示一键平仓。
 struct PositionCardView: View {
     let position: BinancePosition
     let closeOrder: BinanceOrder?
@@ -11,12 +17,16 @@ struct PositionCardView: View {
     let blockReason: String
     let busy: BinanceBusy?
     let closeArmed: Bool
+    let activeForm: BinancePositionForm?
+    let manualDraft: ManualCloseDraft?
+    let stopLossDraft: StopLossDraft?
     let onToggleDetails: () -> Void
     let detailsOpen: Bool
     let onCloseTap: () -> Void
     let onCloseConfirm: () -> Void
-    let onManualClose: () -> Void
-    let onEditStopLoss: () -> Void
+    let onToggleForm: (BinancePositionForm) -> Void
+    let onSubmitManualClose: () -> Void
+    let onSubmitStopLoss: () -> Void
 
     private var gauge: BinanceGauge { BinanceGauge.make(position: position) }
     private var idKey: String { position.id }
@@ -57,13 +67,20 @@ struct PositionCardView: View {
         .onTapGesture { onToggleDetails() }
     }
 
-    /// details 是展开后的 3×2 读数与底部的一键平仓按钮；手动平仓从「委托价格」进入。
+    /// details 是展开后的 3×2 读数与底部区域；有表单展开时显示表单，否则显示一键平仓。
     private var details: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             detailsGrid
-            HStack(spacing: Spacing.sm) {
-                Spacer(minLength: 0)
-                outlineClose
+            if let activeForm {
+                Rectangle()
+                    .fill(Token.shade.opacity(0.08))
+                    .frame(height: 1)
+                inlineForm(activeForm)
+            } else {
+                HStack(spacing: Spacing.sm) {
+                    Spacer(minLength: 0)
+                    outlineClose
+                }
             }
         }
         .padding(.horizontal, Spacing.lg)
@@ -103,6 +120,23 @@ struct PositionCardView: View {
         .accessibilityIdentifier("binance.position.\(idKey).close")
     }
 
+    @ViewBuilder private func inlineForm(_ form: BinancePositionForm) -> some View {
+        switch form {
+        case .manualClose:
+            if let manualDraft {
+                ManualCloseForm(
+                    draft: manualDraft, busy: busy == .close, writesBlocked: writesBlocked,
+                    onSubmit: onSubmitManualClose)
+            }
+        case .stopLoss:
+            if let stopLossDraft {
+                StopLossForm(
+                    draft: stopLossDraft, busy: busy == .stopLoss, writesBlocked: writesBlocked,
+                    onSubmit: onSubmitStopLoss)
+            }
+        }
+    }
+
     private var detailsGrid: some View {
         let d = position.priceDecimals
         let q = position.qtyDecimals
@@ -127,19 +161,28 @@ struct PositionCardView: View {
         }
     }
 
+    /// metricEnabled 让已展开的表单仍可点合上，即使行情暂时停用写入或正在处理别的操作。
+    private func metricEnabled(_ form: BinancePositionForm) -> Bool {
+        activeForm == form || (!writesBlocked && busy == nil)
+    }
+
     private var stopLossMetric: some View {
         let value =
             position.stopLoss > 0
             ? BinanceFormat.price(position.stopLoss, decimals: position.priceDecimals)
             : Format.noFigure
-        let enabled = !writesBlocked && busy == nil
-        return Button(action: onEditStopLoss) {
+        let active = activeForm == .stopLoss
+        let enabled = metricEnabled(.stopLoss)
+        return Button {
+            onToggleForm(.stopLoss)
+        } label: {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 HStack(spacing: Spacing.xs) {
                     Text(BinanceMessages.stopLossLabel).font(Typography.caption).foregroundStyle(.inkSoft)
                     Image(systemName: "chevron.down")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.inkSoft)
+                        .rotationEffect(.degrees(active ? 180 : 0))
                 }
                 Text(value)
                     .font(Typography.rowDetail.weight(.semibold))
@@ -158,14 +201,18 @@ struct PositionCardView: View {
         let value =
             closeOrder.map { BinanceFormat.price($0.price, decimals: $0.priceDecimals) }
             ?? Format.noFigure
-        let enabled = !writesBlocked && busy == nil
-        return Button(action: onManualClose) {
+        let active = activeForm == .manualClose
+        let enabled = metricEnabled(.manualClose)
+        return Button {
+            onToggleForm(.manualClose)
+        } label: {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 HStack(spacing: Spacing.xs) {
                     Text(BinanceMessages.orderPrice).font(Typography.caption).foregroundStyle(.inkSoft)
                     Image(systemName: "chevron.down")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.inkSoft)
+                        .rotationEffect(.degrees(active ? 180 : 0))
                 }
                 Text(value)
                     .font(Typography.rowDetail.weight(.semibold))

@@ -58,7 +58,6 @@ public enum BinanceMessages {
 
     // MARK: 止损参考价
 
-    public static func stopLossTitle(_ name: String) -> String { "设置止损价 · \(name)" }
     public static let lossAmountLabel = "亏损金额"
     public static let saveStopLoss = "保存止损价"
     public static let stopLossHint = "只能填亏损金额（负数），按开仓均价与持仓数量折算成止损价；留空表示清除。"
@@ -67,12 +66,11 @@ public enum BinanceMessages {
     public static let stopLossTooPrecise = "亏损金额最多 2 位小数"
     public static let stopLossTooLarge = "亏损金额过大，止损价不能低于 0"
 
-    // MARK: 平仓弹层
+    // MARK: 手动平仓表单
 
     public static let manualCloseHint = "只挂 Maker 限价单，不会立即成交。"
     public static let manualCloseAction = "挂单平仓"
     public static let confirmManualClose = "确认挂单平仓"
-    public static func manualCloseTitle(_ symbol: String) -> String { "平仓 · \(symbol)" }
 
     // MARK: 委托
 

@@ -19,14 +19,12 @@ public struct BinanceRootView: View {
     }
 }
 
-/// BinanceSheet 是页面上能弹出的两种弹层。编辑与添加交易对的草稿跟着弹层一起走：
+/// BinanceSheet 是页面上能弹出的几种弹层。编辑与添加交易对的草稿跟着弹层一起走：
 /// 弹层里放的永远是点按那一刻建好的草稿，不会和页面上另存的一份对不上。
 private enum BinanceSheet: Identifiable {
     case pair(PairEditorDraft)
     case sort
     case order(OrderDraft)
-    case manualClose(ManualCloseDraft)
-    case stopLoss(StopLossDraft)
     case modify(ModifyOrderDraft)
 
     var id: String {
@@ -34,8 +32,6 @@ private enum BinanceSheet: Identifiable {
         case .pair(let draft): "pair-\(draft.id)"
         case .sort: "sort"
         case .order(let draft): "order-\(draft.id.uuidString)"
-        case .manualClose(let draft): "manualClose-\(draft.id)"
-        case .stopLoss(let draft): "stopLoss-\(draft.id)"
         case .modify(let draft): "modify-\(draft.id)"
         }
     }
@@ -49,6 +45,9 @@ private struct BinancePage: View {
     @State private var spark: BinanceSparkModel
     @State private var sheet: BinanceSheet?
     @State private var expandedPositions: Set<String> = []
+    @State private var activeForms: [String: BinancePositionForm] = [:]
+    @State private var manualCloseDrafts: [String: ManualCloseDraft] = [:]
+    @State private var stopLossDrafts: [String: StopLossDraft] = [:]
     @State private var closeStep = TwoStepController()
     @State private var closePositionID: String?
 
@@ -109,7 +108,8 @@ private struct BinancePage: View {
         .onChange(of: model.writesBlocked) { _, blocked in
             if blocked { cancelCloseArm() }
         }
-        .onChange(of: model.positions) { _, positions in syncManualCloseDraft(positions) }
+        .onChange(of: model.selectedTab) { _, _ in clearPositionForms() }
+        .onChange(of: model.positions) { _, positions in syncPositionDrafts(positions) }
         .onChange(of: model.orders) { _, orders in syncModifyDraft(orders) }
         .sheet(item: $sheet) { present in
             switch present {
@@ -127,16 +127,6 @@ private struct BinancePage: View {
                     busy: model.busy, chart: chart, cross: cross, onDismiss: { sheet = nil },
                     onBuy: { Task { await order(draft, side: .long) } },
                     onSell: { Task { await order(draft, side: .short) } })
-            case .manualClose(let draft):
-                ManualCloseSheet(
-                    draft: draft, busy: model.busy == .close,
-                    onCancel: { sheet = nil },
-                    onSubmit: { Task { await submitManualClose(draft) } })
-            case .stopLoss(let draft):
-                StopLossSheet(
-                    draft: draft, busy: model.busy == .stopLoss,
-                    onCancel: { sheet = nil },
-                    onSubmit: { Task { await submitStopLoss(draft) } })
             case .modify(let draft):
                 ModifyOrderSheet(
                     draft: draft, busy: model.busy == .modify,
@@ -244,12 +234,16 @@ private struct BinancePage: View {
                             blockReason: model.blockReason,
                             busy: model.busy,
                             closeArmed: closePositionID == position.id && closeStep.isArmed,
+                            activeForm: activeForms[position.id],
+                            manualDraft: manualCloseDrafts[position.id],
+                            stopLossDraft: stopLossDrafts[position.id],
                             onToggleDetails: { toggleDetails(position.id) },
                             detailsOpen: expandedPositions.contains(position.id),
                             onCloseTap: { handleCloseTap(position) },
                             onCloseConfirm: { confirmClose(position) },
-                            onManualClose: { sheet = .manualClose(ManualCloseDraft(position: position)) },
-                            onEditStopLoss: { sheet = .stopLoss(StopLossDraft(position: position)) })
+                            onToggleForm: { toggleForm(position, form: $0) },
+                            onSubmitManualClose: { Task { await submitManualClose(position.id) } },
+                            onSubmitStopLoss: { Task { await submitStopLoss(position.id) } })
                     }
                 }
             }
@@ -361,12 +355,45 @@ private struct BinancePage: View {
         }
     }
 
-    private func syncManualCloseDraft(_ positions: [BinancePosition]) {
-        guard let current = sheet, case .manualClose(let draft) = current else { return }
-        guard let position = positions.first(where: { $0.symbol == draft.symbol && $0.side == draft.side }) else {
+    private func toggleForm(_ position: BinancePosition, form: BinancePositionForm) {
+        let id = position.id
+        if activeForms[id] == form {
+            closePositionForm(id)
             return
         }
-        draft.update(last: position.last, maxQty: position.qty)
+        activeForms[id] = form
+        switch form {
+        case .manualClose:
+            manualCloseDrafts[id] = ManualCloseDraft(position: position)
+            stopLossDrafts[id] = nil
+        case .stopLoss:
+            stopLossDrafts[id] = StopLossDraft(position: position)
+            manualCloseDrafts[id] = nil
+        }
+    }
+
+    private func closePositionForm(_ id: String) {
+        activeForms[id] = nil
+        manualCloseDrafts[id] = nil
+        stopLossDrafts[id] = nil
+    }
+
+    private func clearPositionForms() {
+        activeForms = [:]
+        manualCloseDrafts = [:]
+        stopLossDrafts = [:]
+    }
+
+    private func syncPositionDrafts(_ positions: [BinancePosition]) {
+        let ids = Set(positions.map(\.id))
+        let stale = activeForms.keys.filter { !ids.contains($0) }
+        for id in stale {
+            closePositionForm(id)
+        }
+        for position in positions {
+            manualCloseDrafts[position.id]?.update(last: position.last, maxQty: position.qty)
+            stopLossDrafts[position.id]?.update(entry: position.entry, qty: position.qty)
+        }
     }
 
     private func syncModifyDraft(_ orders: [BinanceOrder]) {
@@ -383,22 +410,22 @@ private struct BinancePage: View {
         sheet = .modify(ModifyOrderDraft(order: order, field: field, maxQty: maxQty))
     }
 
-    private func submitManualClose(_ draft: ManualCloseDraft) async {
-        guard let body = draft.body() else { return }
+    private func submitManualClose(_ id: String) async {
+        guard let draft = manualCloseDrafts[id], let body = draft.body() else { return }
         if let err = await model.closeLimit(body) {
             draft.failure = err
             return
         }
-        sheet = nil
+        closePositionForm(id)
     }
 
-    private func submitStopLoss(_ draft: StopLossDraft) async {
-        guard let body = draft.body() else { return }
+    private func submitStopLoss(_ id: String) async {
+        guard let draft = stopLossDrafts[id], let body = draft.body() else { return }
         if let err = await model.setStopLoss(body) {
             draft.failure = err
             return
         }
-        sheet = nil
+        closePositionForm(id)
     }
 
     private func submitModify(_ draft: ModifyOrderDraft) async {
@@ -411,7 +438,12 @@ private struct BinancePage: View {
     }
 
     private func toggleDetails(_ id: String) {
-        if expandedPositions.contains(id) { expandedPositions.remove(id) } else { expandedPositions.insert(id) }
+        if expandedPositions.contains(id) {
+            expandedPositions.remove(id)
+            closePositionForm(id)
+        } else {
+            expandedPositions.insert(id)
+        }
     }
 
     private func handleCloseTap(_ position: BinancePosition) {

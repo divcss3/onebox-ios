@@ -137,7 +137,7 @@ final class BinanceTradeTests: XCTestCase {
     }
 
     @MainActor
-    func testStopLossDialogSavesNegativeLossAmount() {
+    func testStopLossFormSavesNegativeLossAmount() {
         let app = launchTool("binance", .light)
         let card = app.descendants(matching: .any)["binance.position.QQQUSDT-long"]
         XCTAssertTrue(card.waitForExistence(timeout: 12))
@@ -147,10 +147,13 @@ final class BinanceTradeTests: XCTestCase {
         reveal(stop, in: app)
         tapWhenSettled(stop)
         XCTAssertTrue(
-            app.descendants(matching: .any)["binance.stopLoss.sheet"].waitForExistence(timeout: 8))
+            app.descendants(matching: .any)["binance.stopLoss.form"].waitForExistence(timeout: 8))
+        XCTAssertFalse(card.buttons["一键平仓"].exists, "表单展开时不显示一键平仓")
+        XCTAssertFalse(card.buttons["取消"].exists, "表单没有取消按钮")
         XCTAssertEqual(app.descendants(matching: .any)["binance.stopLoss.preview"].label, "—")
         let input = app.textFields["binance.stopLoss.amount"]
         XCTAssertTrue(input.waitForExistence(timeout: 8))
+        reveal(input, in: app)
         tapWhenSettled(input)
         input.typeText("-100")
         let preview = app.descendants(matching: .any)["binance.stopLoss.preview"]
@@ -161,8 +164,11 @@ final class BinanceTradeTests: XCTestCase {
         }
         XCTAssertEqual(preview.label, "490.00")
         attachScreenshot("binance-stop-loss-light-standard")
-        tapWhenSettled(app.descendants(matching: .any)["binance.stopLoss.submit"])
+        let submit = app.descendants(matching: .any)["binance.stopLoss.submit"]
+        reveal(submit, in: app)
+        tapWhenSettled(submit)
         XCTAssertTrue(waitForToast("success", containing: "已设置止损价", in: app))
+        XCTAssertTrue(waitForDisappearance(of: app.descendants(matching: .any)["binance.stopLoss.form"]))
     }
 
     @MainActor
@@ -176,16 +182,23 @@ final class BinanceTradeTests: XCTestCase {
         let orderPrice = app.descendants(matching: .any)["binance.position.QQQUSDT-long.orderPrice"]
         reveal(orderPrice, in: app)
         tapWhenSettled(orderPrice)
+        XCTAssertTrue(app.descendants(matching: .any)["binance.manualClose.form"].waitForExistence(timeout: 8))
+        XCTAssertFalse(card.buttons["一键平仓"].exists, "表单展开时不显示一键平仓")
+        XCTAssertFalse(card.buttons["取消"].exists, "表单没有取消按钮")
         XCTAssertTrue(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].waitForExistence(timeout: 8))
         XCTAssertEqual(app.descendants(matching: .any)["binance.manualClose.last"].label, "505.00")
         XCTAssertEqual(app.textFields["binance.manualClose.price"].value as? String, "506.51")
         XCTAssertFalse(app.staticTexts["标记价"].exists)
         attachScreenshot("binance-manual-close-light-standard")
-        tapWhenSettled(app.buttons["挂单平仓"])
+        let submit = app.buttons["挂单平仓"]
+        reveal(submit, in: app)
+        tapWhenSettled(submit)
         let confirm = app.buttons["确认挂单平仓"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 2))
+        reveal(confirm, in: app)
         tapWhenSettled(confirm)
         XCTAssertTrue(waitForToast("success", containing: "已挂出平仓委托", in: app))
+        XCTAssertTrue(waitForDisappearance(of: app.descendants(matching: .any)["binance.manualClose.form"]))
     }
 
     @MainActor
@@ -212,8 +225,13 @@ final class BinanceTradeTests: XCTestCase {
         let price = app.descendants(matching: .any)["binance.position.QQQUSDT-long.orderPrice"]
         reveal(price, in: app)
         tapWhenSettled(price)
-        XCTAssertTrue(app.navigationBars["平仓 · QQQ"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["binance.manualClose.form"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["只挂 Maker 限价单，不会立即成交。"].exists)
+        XCTAssertFalse(card.buttons["一键平仓"].exists)
+        reveal(price, in: app)
+        tapWhenSettled(price)
+        XCTAssertTrue(waitForDisappearance(of: app.descendants(matching: .any)["binance.manualClose.form"]))
+        XCTAssertTrue(card.buttons["一键平仓"].waitForExistence(timeout: 5))
     }
 
     @MainActor
