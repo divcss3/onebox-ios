@@ -1,20 +1,13 @@
 import Foundation
 
-/// MeterMessages 是「电量」一节上固定的中文，与 Web 的 `ElectricitySection.vue`、`electricity.ts` 逐字一致
+/// MeterMessages 是「环境与能耗」里电量固定的中文，与 Web 的 `EnvironmentSection.vue`、`electricity.ts` 逐字一致
 /// （`scripts/ios-app-strings.test.mjs` 守着）。含数字的句子是 `static func` 模板，不在守卫范围内，但措辞同样照抄 Web。
 public enum MeterMessages {
-    public static let title = "电量"
-    public static let subtitle = "· 智能插座"
     public static let loadFailureTitle = "无法读取电量"
     public static let refreshFailureTitle = "电量刷新失败"
 
-    public static let tilePower = "功率"
-    public static let tileToday = "今日"
-    public static let tileMonth = "本月"
-    public static let powerTitle = "功率 · 最近 12 小时"
     public static let powerSeries = "功率"
 
-    public static let usageTitle = "用电量"
     public static let usageByLabel = "统计口径"
     public static let byDay = "按日"
     public static let byMonth = "按月"

@@ -47,11 +47,13 @@ struct TrendLegendTests {
         #expect(TrendLegend.isEmpty([]))
     }
 
-    @Test("读屏的一句话：图名加趋势，再列每条线当前的读数")
+    @Test("读屏的一句话：图名、时间范围，再列每条线当前的读数")
     func theSpokenSummary() {
         let items = TrendLegend.items(
-            series: [line("a", "总使用率", [10, 20]), line("b", "用户态", [1, 2])], format: percent)
+            series: [line("a", "总计", [10, 20]), line("b", "内核态", [1, 2])], format: percent)
 
-        #expect(TrendLegend.summary(title: "CPU 使用率", items: items) == "CPU 使用率趋势，当前：总使用率 20.0%，用户态 2.0%")
+        #expect(
+            TrendLegend.summary(title: "CPU 使用率", window: "最近 5 分钟", items: items)
+                == "CPU 使用率趋势（最近 5 分钟），当前：总计 20.0%，内核态 2.0%")
     }
 }

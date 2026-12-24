@@ -14,6 +14,9 @@ public struct LineChartView: View {
     private let labels: [String]
     private let series: [ChartSeries]
     private let axis: ChartAxis
+    /// rightAxis 是第二条纵轴（右轴）：`.right` 的曲线按它的上限折算到主轴的高度上画，右边再按它自己的刻度写数字。
+    private let rightAxis: ChartAxis?
+    private let rightFormat: (@Sendable (Double) -> String)?
     private let stacked: Bool
     private let format: @Sendable (Double) -> String
     private let summary: String
@@ -24,13 +27,16 @@ public struct LineChartView: View {
     @ScaledMetric(relativeTo: .caption2) private var axisBand = 20.0
 
     public init(
-        labels: [String], series: [ChartSeries], axis: ChartAxis, stacked: Bool = false,
+        labels: [String], series: [ChartSeries], axis: ChartAxis, rightAxis: ChartAxis? = nil,
+        rightFormat: (@Sendable (Double) -> String)? = nil, stacked: Bool = false,
         format: @escaping @Sendable (Double) -> String, summary: String, identifier: String,
         selection: Binding<Int?>
     ) {
         self.labels = labels
         self.series = series
         self.axis = axis
+        self.rightAxis = rightAxis
+        self.rightFormat = rightFormat
         self.stacked = stacked
         self.format = format
         self.summary = summary
@@ -44,8 +50,9 @@ public struct LineChartView: View {
     private var lastIndex: Int { max(labels.count - 1, 1) }
 
     public var body: some View {
-        let runs = ChartGeometry.lines(for: series, stacked: stacked)
-        let bands = ChartGeometry.bands(for: series, stacked: stacked)
+        let drawn = scaledForRightAxis(series)
+        let runs = ChartGeometry.lines(for: drawn, stacked: stacked)
+        let bands = ChartGeometry.bands(for: drawn, stacked: stacked)
         let ticks = ChartGeometry.tickIndices(count: labels.count, limit: tickLimit)
         Chart {
             ForEach(bands) { band in
@@ -107,6 +114,17 @@ public struct LineChartView: View {
                     }
                 }
             }
+            if let rightAxis {
+                AxisMarks(position: .trailing, values: rightTickValues(rightAxis)) { value in
+                    if let number = value.as(Double.self) {
+                        AxisValueLabel {
+                            Text(rightAxisLabel(number, rightAxis: rightAxis))
+                                .font(.caption2)
+                                .foregroundStyle(.inkSoft)
+                        }
+                    }
+                }
+            }
         }
         .chartLegend(.hidden)
         .chartOverlay { proxy in
@@ -125,6 +143,34 @@ public struct LineChartView: View {
     /// axisLabel 写纵轴刻度：轴自己有写法就用它（速率轴），否则用页面上的数值写法再去掉没有信息的零（「100.0%」写成「100%」）。
     private func axisLabel(_ value: Double) -> String {
         axis.label?(value) ?? ChartLabels.trimTick(format(value))
+    }
+
+    /// scaledForRightAxis 把右轴曲线的读数按两个轴的上限折算到主轴上，这样两条线能画在同一张图里。
+    private func scaledForRightAxis(_ series: [ChartSeries]) -> [ChartSeries] {
+        guard let rightAxis else { return series }
+        let leftMax = max(axis.max, 1)
+        let rightMax = max(rightAxis.max, 1)
+        return series.map { item in
+            guard item.axis == .right else { return item }
+            return ChartSeries(
+                id: item.id, label: item.label, color: item.color,
+                values: item.values.map { $0.map { $0 / rightMax * leftMax } }, fill: item.fill, axis: item.axis)
+        }
+    }
+
+    /// rightTickValues 把右轴的刻度换算到主轴上画在右边，位置才与折算后的曲线对得上。
+    private func rightTickValues(_ rightAxis: ChartAxis) -> [Double] {
+        let leftMax = max(axis.max, 1)
+        let rightMax = max(rightAxis.max, 1)
+        return rightAxis.ticks.map { $0 / rightMax * leftMax }
+    }
+
+    /// rightAxisLabel 把主轴上的刻度换回右轴的值再写出来。
+    private func rightAxisLabel(_ value: Double, rightAxis: ChartAxis) -> String {
+        let leftMax = max(axis.max, 1)
+        let rightMax = max(rightAxis.max, 1)
+        let raw = value / leftMax * rightMax
+        return rightFormat?(raw) ?? ChartLabels.trimTick(format(raw))
     }
 
     /// axisGap 是绘图区与横轴文字之间的空隙（点）；覆盖层里的字按同一个数摆，要与这里一致。

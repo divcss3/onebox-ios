@@ -17,7 +17,7 @@ struct MonitorViewModelTests {
         MonitorViewModel(api: api, clock: clock, timeZone: zone)
     }
 
-    /// cpuTotal 是第一张图的第一条线：总使用率。
+    /// cpuTotal 是第一张图的第一条线：总计。
     private func cpuTotal(_ vm: MonitorViewModel) -> [Double?] {
         vm.trends.first?.series.first?.values ?? []
     }
@@ -273,16 +273,15 @@ struct MonitorViewModelTests {
         #expect(vm.history?.points.map(\.t) == [monitorNow + 400])
     }
 
-    @Test("四张趋势图各画各的曲线：CPU 三条、内存两条叠加、网络与磁盘各两条")
+    @Test("四个指标各画各的曲线：CPU 两条（总计、内核态）、内存两条（已用+缓存、已用）、网络与磁盘各两条")
     func showsEachTrendWithTheSeriesItIsMeantToHave() async {
         let vm = make(ScriptedMonitorAPI())
         await vm.load()
 
         #expect(
             vm.trends.map { $0.series.map(\.label) } == [
-                ["总使用率", "用户态", "内核态"], ["已用", "缓存"], ["下行", "上行"], ["读取", "写入"],
+                ["总计", "内核态"], ["已用+缓存", "已用"], ["下行", "上行"], ["读取", "写入"],
             ])
-        #expect(vm.trends.map(\.spec.stacked) == [false, true, false, false])
         #expect(vm.trends.map(\.spec.axisRule) == [.percent, .percent, .bytes, .bytes])
     }
 

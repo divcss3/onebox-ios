@@ -35,9 +35,10 @@ struct CaseViewModelTests {
         #expect(vm.reading == "")
         #expect(vm.labels.isEmpty)
         #expect(vm.range == .day)
-        #expect(vm.temperature.map(\.label) == ["机箱"])
+        #expect(vm.temperature.map(\.label) == ["温度"])
         #expect(vm.temperature.first?.values.isEmpty == true)
-        #expect(vm.humidity.map(\.label) == ["机箱"])
+        #expect(vm.humidity.map(\.label) == ["湿度"])
+        #expect(vm.humidity.first?.axis == .right)
     }
 
     @Test("第一次读先要最近 24 小时")
@@ -111,7 +112,7 @@ struct CaseViewModelTests {
         let vm = make(ScriptedCaseAPI())
         await vm.load()
         let heat = vm.temperature.first
-        #expect(heat?.label == "机箱")
+        #expect(heat?.label == "温度")
         #expect(Array(heat?.values.suffix(4) ?? []) == [nil, 30, 31, 31.4])
         #expect(heat?.values.prefix(284).allSatisfy { $0 == nil } == true)
         #expect(Array(vm.humidity.first?.values.suffix(4) ?? []) == [nil, 40, 42.6, 45.2])

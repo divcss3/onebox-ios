@@ -14,7 +14,7 @@ extension NoteTone {
 }
 
 /// StatusNoteView 是一节里说传感器或插座此刻状态的一句话：前面一个色点，出了故障时文字也用警示色。
-/// 没接上是出厂的样子，所以只有「出了故障」才用警报的口气。
+/// 没接上是出厂的样子，所以只有「出了故障」才用警报的口气。不带外边距，由所在的布局决定缩进。
 struct StatusNoteView: View {
     let note: StatusNote
     let identifier: String
@@ -30,8 +30,6 @@ struct StatusNoteView: View {
                 .foregroundStyle(note.tone == .error ? Token.danger : Token.inkSoft)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        // 与卡片里的文字左对齐：状态说明直接放在画布上，没有自己的卡片。
-        .padding(.horizontal, Spacing.lg)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(identifier)
     }

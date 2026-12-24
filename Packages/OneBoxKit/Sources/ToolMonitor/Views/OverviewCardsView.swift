@@ -2,220 +2,299 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// OverviewSectionView 是「资源概览」：CPU、内存、网络、磁盘四张卡。自己读视图模型里的读数，
-/// 这样每秒一次的刷新只重算它，不连带整个页面。
+/// OverviewSectionView 是「核心状态」：CPU、内存、网络、磁盘四张可点的概览卡。
+/// 点哪张卡，下面的趋势就切到哪一项。自己读视图模型里的读数，这样每秒一次的刷新只重算这一节。
 struct OverviewSectionView: View {
     let model: MonitorViewModel
+    @Binding var metric: MetricId
 
     var body: some View {
         if let snapshot = model.snapshot {
-            // 手机竖着是一列，横着或更宽的屏幕自动排成两列。
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 300), spacing: Spacing.lg, alignment: .top)], spacing: Spacing.lg
-            ) {
-                CpuCardView(card: MonitorPresentation.cpu(snapshot))
-                MemoryCardView(card: MonitorPresentation.memory(snapshot))
-                NetworkCardView(card: MonitorPresentation.network(snapshot))
-                DiskCardView(card: MonitorPresentation.disk(snapshot))
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("monitor.overview")
+            content(snapshot)
         }
+    }
+
+    private func content(_ snapshot: Snapshot) -> some View {
+        let cpu = MonitorPresentation.cpu(snapshot)
+        let memory = MonitorPresentation.memory(snapshot)
+        let network = MonitorPresentation.network(snapshot)
+        let disk = MonitorPresentation.disk(snapshot)
+        return LazyVGrid(
+            columns: [
+                GridItem(.flexible(), spacing: Spacing.md, alignment: .top),
+                GridItem(.flexible(), spacing: Spacing.md, alignment: .top),
+            ], spacing: Spacing.md
+        ) {
+            MetricCardButton(
+                identifier: "monitor.card.cpu", selected: metric == .cpu,
+                accessibility: cpuAccessibility(cpu)
+            ) {
+                metric = .cpu
+            } content: {
+                CpuCardContent(card: cpu)
+            }
+            MetricCardButton(
+                identifier: "monitor.card.memory", selected: metric == .mem,
+                accessibility: memoryAccessibility(memory)
+            ) {
+                metric = .mem
+            } content: {
+                MemoryCardContent(card: memory)
+            }
+            MetricCardButton(
+                identifier: "monitor.card.network", selected: metric == .net,
+                accessibility: networkAccessibility(network)
+            ) {
+                metric = .net
+            } content: {
+                NetworkCardContent(card: network)
+            }
+            MetricCardButton(
+                identifier: "monitor.card.disk", selected: metric == .disk,
+                accessibility: diskAccessibility(disk)
+            ) {
+                metric = .disk
+            } content: {
+                DiskCardContent(card: disk)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("monitor.overview")
+    }
+
+    private func cpuAccessibility(_ card: CpuCard) -> String {
+        var text = "CPU，\(MonitorFormat.percent(card.usage))，\(card.cores)，\(card.load)"
+        if let temperature = card.temperature { text += "，温度 \(temperature)" }
+        return text
+    }
+
+    private func memoryAccessibility(_ card: MemoryCard) -> String {
+        "内存，\(MonitorFormat.percent(card.percent))，\(card.ratio)，缓存 \(card.cache)，Swap \(card.swap)"
+    }
+
+    private func networkAccessibility(_ card: NetworkCard) -> String {
+        var text = "网络，下行 \(card.down)，上行 \(card.up)，累计 \(card.total)"
+        if let tcp = card.tcp { text += "，TCP \(tcp)" }
+        return text
+    }
+
+    private func diskAccessibility(_ card: DiskCard) -> String {
+        guard let partition = card.partition else {
+            return "磁盘，\(Format.noFigure)，\(MonitorMessages.noPartitions)"
+        }
+        return
+            "磁盘，\(MonitorFormat.percent(partition.percent))，\(MonitorMessages.partitionLabel(partition.mount))，\(card.iops)"
     }
 }
 
-private struct CpuCardView: View {
+/// MetricCardButton 是概览里的一张可点卡片：选中时描一圈强调色，按下是整张卡的高亮。
+private struct MetricCardButton<Content: View>: View {
+    let identifier: String
+    let selected: Bool
+    let accessibility: String
+    let action: @MainActor () -> Void
+    private let content: Content
+
+    init(
+        identifier: String, selected: Bool, accessibility: String, action: @escaping @MainActor () -> Void,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.identifier = identifier
+        self.selected = selected
+        self.accessibility = accessibility
+        self.action = action
+        self.content = content()
+    }
+
+    var body: some View {
+        Button(action: action) {
+            content
+                .padding(Spacing.md)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(.surface, in: .rect(cornerRadius: Radius.card))
+                .overlay {
+                    if selected {
+                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                            .strokeBorder(Token.accent, lineWidth: 2)
+                    }
+                }
+                .contentShape(.rect(cornerRadius: Radius.card))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibility)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(identifier)
+        .animated(Motion.standard(), value: selected)
+    }
+}
+
+private struct CardHeader: View {
+    let title: String
+    let symbol: String
+    let pill: String?
+    var warning = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Spacing.xs) {
+            Image(systemName: symbol)
+                .font(Typography.caption.weight(.semibold))
+                .accessibilityHidden(true)
+            Text(title)
+                .font(Typography.caption.weight(.semibold))
+                .lineLimit(1)
+            Spacer(minLength: Spacing.xs)
+            if let pill {
+                Text(pill)
+                    .font(Typography.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, Spacing.xs)
+                    .padding(.vertical, 2)
+                    .background(warning ? Token.warning.opacity(0.12) : Token.shade.opacity(0.05), in: Capsule())
+                    .foregroundStyle(warning ? Token.warning : Token.ink)
+            }
+        }
+        .foregroundStyle(.inkSoft)
+    }
+}
+
+private struct CpuCardContent: View {
     let card: CpuCard
 
     var body: some View {
-        MetricCardView(
-            title: MonitorMessages.cardCpu, symbol: "cpu", facts: card.facts, identifier: "monitor.card.cpu"
-        ) {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            CardHeader(title: MonitorMessages.cardCpu, symbol: "cpu", pill: card.temperature, warning: true)
+            Text(MonitorFormat.percent(card.usage))
+                .font(Typography.figure)
+                .foregroundStyle(.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(MonitorFormat.percent(card.usage))
-                    .figure()
-                    .accessibilityIdentifier("monitor.cpu.value")
-                Text(card.cores)
-                    .font(Typography.rowDetail)
-                    .foregroundStyle(.inkSoft)
                 UsageBarView(percent: card.usage, label: MonitorMessages.cpuUsage)
-                    .padding(.top, Spacing.xs)
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                    Text(card.cores)
+                    Spacer(minLength: Spacing.xs)
+                    Text(card.load)
+                }
+                .font(Typography.caption)
+                .monospacedDigit()
+                .foregroundStyle(.inkSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             }
         }
     }
 }
 
-private struct MemoryCardView: View {
+private struct MemoryCardContent: View {
     let card: MemoryCard
 
-    @ScaledMetric(relativeTo: .caption) private var barHeight = 8.0
-    @ScaledMetric(relativeTo: .caption) private var swatch = 8.0
+    @ScaledMetric(relativeTo: .caption) private var barHeight = 6.0
 
     var body: some View {
-        MetricCardView(
-            title: MonitorMessages.cardMemory, symbol: "memorychip", facts: card.facts,
-            identifier: "monitor.card.memory"
-        ) {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            CardHeader(title: MonitorMessages.cardMemory, symbol: "memorychip", pill: card.ratio)
+            Text(MonitorFormat.percent(card.percent))
+                .font(Typography.figure)
+                .foregroundStyle(.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(MonitorFormat.percent(card.percent))
-                    .figure()
-                    .accessibilityIdentifier("monitor.memory.value")
-                Text(card.caption)
-                    .font(Typography.rowDetail)
-                    .foregroundStyle(.inkSoft)
-                bar.padding(.top, Spacing.xs)
-                legend.padding(.top, Spacing.xs)
+                bar
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                    Text(MonitorMessages.cacheSize(card.cache))
+                    Spacer(minLength: Spacing.xs)
+                    Text(MonitorMessages.swapRatio(card.swap))
+                }
+                .font(Typography.caption)
+                .monospacedDigit()
+                .foregroundStyle(.inkSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             }
         }
     }
 
     /// 三段之和就是总量：已用在前，缓存接着，剩下的轨道就是空闲。
     private var bar: some View {
-        Capsule()
-            .fill(Token.shade.opacity(0.06))
-            .frame(height: barHeight)
-            .overlay(alignment: .leading) {
-                GeometryReader { proxy in
-                    HStack(spacing: 0) {
-                        Rectangle().fill(Token.accent)
-                            .frame(width: proxy.size.width * UsageTone.clamp(card.usedShare) / 100)
-                        Rectangle().fill(Token.inkMuted)
-                            .frame(width: proxy.size.width * UsageTone.clamp(card.cacheShare) / 100)
-                    }
-                }
-            }
-            .clipShape(Capsule())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(card.accessibility)
-    }
-
-    private var legend: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.md) { items }
-            VStack(alignment: .leading, spacing: Spacing.xs) { items }
-        }
-        .font(Typography.caption)
-        .foregroundStyle(.inkSoft)
-        // 条已经把三项读给读屏软件了，图例只是给看的人对色。
-        .accessibilityHidden(true)
-    }
-
-    private var items: some View {
-        ForEach(card.legend) { item in
-            HStack(spacing: Spacing.xs) {
-                Circle()
-                    .fill(color(of: item.kind))
-                    .overlay(Circle().strokeBorder(Token.shade.opacity(0.08), lineWidth: 1))
-                    .frame(width: swatch, height: swatch)
-                Text("\(item.label) \(item.size)")
+        GeometryReader { proxy in
+            HStack(spacing: 0) {
+                Rectangle().fill(Token.accent)
+                    .frame(width: proxy.size.width * UsageTone.clamp(card.usedShare) / 100)
+                Rectangle().fill(Token.inkMuted)
+                    .frame(width: proxy.size.width * UsageTone.clamp(card.cacheShare) / 100)
             }
         }
-    }
-
-    private func color(of kind: MemoryLegendItem.Kind) -> Color {
-        switch kind {
-        case .used: Token.accent
-        case .cache: Token.inkMuted
-        case .free: Token.shade.opacity(0.06)
-        }
+        .frame(height: barHeight)
+        .background(Token.shade.opacity(0.06))
+        .clipShape(Capsule())
     }
 }
 
-private struct NetworkCardView: View {
+private struct NetworkCardContent: View {
     let card: NetworkCard
 
     var body: some View {
-        MetricCardView(
-            title: MonitorMessages.cardNetwork, symbol: "network", facts: card.facts,
-            identifier: "monitor.card.network"
-        ) {
-            // 上行与下行一起选排法：一行放得下就都并排，放不下就都上下叠，免得一行并排、一行折行。
-            ViewThatFits(in: .horizontal) {
-                directions(sideBySide: true)
-                directions(sideBySide: false)
-            }
-        }
-    }
-
-    private func directions(sideBySide: Bool) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            direction(
-                MonitorMessages.down, symbol: "arrow.down", value: card.down, identifier: "monitor.network.down",
-                sideBySide: sideBySide)
-            direction(
-                MonitorMessages.up, symbol: "arrow.up", value: card.up, identifier: "monitor.network.up",
-                sideBySide: sideBySide)
-        }
-    }
-
-    private func direction(_ label: String, symbol: String, value: String, identifier: String, sideBySide: Bool)
-        -> some View
-    {
-        Group {
-            if sideBySide {
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-                    name(label, symbol: symbol)
-                    Spacer(minLength: Spacing.sm)
-                    reading(value)
-                }
-            } else {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    name(label, symbol: symbol)
-                    reading(value)
-                }
+            CardHeader(
+                title: MonitorMessages.cardNetwork, symbol: "network",
+                pill: card.tcp.map { MonitorMessages.tcpCount($0) })
+            VStack(alignment: .leading, spacing: 2) {
+                Text("↓ \(card.down)")
+                    .foregroundStyle(Token.link)
+                Text("↑ \(card.up)")
+                    .foregroundStyle(Token.success)
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // 方向与速率合成一句「下行 2.5 MB/s」；标识放在合成之后的元素上，放在里面的文字上会随合成丢掉。
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(identifier)
-    }
-
-    private func name(_ label: String, symbol: String) -> some View {
-        Label {
-            Text(label)
-        } icon: {
-            Image(systemName: symbol)
-        }
-        .font(Typography.rowDetail)
-        .foregroundStyle(.inkSoft)
-    }
-
-    private func reading(_ value: String) -> some View {
-        Text(value)
-            .font(Typography.figure)
-            .foregroundStyle(.ink)
+            .font(Typography.rowDetail.weight(.semibold).monospacedDigit())
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
+            .minimumScaleFactor(0.65)
+            Text(MonitorMessages.totalTraffic(card.total))
+                .font(Typography.caption)
+                .monospacedDigit()
+                .foregroundStyle(.inkSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+        }
     }
 }
 
-private struct DiskCardView: View {
+private struct DiskCardContent: View {
     let card: DiskCard
 
     var body: some View {
-        MetricCardView(
-            title: MonitorMessages.cardDisk, symbol: "internaldrive", facts: card.facts,
-            identifier: "monitor.card.disk"
-        ) {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                if let partition = card.partition {
-                    Text(MonitorFormat.percent(partition.percent))
-                        .figure()
-                        .accessibilityIdentifier("monitor.disk.value")
-                    Text(MonitorPresentation.diskCaption(partition))
-                        .font(Typography.rowDetail)
-                        .foregroundStyle(.inkSoft)
-                    UsageBarView(percent: partition.percent, label: MonitorMessages.usageOf(partition.mount))
-                        .padding(.top, Spacing.xs)
-                } else {
-                    Text(Format.noFigure)
-                        .figure()
-                        .accessibilityIdentifier("monitor.disk.value")
-                    Text(MonitorMessages.noPartitions)
-                        .font(Typography.rowDetail)
-                        .foregroundStyle(.inkSoft)
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            CardHeader(title: MonitorMessages.cardDisk, symbol: "internaldrive", pill: card.ratio)
+            if let partition = card.partition {
+                Text(MonitorFormat.percent(partition.percent))
+                    .font(Typography.figure)
+                    .foregroundStyle(.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    UsageBarView(
+                        percent: partition.percent, label: MonitorMessages.usageOf(partition.mount))
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                        Text(MonitorMessages.partitionLabel(partition.mount))
+                        Spacer(minLength: Spacing.xs)
+                        Text(card.iops)
+                    }
+                    .font(Typography.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.inkSoft)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
                 }
+            } else {
+                Text(Format.noFigure)
+                    .font(Typography.figure)
+                    .foregroundStyle(.ink)
+                Text(MonitorMessages.noPartitions)
+                    .font(Typography.caption)
+                    .foregroundStyle(.inkSoft)
+                    .lineLimit(2)
             }
         }
     }

@@ -85,6 +85,18 @@ struct MonitorFormatTests {
             MonitorFormat.moment(unix(in: shanghai, 11, 21) - 9 * 3600, range: .week, timeZone: utc) == "11-20 16:05")
     }
 
+    @Test("容量比例在不同单位时分开写")
+    func sizeRatio() {
+        #expect(MonitorFormat.sizeRatio(used: 3 * gib, total: 8 * gib) == "3.0 / 8.0 GB")
+        #expect(MonitorFormat.sizeRatio(used: 512 * mib, total: 2 * gib) == "512.0 MB / 2.0 GB")
+    }
+
+    @Test("核心数写法：有物理核心写 4C / 8T，读不到时只写 8T")
+    func cores() {
+        #expect(MonitorFormat.cores(physical: 4, logical: 8) == "4C / 8T")
+        #expect(MonitorFormat.cores(physical: 0, logical: 8) == "8T")
+    }
+
     // MARK: 系统
 
     @Test("系统名写发行版与版本；没有版本时不留多余的空格；发行版也读不到时退回内核名")

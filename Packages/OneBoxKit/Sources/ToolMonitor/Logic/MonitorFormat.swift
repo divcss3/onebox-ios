@@ -40,6 +40,31 @@ public enum MonitorFormat {
         }
     }
 
+    /// sizeRatio 是「3.0 / 8.0 GB」：两个容量同单位时共用一个单位，卡片上的小胶囊才放得下；单位不同或读不懂时分开放。
+    public static func sizeRatio(used: Double, total: Double) -> String {
+        let a = Format.size(used)
+        let b = Format.size(total)
+        if a == Format.noFigure || b == Format.noFigure { return "\(a) / \(b)" }
+        let parts = a.split(separator: " ")
+        guard parts.count > 1 else { return "\(a) / \(b)" }
+        let unit = parts[1]
+        return b.hasSuffix(" \(unit)") ? "\(parts[0]) / \(b)" : "\(a) / \(b)"
+    }
+
+    /// cores 是「4C / 8T」；读不到物理核心数时只写逻辑核心。
+    public static func cores(physical: Int, logical: Int) -> String {
+        physical > 0 ? "\(physical)C / \(logical)T" : "\(logical)T"
+    }
+
+    /// cpuLoad 一眼看出 CPU 此刻在不在忙：卡片底部的小字。
+    public static func cpuLoad(_ usage: Double) -> String {
+        guard usage.isFinite else { return Format.noFigure }
+        if usage < 10 { return MonitorMessages.loadIdle }
+        if usage < 50 { return MonitorMessages.loadNormal }
+        if usage < 80 { return MonitorMessages.loadBusy }
+        return MonitorMessages.loadHeavy
+    }
+
     /// system 是「debian 12.7」；发行版读不到时退回内核名（「linux」）。
     public static func system(_ host: HostInfo) -> String {
         let named = "\(host.platform) \(host.platformVersion)".trimmingCharacters(in: .whitespacesAndNewlines)

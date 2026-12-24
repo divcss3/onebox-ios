@@ -16,6 +16,11 @@ public enum ChartColor: Sendable, Equatable {
     }
 }
 
+/// ChartAxisSide 是一条曲线对应的纵轴：多数图只有左轴；机箱温湿度的双轴图把湿度放到右轴。
+public enum ChartAxisSide: Sendable, Equatable {
+    case left, right
+}
+
 /// ChartSeries 是一条曲线：数值与横轴的格子一一对应，没有读数的格子是 nil，曲线在那里断开，不拿直线冒充读数。
 public struct ChartSeries: Sendable, Identifiable, Equatable {
     public let id: String
@@ -24,13 +29,19 @@ public struct ChartSeries: Sendable, Identifiable, Equatable {
     public let values: [Double?]
     /// fill 为真时在曲线下方填一层淡色。
     public let fill: Bool
+    /// axis 是这条曲线对应的纵轴；`LineChartView` 给了右轴时才用到 `.right`。
+    public let axis: ChartAxisSide
 
-    public init(id: String, label: String, color: ChartColor, values: [Double?], fill: Bool = false) {
+    public init(
+        id: String, label: String, color: ChartColor, values: [Double?], fill: Bool = false,
+        axis: ChartAxisSide = .left
+    ) {
         self.id = id
         self.label = label
         self.color = color
         self.values = values
         self.fill = fill
+        self.axis = axis
     }
 }
 
