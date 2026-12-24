@@ -14,6 +14,8 @@ public final class CaseViewModel {
     public private(set) var failure = ""
     /// note 是传感器此刻状态的一句话；一切正常时没有话可说。
     public private(set) var note: StatusNote?
+    /// latestReading 是传感器最后一次读到的温湿度与多久之前；从没读到过时为 nil。
+    public private(set) var latestReading: CaseReading?
     /// reading 是「31.4 °C · 湿度 45.2% · 刚刚」；从没读到过读数时是空串。
     public private(set) var reading = ""
     /// labels 是横轴每一格的时刻，温度与湿度两张图共用。
@@ -134,6 +136,7 @@ public final class CaseViewModel {
             hasHistory = false
             frame = nil
             note = nil
+            latestReading = nil
             reading = ""
             labels = []
             temperature = Self.series(.temperature, values: [])
@@ -143,6 +146,7 @@ public final class CaseViewModel {
         hasHistory = true
         let nextNote = CasePresentation.describe(history)
         if note != nextNote { note = nextNote }
+        if latestReading != history.reading { latestReading = history.reading }
         let nextReading = history.reading.map(CasePresentation.describeReading) ?? ""
         if reading != nextReading { reading = nextReading }
 
@@ -161,13 +165,15 @@ public final class CaseViewModel {
             .humidity, values: CasePresentation.align(grid: grid, points: history.points, key: .humidity))
     }
 
-    /// series 造图上唯一的一条曲线：温度用主色、湿度用绿色，都填色。
+    /// series 造图上唯一的一条曲线：温度用主色并填色，湿度用绿色、走右轴且不填色（左轴温度、右轴湿度）。
     private static func series(_ key: CaseKey, values: [Double?]) -> [ChartSeries] {
         let isTemperature = key == .temperature
         return [
             ChartSeries(
-                id: isTemperature ? "temperature.value" : "humidity.value", label: CaseMessages.seriesName,
-                color: isTemperature ? .accent : .success, values: values, fill: true)
+                id: isTemperature ? "temperature.value" : "humidity.value",
+                label: isTemperature ? CaseMessages.temperatureName : CaseMessages.humidityName,
+                color: isTemperature ? .accent : .success, values: values, fill: isTemperature,
+                axis: isTemperature ? .left : .right)
         ]
     }
 }

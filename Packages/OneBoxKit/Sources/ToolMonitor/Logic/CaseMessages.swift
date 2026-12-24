@@ -14,6 +14,8 @@ public enum CaseMessages {
     public static let loadFailureTitle = "无法读取机箱温度"
     public static let refreshFailureTitle = "机箱温度刷新失败"
     public static let seriesName = "机箱"
+    public static let temperatureName = "温度"
+    public static let humidityName = "湿度"
     public static let nowLabel = "此刻"
 
     /// retryNote 把失败原因和「会继续重试」接在一起。

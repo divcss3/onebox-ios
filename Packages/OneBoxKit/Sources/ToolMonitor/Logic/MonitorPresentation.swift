@@ -1,13 +1,6 @@
 import Foundation
 import OneBoxCore
 
-/// MetricFact 是卡片底部的一行「名称：数值」。
-public struct MetricFact: Equatable, Sendable, Identifiable {
-    public let label: String
-    public let value: String
-    public var id: String { label }
-}
-
 /// UsageTone 是使用率条的颜色档位。蓝到橙到红只是辅助：数值本身永远写在旁边，不靠颜色传达。
 public enum UsageTone: Equatable, Sendable {
     case normal, warning, danger
@@ -29,43 +22,47 @@ public enum UsageTone: Equatable, Sendable {
 public struct CpuCard: Equatable, Sendable {
     public let usage: Double
     public let cores: String
-    public let facts: [MetricFact]
-}
-
-public struct MemoryLegendItem: Equatable, Sendable, Identifiable {
-    public enum Kind: Equatable, Sendable { case used, cache, free }
-    public let kind: Kind
-    public let label: String
-    public let size: String
-    public var id: String { label }
+    public let load: String
+    /// temperature 是「47.3 °C」；没有传感器时为 nil。
+    public let temperature: String?
 }
 
 public struct MemoryCard: Equatable, Sendable {
     public let percent: Double
-    public let caption: String
+    public let ratio: String
     /// usedShare 与 cacheShare 是占总量的百分比：三段之和就是总量，已用在前，缓存接着，剩下的轨道就是空闲。
     public let usedShare: Double
     public let cacheShare: Double
-    public let legend: [MemoryLegendItem]
-    public let facts: [MetricFact]
-
-    /// accessibility 是条给读屏软件的描述。
-    public var accessibility: String { legend.map { "\($0.label) \($0.size)" }.joined(separator: "，") }
+    public let barLabel: String
+    public let cache: String
+    /// swap 是「25.0%」或「未启用」。
+    public let swap: String
 }
 
 public struct NetworkCard: Equatable, Sendable {
     public let down: String
     public let up: String
-    public let facts: [MetricFact]
+    public let total: String
+    /// tcp 是连接数；系统读不到时为 nil。
+    public let tcp: Int?
 }
 
 public struct DiskCard: Equatable, Sendable {
     /// partition 是概览看的那个分区；一个都没有时为 nil。
     public let partition: Partition?
-    public let facts: [MetricFact]
+    /// ratio 是「46.0 / 100.0 GB」；没有分区时为 nil。
+    public let ratio: String?
+    public let iops: String
 }
 
-/// MonitorPresentation 把接口的读数整理成卡片上要写的字，口径逐条对应 Web 的 `OverviewCards.vue`。
+/// SpecRow 是「服务器规格」弹层里的一行。
+public struct SpecRow: Equatable, Sendable, Identifiable {
+    public let id: String
+    public let label: String
+    public let value: String
+}
+
+/// MonitorPresentation 把接口的读数整理成卡片与弹层上要写的字，口径逐条对应 Web 的 `OverviewCards.vue` 与 `MonitorView.vue`。
 /// 都是纯函数：界面只负责摆，写什么字在这里定，单元测试直接断言。
 public enum MonitorPresentation {
     /// 采样比这更旧就提示「数据已过期」：采样协程卡住了，或系统指标读不到。
@@ -77,65 +74,79 @@ public enum MonitorPresentation {
         isStale(snapshot) ? MonitorMessages.staleNote(seconds: Int(snapshot.age)) : nil
     }
 
-    /// machine 是页面顶上说这台机器的一行；读到之前什么都不写。
-    public static func machine(_ host: HostInfo) -> String {
-        [
-            host.hostname,
-            MonitorFormat.system(host),
-            host.kernel.isEmpty ? "" : MonitorMessages.kernel(host.kernel),
-            MonitorMessages.uptime(Format.duration(host.uptime)),
-        ].filter { !$0.isEmpty }.joined(separator: " · ")
+    /// pill 是顶部状态胶囊里的机器说明：主机名、在线时长与系统。
+    public static func pill(_ host: HostInfo) -> String {
+        MonitorMessages.pill(
+            host.hostname, online: Format.duration(host.uptime), system: MonitorFormat.system(host))
+    }
+
+    /// specsLabel 是顶部状态胶囊给读屏软件的名字。
+    public static func specsLabel(_ host: HostInfo) -> String {
+        MonitorMessages.specsLabel(pill(host))
+    }
+
+    /// specs 是「服务器规格」弹层里的七行，按 Web 的顺序。
+    public static func specs(_ snapshot: Snapshot) -> [SpecRow] {
+        let host = snapshot.host
+        let cpu = snapshot.cpu
+        let memory = snapshot.memory
+        let root = rootPartition(snapshot)
+        return [
+            SpecRow(id: "hostname", label: MonitorMessages.specHostname, value: host.hostname),
+            SpecRow(id: "os", label: MonitorMessages.specOs, value: MonitorFormat.system(host)),
+            SpecRow(
+                id: "kernel", label: MonitorMessages.specKernel,
+                value: host.kernel.isEmpty ? Format.noFigure : host.kernel),
+            SpecRow(
+                id: "cpu", label: MonitorMessages.specCpu,
+                value: MonitorMessages.cores(physical: cpu.physicalCores, logical: cpu.logicalCores)),
+            SpecRow(
+                id: "memory", label: MonitorMessages.specMemory,
+                value: memory.swapTotal > 0
+                    ? "\(Format.size(memory.total)) + \(Format.size(memory.swapTotal)) Swap"
+                    : Format.size(memory.total)),
+            SpecRow(
+                id: "mount", label: MonitorMessages.specMount,
+                value: root.map {
+                    "\($0.mount) · \(Format.size($0.total))（已用 \(Format.size($0.used))）"
+                } ?? Format.noFigure),
+            SpecRow(id: "uptime", label: MonitorMessages.specUptime, value: Format.duration(host.uptime)),
+        ]
     }
 
     public static func cpu(_ snapshot: Snapshot) -> CpuCard {
         let cpu = snapshot.cpu
-        var facts: [MetricFact] = []
-        // 没有传感器的机器（多数虚拟机、容器）不显示这一行，而不是显示一个假的 0。
-        if let temperature = cpu.temperature {
-            facts.append(
-                MetricFact(label: MonitorMessages.factTemperature, value: MonitorFormat.temperature(temperature)))
-        }
         return CpuCard(
             usage: cpu.usage,
-            cores: MonitorMessages.cores(physical: cpu.physicalCores, logical: cpu.logicalCores),
-            facts: facts)
+            cores: MonitorFormat.cores(physical: cpu.physicalCores, logical: cpu.logicalCores),
+            load: MonitorFormat.cpuLoad(cpu.usage),
+            temperature: cpu.temperature.map(MonitorFormat.temperature))
     }
 
     public static func memory(_ snapshot: Snapshot) -> MemoryCard {
         let memory = snapshot.memory
-        // 总量读不到时给 0：宁可条是空的，也不除以 0。
-        func share(_ bytes: Double) -> Double { memory.total > 0 ? bytes / memory.total * 100 : 0 }
-        let swap =
-            memory.swapTotal > 0
-            ? MonitorMessages.swapUsage(
-                used: Format.size(memory.swapUsed), total: Format.size(memory.swapTotal),
-                percent: MonitorFormat.percent(memory.swapPercent))
-            : MonitorMessages.swapOff
+        // 总量读不到时给 0：宁可条是空的，也不除以 0；最大值收到 100，与 Web 一致。
+        func share(_ bytes: Double) -> Double {
+            min(100, memory.total > 0 ? bytes / memory.total * 100 : 0)
+        }
         return MemoryCard(
             percent: memory.percent,
-            caption: "\(Format.size(memory.used)) / \(Format.size(memory.total))",
+            ratio: MonitorFormat.sizeRatio(used: memory.used, total: memory.total),
             usedShare: share(memory.used),
             cacheShare: share(memory.cache),
-            legend: [
-                MemoryLegendItem(kind: .used, label: MonitorMessages.legendUsed, size: Format.size(memory.used)),
-                MemoryLegendItem(kind: .cache, label: MonitorMessages.legendCache, size: Format.size(memory.cache)),
-                MemoryLegendItem(kind: .free, label: MonitorMessages.legendFree, size: Format.size(memory.free)),
-            ],
-            facts: [MetricFact(label: MonitorMessages.factSwap, value: swap)])
+            barLabel: MonitorMessages.memoryBarLabel(
+                used: Format.size(memory.used), cache: Format.size(memory.cache), free: Format.size(memory.free)),
+            cache: Format.size(memory.cache),
+            swap: memory.swapTotal > 0 ? MonitorFormat.percent(memory.swapPercent) : MonitorMessages.swapOff)
     }
 
     public static func network(_ snapshot: Snapshot) -> NetworkCard {
         let network = snapshot.network
-        var facts = [
-            MetricFact(
-                label: MonitorMessages.factTotals,
-                value: "\(Format.size(network.rxTotal)) / \(Format.size(network.txTotal))")
-        ]
-        if let connections = network.tcpEstablished {
-            facts.append(MetricFact(label: MonitorMessages.factTcp, value: String(connections)))
-        }
         return NetworkCard(
-            down: MonitorFormat.rate(network.rxRate), up: MonitorFormat.rate(network.txRate), facts: facts)
+            down: MonitorFormat.rate(network.rxRate),
+            up: MonitorFormat.rate(network.txRate),
+            total: "\(Format.size(network.rxTotal)) / \(Format.size(network.txTotal))",
+            tcp: network.tcpEstablished)
     }
 
     /// rootPartition 是概览看的分区：根分区写满了系统就出问题。没有根分区时取第一个。
@@ -146,21 +157,11 @@ public enum MonitorPresentation {
 
     public static func disk(_ snapshot: Snapshot) -> DiskCard {
         let disk = snapshot.disk
+        let partition = rootPartition(snapshot)
         return DiskCard(
-            partition: rootPartition(snapshot),
-            facts: [
-                MetricFact(
-                    label: MonitorMessages.factRead,
-                    value: "\(MonitorFormat.rate(disk.readRate)) · \(MonitorMessages.iops(disk.readIops))"),
-                MetricFact(
-                    label: MonitorMessages.factWrite,
-                    value: "\(MonitorFormat.rate(disk.writeRate)) · \(MonitorMessages.iops(disk.writeIops))"),
-            ])
-    }
-
-    /// diskCaption 是磁盘卡大数字下面的一行：挂载点与已用、总量。
-    public static func diskCaption(_ partition: Partition) -> String {
-        "\(partition.mount) · \(Format.size(partition.used)) / \(Format.size(partition.total))"
+            partition: partition,
+            ratio: partition.map { MonitorFormat.sizeRatio(used: $0.used, total: $0.total) },
+            iops: MonitorMessages.iops(disk.readIops + disk.writeIops))
     }
 }
 

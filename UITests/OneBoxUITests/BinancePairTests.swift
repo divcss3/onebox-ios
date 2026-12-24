@@ -92,6 +92,36 @@ final class BinancePairTests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: eth))
     }
 
+    /// 在交易对列表上向上滑动要能滚动整个页面：列表行的长按手势在成立前必须失败，不能截走滚动。
+    @MainActor
+    func testSwipingOnPairListScrollsPage() {
+        // 多一个折叠的标的，页面才有足够长的滚动余量：默认四个标的与两张持仓卡几乎正好一屏。
+        let app = launchTool("binance", .light, scenario: "pairs-extra")
+        let qqq = item("binance.pair.QQQUSDT", in: app)
+        XCTAssertTrue(qqq.waitForExistence(timeout: 12))
+        XCTAssertTrue(item("binance.pairs.toggle", in: app).waitForExistence(timeout: 8))
+        let card = item("binance.pairs.card", in: app)
+        let before = card.frame.minY
+        // 起止点按屏幕坐标定死：目标点若跟着滚动中的卡片走，拖到一半坐标就会挪位。
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let start = origin.withOffset(
+            CGVector(dx: card.frame.midX, dy: card.frame.minY + card.frame.height * 0.85))
+        let end = origin.withOffset(
+            CGVector(dx: card.frame.midX, dy: card.frame.minY + card.frame.height * 0.15))
+        start.press(forDuration: 0.05, thenDragTo: end)
+        let deadline = Date().addingTimeInterval(5)
+        var moved = false
+        while Date() < deadline {
+            if card.frame.minY < before - 40 {
+                moved = true
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        XCTAssertTrue(moved, "在交易对列表上滑动要能滚动页面（前 \(before)，现在 \(card.frame.minY)）")
+        XCTAssertFalse(item("binance.pair.editor.sheet.edit", in: app).exists, "滑动不打开编辑弹层")
+    }
+
     @MainActor
     func testDraggingReordersPairs() {
         // 保存请求停在半路，乐观顺序不会被下一轮静态夹具的 GET /state 冲回去。

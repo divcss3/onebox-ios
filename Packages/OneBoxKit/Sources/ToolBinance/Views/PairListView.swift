@@ -118,7 +118,7 @@ struct PairListView: View {
             )
             .frame(width: proxy.size.width, height: proxy.size.height)
             .contentShape(Rectangle())
-            .simultaneousGesture(longPressDragGesture(for: pair))
+            .gesture(dragGesture(for: pair))
         }
         .padding(.horizontal, Spacing.lg)
         .frame(height: Self.rowHeight)
@@ -147,21 +147,12 @@ struct PairListView: View {
         return CGFloat(drag.origin) * Self.rowHeight + drag.translation - CGFloat(index) * Self.rowHeight
     }
 
-    private func longPressDragGesture(for pair: BinancePair) -> some Gesture {
-        LongPressGesture(minimumDuration: 0.5)
-            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
-            .onChanged { value in
-                guard case .second(true, let dragValue) = value else { return }
-                if drag == nil { beginDrag(pair) }
-                if let dragValue { updateDrag(translation: dragValue.translation.height) }
-            }
-            .onEnded { value in
-                if case .second(true, _) = value {
-                    finishDrag()
-                } else {
-                    cancelDrag()
-                }
-            }
+    private func dragGesture(for pair: BinancePair) -> PairDragGesture {
+        PairDragGesture(
+            onBegin: { beginDrag(pair) },
+            onMove: { updateDrag(translation: $0) },
+            onEnd: { finishDrag() },
+            onCancel: { cancelDrag() })
     }
 
     private func handleTap(_ pair: BinancePair, order: Bool) {
