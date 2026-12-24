@@ -84,6 +84,47 @@ import Testing
         #expect(vm.pairOrderError == "")
     }
 
+    @Test func reorderedUsesFinalIndices() throws {
+        let pairs = try decodeReply("state.json").pairs
+        #expect(
+            BinancePairOrder.reordered(pairs, from: 0, to: 2).map(\.symbol) == [
+                "ANTUSDT", "BTCUSDT", "QQQUSDT", "SOLUSDT",
+            ])
+        #expect(
+            BinancePairOrder.reordered(pairs, from: 3, to: 1).map(\.symbol) == [
+                "QQQUSDT", "SOLUSDT", "ANTUSDT", "BTCUSDT",
+            ])
+        #expect(BinancePairOrder.reordered(pairs, from: 1, to: 1).map(\.symbol) == pairs.map(\.symbol))
+    }
+
+    @Test func pairListShowsFourAndCountsTheRest() throws {
+        let four = try decodeReply("state.json").pairs
+        #expect(BinancePairList.visible(four, expanded: false).count == 4)
+        #expect(BinancePairList.remaining(four) == 0)
+        let five = try decodeReply("state-extra.json").pairs
+        #expect(five.count == 5)
+        #expect(
+            BinancePairList.visible(five, expanded: false).map(\.symbol) == [
+                "QQQUSDT", "ANTUSDT", "BTCUSDT", "SOLUSDT",
+            ])
+        #expect(BinancePairList.remaining(five) == 1)
+        #expect(BinancePairList.visible(five, expanded: true).count == 5)
+    }
+
+    @Test func reorderPairsSendsExplicitOrder() async throws {
+        let api = ScriptedBinanceAPI()
+        api.stateReply = .success(try decodeReply("state.json"))
+        api.pairOrderReplies = [.success(try decodeReply("state-reordered.json"))]
+        let vm = BinanceViewModel(api: api)
+        await vm.load()
+        vm.reorderPairs(["ANTUSDT", "QQQUSDT", "BTCUSDT", "SOLUSDT"])
+        #expect(vm.pairs.map(\.symbol) == ["ANTUSDT", "QQQUSDT", "BTCUSDT", "SOLUSDT"])
+        #expect(await eventually { api.pairOrderRequests.count == 1 })
+        #expect(
+            api.pairOrderRequests.first
+                == BinancePairOrderRequest(symbols: ["ANTUSDT", "QQQUSDT", "BTCUSDT", "SOLUSDT"]))
+    }
+
     @Test func singlePairDoesNotMoveOrSend() async throws {
         let api = ScriptedBinanceAPI()
         api.stateReply = .success(try decodeReply("state-flat.json"))

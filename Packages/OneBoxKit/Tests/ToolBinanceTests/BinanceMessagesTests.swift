@@ -24,6 +24,8 @@ struct BinanceMessagesTests {
         #expect(BinanceMessages.priceTooPrecise(2) == "价格最多 2 位小数")
         #expect(BinanceMessages.expandDetails == "展开详情")
         #expect(BinanceMessages.collapseDetails == "收起详情")
+        #expect(BinanceMessages.expandRemainingPairs(1) == "展开其余 1 个标的")
+        #expect(BinanceMessages.collapsePairs == "收起")
     }
 
     @Test func sessionLabels() {

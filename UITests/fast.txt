@@ -56,7 +56,7 @@ OneBoxUITests/BinanceTests/testDefaultLight
 OneBoxUITests/BinanceTradeTests/testBuyLongTwoStep
 OneBoxUITests/BinanceKlineTests/testChartOpensFromPairSheet
 OneBoxUITests/BinanceStatsTests/testStatsShowTheFourPeriods
-OneBoxUITests/BinancePairTests/testDraggingInPairSortSheetMovesTheRow
+OneBoxUITests/BinancePairTests/testDraggingReordersPairs
 
 # Agent
 OneBoxUITests/AgentTests/testNewSessionShowsTheNewPage

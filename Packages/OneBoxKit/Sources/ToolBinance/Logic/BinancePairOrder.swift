@@ -14,6 +14,12 @@ public enum BinancePairOrder {
         return remaining
     }
 
+    /// reordered 把 from 处的交易对挪到 to 处（都是最终下标）：直接拖列表时用它一步得到最终顺序。
+    public static func reordered(_ pairs: [BinancePair], from: Int, to: Int) -> [BinancePair] {
+        guard from >= 0, from < pairs.count, to >= 0, to < pairs.count, from != to else { return pairs }
+        return move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to, in: pairs)
+    }
+
     /// ordered 按给定的交易对顺序排；不在名单里的（别处刚加的）按原顺序接在后面，已删掉的自然消失。
     public static func ordered(_ pairs: [BinancePair], symbols: [String]) -> [BinancePair] {
         var remaining: [String: BinancePair] = [:]

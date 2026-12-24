@@ -1,8 +1,14 @@
 import OneBoxDesign
 import SwiftUI
 
-/// PairCardView 是交易对横滑条里的一张卡片：整张卡（编辑铅笔除外）点开下单弹层，长按打开排序弹层，标题只写币种。
+/// PairCardView 是交易对列表里的一行：左边币种与时段胶囊，中间走势小图，右边最新价与涨跌幅。
+/// 点左边与中间打开编辑弹层，点右边价格区打开下单弹层；长按拖动排序由外层列表接管。
 struct PairCardView: View {
+    /// sideWidth 左右两列的固定宽度：左边留出纳指前 20 常见的五个字母代码，右边留出「000.00」与涨跌幅胶囊。
+    static let sideWidth: CGFloat = 82
+    /// chartWidth 是中间走势小图的固定宽度；左右两列等宽，所以它正好居中。
+    static let chartWidth: CGFloat = 144
+
     let pair: BinancePair
     /// sparkCloses 是最近 288 根 5 分钟 K 线的收盘价；还没读到是空数组。
     let sparkCloses: [Double]
@@ -12,102 +18,72 @@ struct PairCardView: View {
     let serverTime: Int64
     let onEdit: () -> Void
     let onOrder: () -> Void
-    let onSort: () -> Void
-
-    @State private var sortHaptic = 0
 
     private var quote: BinancePairQuote { BinancePresentation.pairQuote(pair) }
     private var sessionText: String { BinanceMessages.sessionLabel(pair.session?.type) }
 
     var body: some View {
-        OneBoxCard {
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                titleRow
-                priceRow
-                sparkline
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        HStack(spacing: 0) {
+            identity
+            Spacer(minLength: 0)
+            sparkline
+                .frame(width: Self.chartWidth)
+            Spacer(minLength: 0)
+            quoteColumn
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        // 整张卡片都能点开下单弹层；铅笔是单独的按钮，点按时先接住手势；长按弹出排序。
-        // 点按与长按写成互斥手势：分开挂时长按松手也会触发点按，把排序弹层换回下单弹层。
-        .contentShape(Rectangle())
-        .gesture(
-            LongPressGesture(minimumDuration: 0.5)
-                .exclusively(before: TapGesture())
-                .onEnded { value in
-                    switch value {
-                    case .first:
-                        sortHaptic += 1
-                        onSort()
-                    case .second:
-                        onOrder()
-                    }
-                }
-        )
-        .haptic(.medium, trigger: sortHaptic)
-        .accessibilityAction(named: Text(BinanceMessages.orderPairA11y(pair.symbol))) { onOrder() }
-        .accessibilityAction(named: Text(BinanceMessages.sortPairs)) { onSort() }
         .accessibilityElement(children: .contain)
+        .accessibilityAction(named: Text(BinanceMessages.editPairA11y(pair.symbol))) { onEdit() }
+        .accessibilityAction(named: Text(BinanceMessages.orderPairA11y(pair.symbol))) { onOrder() }
         .accessibilityIdentifier("binance.pair.\(pair.symbol)")
     }
 
-    private var titleRow: some View {
-        HStack(alignment: .center, spacing: Spacing.sm) {
+    private var identity: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(BinanceFormat.pairName(pair.symbol))
-                .font(Typography.cardTitle)
+                .font(.title3.weight(.bold))
                 .foregroundStyle(.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("binance.pair.\(pair.symbol).symbol")
             if !sessionText.isEmpty {
                 Text(sessionText)
-                    .font(Typography.caption)
+                    .font(Typography.caption.weight(.medium))
                     .foregroundStyle(.inkSoft)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, Spacing.sm)
                     .padding(.vertical, Spacing.xs)
-                    .background(Token.shade.opacity(0.08))
-                    .clipShape(Capsule())
+                    .background(Token.shade.opacity(0.08), in: .capsule)
                     .accessibilityIdentifier("binance.pair.\(pair.symbol).session")
             }
-            Spacer(minLength: Spacing.xs)
-            Button(action: onEdit) {
-                Image(systemName: "pencil")
-                    .font(Typography.rowDetail)
-                    .foregroundStyle(.ink)
-                    // 图标只有十几点见方：把可点的范围撑到够手指按，又不改变排版。
-                    .padding(Spacing.md)
-                    .contentShape(Rectangle())
-                    .padding(-Spacing.md)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(BinanceMessages.editPairA11y(pair.symbol))
-            .accessibilityIdentifier("binance.pair.\(pair.symbol).edit")
         }
+        .frame(width: Self.sideWidth, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onEdit)
     }
 
-    private var priceRow: some View {
-        HStack(alignment: .center, spacing: Spacing.xs) {
+    private var quoteColumn: some View {
+        VStack(alignment: .trailing, spacing: Spacing.xs) {
             Text(verbatim: quote.priceText)
-                .font(Typography.figure)
+                .font(Typography.figure.weight(.bold))
                 .foregroundStyle(quote.tone.color)
                 .lineLimit(1)
-                .minimumScaleFactor(0.45)
-                .layoutPriority(1)
+                .minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity, alignment: .trailing)
                 .accessibilityIdentifier("binance.pair.\(pair.symbol).price")
             Text(verbatim: quote.changeText)
-                .font(Typography.caption)
+                .font(Typography.caption.weight(.medium))
+                .foregroundStyle(quote.tone.color)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
-                .layoutPriority(2)
                 .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, Spacing.xs)
-                .background(quote.tone.chipBackground)
-                .foregroundStyle(quote.tone.color)
-                .clipShape(Capsule())
+                .background(quote.tone.chipBackground, in: .capsule)
         }
+        .frame(width: Self.sideWidth, alignment: .trailing)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onOrder)
     }
 
     /// 平仓偏移不单独占视觉位置，由小图的读屏标签念出来；编辑弹窗里仍能看和改。
@@ -136,6 +112,5 @@ struct PairCardView: View {
                     accessibilityLabel: label, identifier: identifier)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

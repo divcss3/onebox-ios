@@ -176,14 +176,19 @@ public final class BinanceViewModel {
 
     public func clearPairOrderError() { pairOrderError = "" }
 
-    /// movePair 先把本地顺序改掉再排队保存；连续拖动只保留最后一份待保存顺序，失败恢复成最近确认的顺序。
+    /// movePair 把本地顺序改到 List 的 toOffset 处，再交给 reorderPairs 乐观保存。
     public func movePair(fromOffsets: IndexSet, toOffset: Int) {
         guard pairs.count > 1 else { return }
         let next = BinancePairOrder.move(fromOffsets: fromOffsets, toOffset: toOffset, in: pairs)
-        let symbols = next.map(\.symbol)
+        reorderPairs(next.map(\.symbol))
+    }
+
+    /// reorderPairs 按给定顺序乐观更新并排队保存；连续拖动只保留最后一份待保存顺序，失败恢复成最近确认的顺序。
+    public func reorderPairs(_ symbols: [String]) {
+        guard pairs.count > 1, symbols.count == pairs.count else { return }
         guard symbols != pairs.map(\.symbol) else { return }
         pairOrderError = ""
-        pairs = next
+        pairs = BinancePairOrder.ordered(pairs, symbols: symbols)
         pairOrderPending = symbols
         pairOrderQueue = symbols
         guard !pairOrderSaving else { return }

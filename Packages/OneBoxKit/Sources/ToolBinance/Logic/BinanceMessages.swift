@@ -20,6 +20,8 @@ public enum BinanceMessages {
 
     public static func editPairA11y(_ symbol: String) -> String { "编辑 \(symbol)" }
     public static func orderPairA11y(_ symbol: String) -> String { "下单 \(symbol)" }
+    public static func movePairUpA11y(_ symbol: String) -> String { "上移 \(symbol)" }
+    public static func movePairDownA11y(_ symbol: String) -> String { "下移 \(symbol)" }
     public static let sessionPreMarket = "盘前"
     public static let sessionRegular = "盘中"
     public static let sessionAfterMarket = "盘后"
@@ -115,10 +117,12 @@ public enum BinanceMessages {
     public static let add = "添加"
     public static let cancel = "取消"
 
-    // MARK: 交易对排序
+    // MARK: 交易对列表
 
-    public static let sortPairs = "交易对排序"
-    public static let done = "完成"
+    /// expandRemainingPairs 是交易对列表折叠时底部的展开文案；iOS 独有：Web 仍按分页展示，不分折叠。
+    public static func expandRemainingPairs(_ count: Int) -> String { "展开其余 \(count) 个标的" }
+    /// collapsePairs 是展开后的收起文案。iOS 独有：Web 不分折叠。
+    public static let collapsePairs = "收起"
 
     // MARK: 成功提示
 

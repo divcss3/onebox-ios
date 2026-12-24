@@ -23,14 +23,12 @@ public struct BinanceRootView: View {
 /// 弹层里放的永远是点按那一刻建好的草稿，不会和页面上另存的一份对不上。
 private enum BinanceSheet: Identifiable {
     case pair(PairEditorDraft)
-    case sort
     case order(OrderDraft)
     case modify(ModifyOrderDraft)
 
     var id: String {
         switch self {
         case .pair(let draft): "pair-\(draft.id)"
-        case .sort: "sort"
         case .order(let draft): "order-\(draft.id.uuidString)"
         case .modify(let draft): "modify-\(draft.id)"
         }
@@ -47,6 +45,7 @@ private struct BinancePage: View {
     @State private var sheet: BinanceSheet?
     @State private var expandedPositions: Set<String> = []
     @State private var expandedOrders: Set<String> = []
+    @State private var pairDragging = false
     @State private var activeForms: [String: BinancePositionForm] = [:]
     @State private var manualCloseDrafts: [String: ManualCloseDraft] = [:]
     @State private var stopLossDrafts: [String: StopLossDraft] = [:]
@@ -90,6 +89,7 @@ private struct BinancePage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.interactively)
+        .scrollDisabled(pairDragging)
         .background(.canvas)
         .refreshable { await refreshAll() }
         .toolbar {
@@ -138,8 +138,6 @@ private struct BinancePage: View {
                     onCancel: { sheet = nil },
                     onSave: { Task { await savePair(draft) } },
                     onDelete: { Task { await deletePair(draft) } })
-            case .sort:
-                PairSortSheet(model: model, onDone: { sheet = nil })
             case .order(let draft):
                 OrderSheetView(
                     draft: draft, model: model, writesBlocked: model.writesBlocked, blockReason: model.blockReason,
@@ -155,54 +153,19 @@ private struct BinancePage: View {
         }
     }
 
-    private var pairPages: [[BinancePair]] {
-        stride(from: 0, to: model.pairs.count, by: 4).map {
-            Array(model.pairs[$0..<min($0 + 4, model.pairs.count)])
-        }
-    }
-
     private var pairRow: some View {
-        // 一页四张卡片按田字格排两列两行，横向滑动翻到下一页；不显示滚动条。
-        ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: Spacing.md) {
-                ForEach(Array(pairPages.enumerated()), id: \.offset) { _, page in
-                    pairPage(page)
-                        .containerRelativeFrame(.horizontal) { width, _ in width }
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private func pairPage(_ page: [BinancePair]) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            ForEach(Array(stride(from: 0, to: page.count, by: 2)), id: \.self) { start in
-                HStack(alignment: .top, spacing: Spacing.md) {
-                    ForEach(page[start..<min(start + 2, page.count)]) { pair in
-                        pairCard(pair)
-                    }
-                    if start + 1 >= page.count {
-                        Color.clear.frame(maxWidth: .infinity)
-                    }
-                }
-            }
-        }
-    }
-
-    private func pairCard(_ pair: BinancePair) -> some View {
-        PairCardView(
-            pair: pair,
-            sparkCloses: spark.closes[pair.symbol] ?? [],
-            sparkSession: spark.sessionSeries[pair.symbol],
+        PairListView(
+            pairs: model.pairs,
+            sparkCloses: spark.closes,
+            sparkSession: spark.sessionSeries,
             serverTime: model.state?.serverTime ?? Int64(Date().timeIntervalSince1970 * 1000),
-            onEdit: { sheet = .pair(PairEditorDraft(pair: pair)) },
-            onOrder: {
-                sheet = .order(OrderDraft(pair: pair))
-            },
-            onSort: openPairSort
+            orderError: model.pairOrderError,
+            dragging: $pairDragging,
+            onEdit: { pair in sheet = .pair(PairEditorDraft(pair: pair)) },
+            onOrder: { pair in sheet = .order(OrderDraft(pair: pair)) },
+            onReorder: { model.reorderPairs($0) },
+            onClearOrderError: { model.clearPairOrderError() }
         )
-        .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     private var showTotalPnl: Bool {
@@ -341,12 +304,6 @@ private struct BinancePage: View {
 
     private func openAddPair() {
         sheet = .pair(PairEditorDraft(pair: nil))
-    }
-
-    private func openPairSort() {
-        guard model.pairs.count > 1 else { return }
-        model.clearPairOrderError()
-        sheet = .sort
     }
 
     private func savePair(_ draft: PairEditorDraft) async {

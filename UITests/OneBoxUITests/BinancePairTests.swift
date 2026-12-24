@@ -22,7 +22,7 @@ final class BinancePairTests: XCTestCase {
     @MainActor
     func testEditPairSheetLight() {
         let app = launchTool("binance", .light)
-        tapPencil(app, "QQQUSDT")
+        tapPairToEdit(app, "QQQUSDT")
         XCTAssertTrue(app.descendants(matching: .any)["binance.pair.editor.sheet.edit"].waitForExistence(timeout: 8))
         attachScreenshot("binance-pair-editor-light-standard")
     }
@@ -30,14 +30,16 @@ final class BinancePairTests: XCTestCase {
     @MainActor
     func testEditPairSheetDark() {
         let app = launchTool("binance", .dark)
-        tapPencil(app, "QQQUSDT")
+        tapPairToEdit(app, "QQQUSDT")
         XCTAssertTrue(app.descendants(matching: .any)["binance.pair.editor.sheet.edit"].waitForExistence(timeout: 8))
         attachScreenshot("binance-pair-editor-dark-standard")
     }
 
     @MainActor
-    func testPairsSitInATwoByTwoGridPage() {
+    func testPairsStackVerticallyInOneCard() {
         let app = launchTool("binance", .light)
+        let card = item("binance.pairs.card", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 12), "交易对放在同一张卡里")
         let qqq = item("binance.pair.QQQUSDT", in: app)
         XCTAssertTrue(qqq.waitForExistence(timeout: 12))
         let ant = item("binance.pair.ANTUSDT", in: app)
@@ -46,88 +48,96 @@ final class BinancePairTests: XCTestCase {
         XCTAssertTrue(ant.exists)
         XCTAssertTrue(btc.exists)
         XCTAssertTrue(sol.exists)
-        XCTAssertEqual(qqq.frame.midY, ant.frame.midY, accuracy: 2, "第一行两张卡片")
-        XCTAssertLessThan(qqq.frame.maxX, ant.frame.minX, "卡片并排、不重叠")
-        XCTAssertEqual(btc.frame.midY, sol.frame.midY, accuracy: 2, "第二行两张卡片")
-        XCTAssertLessThan(btc.frame.maxX, sol.frame.minX, "第二行并排、不重叠")
-        XCTAssertGreaterThan(btc.frame.minY, qqq.frame.maxY, "第二行在第一行下方")
-        XCTAssertGreaterThan(qqq.frame.width, app.frame.width / 3, "田字格每张卡片约占半屏宽")
+        XCTAssertEqual(qqq.frame.midX, ant.frame.midX, accuracy: 2, "交易对竖着排一列")
+        XCTAssertEqual(ant.frame.midX, btc.frame.midX, accuracy: 2)
+        XCTAssertEqual(btc.frame.midX, sol.frame.midX, accuracy: 2)
+        XCTAssertLessThan(qqq.frame.midY, ant.frame.midY, "QQQ 在 ANT 上面")
+        XCTAssertLessThan(ant.frame.midY, btc.frame.midY, "ANT 在 BTC 上面")
+        XCTAssertLessThan(btc.frame.midY, sol.frame.midY, "BTC 在 SOL 上面")
+        XCTAssertGreaterThan(qqq.frame.width, app.frame.width * 0.7, "每行占满卡片宽度")
+        let qqqPrice = item("binance.pair.QQQUSDT.price", in: app)
+        let antPrice = item("binance.pair.ANTUSDT.price", in: app)
+        XCTAssertEqual(qqqPrice.frame.maxX, antPrice.frame.maxX, accuracy: 2, "价格靠右对齐")
+        let qqqSymbol = item("binance.pair.QQQUSDT.symbol", in: app)
+        let antSymbol = item("binance.pair.ANTUSDT.symbol", in: app)
+        XCTAssertEqual(qqqSymbol.frame.minX, antSymbol.frame.minX, accuracy: 2, "左侧币种靠左对齐")
+        let chart = item("binance.pair.QQQUSDT.offset", in: app)
+        XCTAssertEqual(chart.frame.width, 144, accuracy: 1, "走势小图固定长度")
+        XCTAssertEqual(chart.frame.midX, app.frame.midX, accuracy: 2, "走势小图在行里居中")
+        let btcChart = item("binance.pair.BTCUSDT.offset", in: app)
+        XCTAssertEqual(btcChart.frame.width, chart.frame.width, accuracy: 1, "各行小图长度一致")
+        XCTAssertEqual(btcChart.frame.midX, chart.frame.midX, accuracy: 1, "各行小图居中对齐")
+        XCTAssertFalse(item("binance.pairs.toggle", in: app).exists, "四个交易对不需要展开")
         attachScreenshot("binance-pairs-light-standard")
     }
 
     @MainActor
-    func testLongPressOpensPairSortSheet() {
-        let app = launchTool("binance", .light)
+    func testCollapsedPairsExpandAndCollapse() {
+        let app = launchTool("binance", .light, scenario: "pairs-extra")
         let qqq = item("binance.pair.QQQUSDT", in: app)
+        let sol = item("binance.pair.SOLUSDT", in: app)
         XCTAssertTrue(qqq.waitForExistence(timeout: 12))
-        qqq.press(forDuration: 0.8)
-        let sheet = item("binance.pair.sort.sheet", in: app)
-        XCTAssertTrue(sheet.waitForExistence(timeout: 8))
-        XCTAssertEqual(item("binance.pair.sort.QQQUSDT", in: app).label, "QQQ")
-        XCTAssertEqual(item("binance.pair.sort.ANTUSDT", in: app).label, "ANT")
-        XCTAssertFalse(item("binance.order.buy", in: app).exists, "长按不打开下单弹层")
-        attachScreenshot("binance-pair-sort-light-standard")
+        XCTAssertTrue(sol.exists)
+        XCTAssertFalse(item("binance.pair.ETHUSDT", in: app).exists, "折叠时不显示第五个标的")
+        let toggle = item("binance.pairs.toggle", in: app)
+        XCTAssertTrue(toggle.waitForExistence(timeout: 8))
+        XCTAssertEqual(toggle.label, "展开其余 1 个标的")
+        tapWhenSettled(toggle)
+        let eth = item("binance.pair.ETHUSDT", in: app)
+        XCTAssertTrue(eth.waitForExistence(timeout: 8))
+        XCTAssertGreaterThan(eth.frame.midY, sol.frame.midY, "展开后其余标的接在后面")
+        XCTAssertEqual(item("binance.pairs.toggle", in: app).label, "收起")
+        attachScreenshot("binance-pairs-expanded-light-standard")
+        tapWhenSettled(item("binance.pairs.toggle", in: app))
+        XCTAssertTrue(waitForDisappearance(of: eth))
     }
 
     @MainActor
-    func testPairSortSheetDark() {
-        let app = launchTool("binance", .dark)
-        let qqq = item("binance.pair.QQQUSDT", in: app)
-        XCTAssertTrue(qqq.waitForExistence(timeout: 12))
-        qqq.press(forDuration: 0.8)
-        XCTAssertTrue(item("binance.pair.sort.sheet", in: app).waitForExistence(timeout: 8))
-        attachScreenshot("binance-pair-sort-dark-standard")
-    }
-
-    @MainActor
-    func testDraggingInPairSortSheetMovesTheRow() {
+    func testDraggingReordersPairs() {
         // 保存请求停在半路，乐观顺序不会被下一轮静态夹具的 GET /state 冲回去。
         let app = launchTool("binance", .light, scenario: "sort-saving")
         let qqq = item("binance.pair.QQQUSDT", in: app)
+        let ant = item("binance.pair.ANTUSDT", in: app)
         XCTAssertTrue(qqq.waitForExistence(timeout: 12))
-        qqq.press(forDuration: 0.8)
-        XCTAssertTrue(item("binance.pair.sort.sheet", in: app).waitForExistence(timeout: 8))
-        dragSortRow("QQQUSDT", below: "ANTUSDT", in: app)
+        XCTAssertTrue(ant.exists)
+        dragRow("QQQUSDT", below: "ANTUSDT", in: app)
         let deadline = Date().addingTimeInterval(5)
         var moved = false
         while Date() < deadline {
-            if item("binance.pair.sort.ANTUSDT", in: app).frame.minY
-                < item("binance.pair.sort.QQQUSDT", in: app).frame.minY
+            if item("binance.pair.ANTUSDT", in: app).frame.midY
+                < item("binance.pair.QQQUSDT", in: app).frame.midY
             {
                 moved = true
                 break
             }
             Thread.sleep(forTimeInterval: 0.1)
         }
-        XCTAssertTrue(moved, "拖动右侧手柄后 ANT 排到 QQQ 前面")
+        XCTAssertTrue(moved, "长按直接拖动后 ANT 排到 QQQ 前面")
+        XCTAssertFalse(item("binance.order.buy", in: app).exists, "拖动排序不打开下单弹层")
+        attachScreenshot("binance-pair-drag-sorted-light-standard")
     }
 
     @MainActor
-    func testPairSortErrorStaysInTheSheet() {
+    func testPairSortErrorStaysInTheCard() {
         let app = launchTool("binance", .light, scenario: "sort-error")
         let qqq = item("binance.pair.QQQUSDT", in: app)
         XCTAssertTrue(qqq.waitForExistence(timeout: 12))
-        qqq.press(forDuration: 0.8)
-        XCTAssertTrue(item("binance.pair.sort.sheet", in: app).waitForExistence(timeout: 8))
-        dragSortRow("QQQUSDT", below: "ANTUSDT", in: app)
+        dragRow("QQQUSDT", below: "ANTUSDT", in: app)
         let error = item("binance.pair.sort.error", in: app)
         XCTAssertTrue(error.waitForExistence(timeout: 8))
         XCTAssertEqual(error.label, "交易对列表已经变化，请刷新后再排序")
     }
 
-    /// dragSortRow 从行的最右边（系统的拖动柄）按住，慢慢拖到下一行中间偏下再停一下。
+    /// dragRow 从一行的左侧按住 0.7 秒再慢慢拖到下一行偏下的位置，停一下才松手。
     @MainActor
-    private func dragSortRow(_ fromSymbol: String, below toSymbol: String, in app: XCUIApplication) {
-        let first = item("binance.pair.sort.\(fromSymbol)", in: app)
-        let second = item("binance.pair.sort.\(toSymbol)", in: app)
+    private func dragRow(_ fromSymbol: String, below toSymbol: String, in app: XCUIApplication) {
+        let first = item("binance.pair.\(fromSymbol)", in: app)
+        let second = item("binance.pair.\(toSymbol)", in: app)
         XCTAssertTrue(first.waitForExistence(timeout: 8))
         XCTAssertTrue(second.exists)
-        let cell = app.cells.containing(.staticText, identifier: "binance.pair.sort.\(fromSymbol)").firstMatch
-        let handleX = cell.exists ? cell.frame.maxX - 32 : app.frame.maxX - 58
-        let origin = app.coordinate(withNormalizedOffset: .zero)
-        let start = origin.withOffset(CGVector(dx: handleX, dy: first.frame.midY))
-        let end = origin.withOffset(CGVector(dx: handleX, dy: second.frame.midY + 28))
-        start.press(forDuration: 0.8, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+        let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5))
+        let end = second.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.85))
+        start.press(forDuration: 0.7, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
     }
 
     @MainActor
@@ -136,9 +146,9 @@ final class BinancePairTests: XCTestCase {
     }
 
     @MainActor
-    func testEditPairFromPencil() {
+    func testEditPairFromCard() {
         let app = launchTool("binance", .light)
-        tapPencil(app, "QQQUSDT")
+        tapPairToEdit(app, "QQQUSDT")
         let qty = app.descendants(matching: .any)["binance.pair.editor.qty"]
         XCTAssertTrue(qty.waitForExistence(timeout: 8))
         tapWhenSettled(app.descendants(matching: .any)["binance.pair.editor.submit"])
@@ -148,29 +158,29 @@ final class BinancePairTests: XCTestCase {
     @MainActor
     func testDeletePair() {
         let app = launchTool("binance", .light)
-        tapPencil(app, "SOLUSDT")
+        tapPairToEdit(app, "SOLUSDT")
         tapWhenSettled(app.buttons[BinanceFixtureMessages.deletePair])
         tapWhenSettled(app.buttons[BinanceFixtureMessages.confirmDelete])
         XCTAssertTrue(waitForToast("success", containing: "已删除交易对", in: app))
     }
 
-    /// tapPencil 等页面停稳（铅笔的位置连续一秒多没有动）再点它：刚启动时数据与布局还在陆续到位，
+    /// tapPairToEdit 等页面停稳（交易对标题的位置连续一秒多没有动）再点它：刚启动时数据与布局还在陆续到位，
     /// 点得太早会落在挪动之前的位置上。
     @MainActor
-    private func tapPencil(_ app: XCUIApplication, _ symbol: String) {
+    private func tapPairToEdit(_ app: XCUIApplication, _ symbol: String) {
         _ = revealPair(symbol, in: app)
-        let pencil = app.descendants(matching: .any)["binance.pair.\(symbol).edit"]
-        XCTAssertTrue(pencil.waitForExistence(timeout: 10), "要点的铅笔得先出现：\(symbol)")
-        var last = pencil.frame
+        let title = app.descendants(matching: .any)["binance.pair.\(symbol).symbol"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "要点的交易对得先出现：\(symbol)")
+        var last = title.frame
         var steady = 0
         for _ in 0..<40 {
             Thread.sleep(forTimeInterval: 0.15)
-            let now = pencil.frame
+            let now = title.frame
             steady = now == last ? steady + 1 : 0
             last = now
             if steady >= 8 { break }
         }
-        tapWhenSettled(pencil)
+        tapWhenSettled(title)
     }
 
     @MainActor
