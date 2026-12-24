@@ -18,6 +18,8 @@ struct BinanceMessagesTests {
         #expect(BinanceMessages.perpetual("BTCUSDT") == "BTCUSDT 永续")
         #expect(BinanceMessages.lastLabel == "最新价")
         #expect(BinanceMessages.stopLossSaved == "已设置止损价")
+        #expect(BinanceMessages.stopLossHint.contains("0.25 美元"))
+        #expect(BinanceMessages.orderGaugeLabel == "委托进度")
         #expect(BinanceMessages.stopLossCleared == "已清除止损价")
         #expect(BinanceMessages.priceTooPrecise(2) == "价格最多 2 位小数")
         #expect(BinanceMessages.expandDetails == "展开详情")

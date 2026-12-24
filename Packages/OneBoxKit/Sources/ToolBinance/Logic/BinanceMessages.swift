@@ -60,7 +60,7 @@ public enum BinanceMessages {
 
     public static let lossAmountLabel = "亏损金额"
     public static let saveStopLoss = "保存止损价"
-    public static let stopLossHint = "填亏损金额；到达止损价后按一键平仓偏移挂单，继续偏移 0.5 美元重挂，超过 2 美元市价平仓；留空清除。"
+    public static let stopLossHint = "填亏损金额；到达止损价后按一键平仓偏移挂单，继续偏移 0.25 美元重挂，超过 2 美元市价平仓；留空清除。"
     public static let stopLossInvalid = "请输入有效的亏损金额（例如 100）"
     public static let stopLossMustBePositive = "亏损金额要大于 0，例如 100"
     public static let stopLossTooPrecise = "亏损金额最多 2 位小数"
@@ -186,4 +186,5 @@ public enum BinanceMessages {
     public static func crossLabel(_ name: String) -> String { "订阅金叉死叉（\(name)）" }
 
     public static let gaugeLabel = "盈利进度"
+    public static let orderGaugeLabel = "委托进度"
 }

@@ -25,6 +25,10 @@ import Testing
         #expect(account.positions[1].liquidation == 9.1)
         #expect(account.orders[0].positionSide == .long)
         #expect(account.orders[0].last == 505)
+        #expect(account.orders[0].progress == 0.77)
+        #expect(account.orders[0].progressTone == .rise)
+        #expect(account.orders[1].progress == 0)
+        #expect(account.orders[1].progressTone == .neutral)
     }
 
     @Test func decodesStopLossWithPosition() throws {

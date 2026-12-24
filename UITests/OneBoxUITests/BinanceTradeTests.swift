@@ -95,6 +95,10 @@ final class BinanceTradeTests: XCTestCase {
     func testCancelOrder() {
         let app = launchTool("binance", .light)
         selectOrders(app)
+        let card = app.descendants(matching: .any)["binance.order.o123456"]
+        XCTAssertTrue(card.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["撤单"].exists, "折叠时看不到撤单按钮")
+        tapWhenSettled(card)
         let cancel = app.buttons["撤单"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 8))
         tapWhenSettled(cancel)
@@ -105,8 +109,14 @@ final class BinanceTradeTests: XCTestCase {
     func testOrdersTabLight() {
         let app = launchTool("binance", .light)
         selectOrders(app)
-        XCTAssertTrue(app.buttons["撤单"].firstMatch.waitForExistence(timeout: 8))
+        let card = app.descendants(matching: .any)["binance.order.o123456"]
+        XCTAssertTrue(card.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["撤单"].exists, "折叠的委托卡不直接露出撤单")
         attachScreenshot("binance-orders-light-standard")
+        reveal(card, in: app)
+        tapWhenSettled(card)
+        XCTAssertTrue(app.buttons["撤单"].firstMatch.waitForExistence(timeout: 8))
+        attachScreenshot("binance-order-expanded-light-standard")
     }
 
     @MainActor
@@ -199,6 +209,9 @@ final class BinanceTradeTests: XCTestCase {
     func testModifyOrderPrice() {
         let app = launchTool("binance", .light)
         selectOrders(app)
+        let card = app.descendants(matching: .any)["binance.order.o123456"]
+        XCTAssertTrue(card.waitForExistence(timeout: 8))
+        tapWhenSettled(card)
         let price = app.descendants(matching: .any)["binance.order.o123456.editPrice"]
         reveal(price, in: app)
         tapWhenSettled(price)

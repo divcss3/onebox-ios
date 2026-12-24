@@ -104,6 +104,8 @@
           "time": 1766077000000,
           "mark": 505.0,
           "last": 505.0,
+          "progress": 0.77,
+          "progress_tone": "rise",
           "price_decimals": 2,
           "qty_decimals": 2
         },
@@ -119,6 +121,8 @@
           "time": 1766073522000,
           "mark": 96500.0,
           "last": 96500.0,
+          "progress": 0,
+          "progress_tone": "neutral",
           "price_decimals": 1,
           "qty_decimals": 3
         }

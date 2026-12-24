@@ -24,4 +24,18 @@ public struct BinanceGauge: Sendable, Equatable {
         }
         return BinanceGauge(fraction: 0, tone: .neutral, text: "暂无盈亏进度")
     }
+
+    /// make 按后端算好的委托进度与颜色语义拼旁白：0 是没朝委托价移动，灰色空条。
+    public static func make(order: BinanceOrder) -> BinanceGauge {
+        let fraction = min(1, max(0, order.progress))
+        let tone: BinanceTone
+        switch order.progressTone {
+        case .rise: tone = fraction > 0 ? .rise : .neutral
+        case .fall: tone = fraction > 0 ? .fall : .neutral
+        case .neutral: tone = .neutral
+        }
+        let percentage = Int((fraction * 100).rounded())
+        let text = fraction > 0 ? "已到委托进度的 \(percentage)%" : "暂无委托进度"
+        return BinanceGauge(fraction: fraction, tone: tone, text: text)
+    }
 }

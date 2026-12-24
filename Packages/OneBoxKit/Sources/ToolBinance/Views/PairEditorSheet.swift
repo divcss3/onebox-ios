@@ -28,9 +28,9 @@ final class PairEditorDraft: Identifiable {
             editing = false
             originalSymbol = nil
             symbol = ""
-            qty = "10"
-            offset = "1"
-            spread = "1"
+            qty = "1"
+            offset = "0.05"
+            spread = "5"
         }
     }
 

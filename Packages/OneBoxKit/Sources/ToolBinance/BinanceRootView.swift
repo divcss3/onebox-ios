@@ -46,6 +46,7 @@ private struct BinancePage: View {
     @State private var spark: BinanceSparkModel
     @State private var sheet: BinanceSheet?
     @State private var expandedPositions: Set<String> = []
+    @State private var expandedOrders: Set<String> = []
     @State private var activeForms: [String: BinancePositionForm] = [:]
     @State private var manualCloseDrafts: [String: ManualCloseDraft] = [:]
     @State private var stopLossDrafts: [String: StopLossDraft] = [:]
@@ -125,7 +126,10 @@ private struct BinancePage: View {
         }
         .onChange(of: model.selectedTab) { _, _ in clearPositionForms() }
         .onChange(of: model.positions) { _, positions in syncPositionDrafts(positions) }
-        .onChange(of: model.orders) { _, orders in syncModifyDraft(orders) }
+        .onChange(of: model.orders) { _, orders in
+            syncModifyDraft(orders)
+            syncExpandedOrders(orders)
+        }
         .sheet(item: $sheet) { present in
             switch present {
             case .pair(let draft):
@@ -256,6 +260,8 @@ private struct BinancePage: View {
                     ForEach(model.orders) { order in
                         OrderCardView(
                             order: order, writesBlocked: model.writesBlocked, busy: model.busy,
+                            detailsOpen: expandedOrders.contains(order.id),
+                            onToggleDetails: { toggleOrderDetails(order.id) },
                             onCancel: {
                                 Task {
                                     await model.cancel(
@@ -422,6 +428,22 @@ private struct BinancePage: View {
         for position in positions {
             manualCloseDrafts[position.id]?.update(last: position.last, maxQty: position.qty)
             stopLossDrafts[position.id]?.update(entry: position.entry, qty: position.qty)
+        }
+    }
+
+    private func syncExpandedOrders(_ orders: [BinanceOrder]) {
+        let ids = Set(orders.map(\.id))
+        let kept = Set(expandedOrders.filter { ids.contains($0) })
+        if kept != expandedOrders {
+            expandedOrders = kept
+        }
+    }
+
+    private func toggleOrderDetails(_ id: String) {
+        if expandedOrders.contains(id) {
+            expandedOrders.remove(id)
+        } else {
+            expandedOrders.insert(id)
         }
     }
 

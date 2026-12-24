@@ -1,11 +1,14 @@
 import OneBoxDesign
 import SwiftUI
 
-/// OrderCardView 是一张委托卡。
+/// OrderCardView 是一张委托卡：折叠时显示合约、标签、时间与委托进度条，点卡片展开详情，
+/// 详情里放委托价格数量（普通限价单可点开修改）与撤单按钮。
 struct OrderCardView: View {
     let order: BinanceOrder
     let writesBlocked: Bool
     let busy: BinanceBusy?
+    let detailsOpen: Bool
+    let onToggleDetails: () -> Void
     let onCancel: () -> Void
     let onEdit: (BinanceOrderEditField) -> Void
 
@@ -13,23 +16,54 @@ struct OrderCardView: View {
         order.side == .buy ? .rise : .fall
     }
 
+    private var gauge: BinanceGauge { BinanceGauge.make(order: order) }
+
+    private var toggleActionName: String {
+        detailsOpen ? BinanceMessages.collapseDetails : BinanceMessages.expandDetails
+    }
+
     var body: some View {
-        OneBoxCard {
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                header
-                OrderCardMetrics(
-                    order: order, editable: BinanceOrderEdit.isEditable(order),
-                    canEdit: !writesBlocked && busy == nil, onEdit: onEdit)
-                OneBoxButton(BinanceMessages.cancelOrder, variant: .secondary, isLoading: busy == .cancel) {
-                    onCancel()
+        OneBoxCard(padded: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                summary
+                if detailsOpen {
+                    details
                 }
-                .disabled(writesBlocked || busy != nil)
-                .accessibilityIdentifier("binance.order.\(order.id).cancel")
             }
         }
         // 卡片要是一个容器：不然这个标识会落到每个没有自己标识的子元素上，卡片里的按钮就按不到了。
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("binance.order.\(order.id)")
+        .accessibilityAction(named: Text(toggleActionName)) { onToggleDetails() }
+    }
+
+    /// summary 是折叠时看到的整块：合约、标签、时间与进度条，点它展开或收起详情。
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            header
+            GaugeBarView(gauge: gauge, label: BinanceMessages.orderGaugeLabel)
+                .accessibilityIdentifier("binance.order.\(order.id).gauge")
+        }
+        .padding(Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { onToggleDetails() }
+    }
+
+    /// details 是展开后的委托价格、数量（普通限价单可点开修改）与撤单按钮。
+    private var details: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            OrderCardMetrics(
+                order: order, editable: BinanceOrderEdit.isEditable(order),
+                canEdit: !writesBlocked && busy == nil, onEdit: onEdit)
+            OneBoxButton(BinanceMessages.cancelOrder, variant: .secondary, isLoading: busy == .cancel) {
+                onCancel()
+            }
+            .disabled(writesBlocked || busy != nil)
+            .accessibilityIdentifier("binance.order.\(order.id).cancel")
+        }
+        .padding(.horizontal, Spacing.lg)
+        .padding(.bottom, Spacing.lg)
     }
 
     /// header 是合约、标签与时间一行。
@@ -56,7 +90,7 @@ struct OrderCardView: View {
     }
 }
 
-/// OrderCardMetrics 是委托卡中间的两列读数区；普通限价单的价格与数量可点开修改。
+/// OrderCardMetrics 是展开后的两列读数区；普通限价单的价格与数量可点开修改。
 private struct OrderCardMetrics: View {
     let order: BinanceOrder
     let editable: Bool

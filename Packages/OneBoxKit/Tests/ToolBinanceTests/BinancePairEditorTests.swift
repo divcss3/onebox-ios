@@ -14,9 +14,12 @@ import Testing
 
     @Test func addingAppendsUSDTToTheTypedBaseName() throws {
         let draft = PairEditorDraft(pair: nil)
+        #expect(draft.qty == "1")
+        #expect(draft.offset == "0.05")
+        #expect(draft.spread == "5")
         draft.symbol = " eth "
         let body = try #require(draft.writeBody())
-        #expect(body == BinancePairWrite(symbol: "ETHUSDT", qty: 10, offset: 1, spread: 1))
+        #expect(body == BinancePairWrite(symbol: "ETHUSDT", qty: 1, offset: 0.05, spread: 5))
         draft.symbol = "ethusdt"
         #expect(draft.writeBody()?.symbol == "ETHUSDT")
     }

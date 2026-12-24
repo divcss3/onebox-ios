@@ -154,6 +154,13 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
     }
 }
 
+/// BinanceOrderProgressTone 是委托进度条的颜色语义：盈利方向红、亏损方向绿、还没动是中性。
+public enum BinanceOrderProgressTone: String, Sendable, Equatable, Decodable {
+    case rise
+    case fall
+    case neutral
+}
+
 /// BinanceOrder 是一张委托或条件单。
 public struct BinanceOrder: Sendable, Equatable, Decodable, Identifiable {
     public let id: String
@@ -167,6 +174,8 @@ public struct BinanceOrder: Sendable, Equatable, Decodable, Identifiable {
     public let time: Int64
     public let mark: Double
     public let last: Double?
+    public let progress: Double
+    public let progressTone: BinanceOrderProgressTone
     public let priceDecimals: Int
     public let qtyDecimals: Int
 
@@ -182,6 +191,8 @@ public struct BinanceOrder: Sendable, Equatable, Decodable, Identifiable {
         case time
         case mark
         case last
+        case progress
+        case progressTone = "progress_tone"
         case priceDecimals = "price_decimals"
         case qtyDecimals = "qty_decimals"
     }
@@ -199,6 +210,8 @@ public struct BinanceOrder: Sendable, Equatable, Decodable, Identifiable {
         time = try c.decode(Int64.self, forKey: .time)
         mark = try c.decode(Double.self, forKey: .mark)
         last = try c.decodeIfPresent(Double.self, forKey: .last)
+        progress = try c.decodeIfPresent(Double.self, forKey: .progress) ?? 0
+        progressTone = try c.decodeIfPresent(BinanceOrderProgressTone.self, forKey: .progressTone) ?? .neutral
         priceDecimals = try c.decodeIfPresent(Int.self, forKey: .priceDecimals) ?? 2
         qtyDecimals = try c.decodeIfPresent(Int.self, forKey: .qtyDecimals) ?? 2
     }
