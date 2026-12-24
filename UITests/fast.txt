@@ -43,7 +43,6 @@ OneBoxUITests/RewardsEditTests/testAddFormLight
 
 # 服务器监控
 OneBoxUITests/MonitorTests/testDefaultLight
-OneBoxUITests/MonitorTests/testDetailTabs
 
 # 基金
 OneBoxUITests/FundTests/testDefaultLight

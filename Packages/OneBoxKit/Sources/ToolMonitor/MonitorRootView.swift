@@ -20,12 +20,11 @@ public struct MonitorRootView: View {
     }
 }
 
-/// MonitorPage 是整页：读取失败与过期的提示，然后是资源概览、趋势、机箱、电量与明细；电源在导航栏右侧。
+/// MonitorPage 是整页：读取失败与过期的提示，然后是资源概览、趋势、机箱与电量；电源在导航栏右侧。
 /// 页面骨架只关心「读到过没有」与失败原因；每秒一变的读数与曲线由各节自己读视图模型，所以骨架不会每秒重画。
 private struct MonitorPage: View {
     @State private var model: MonitorViewModel
     @State private var powerModel: PowerViewModel
-    private let processes: any ProcessAPI
     private let caseSensor: any CaseAPI
     private let meter: any MeterAPI
     private let context: ToolContext
@@ -34,7 +33,6 @@ private struct MonitorPage: View {
         let api = LiveMonitorAPI(client: context.api)
         _model = State(initialValue: MonitorViewModel(api: api))
         _powerModel = State(initialValue: PowerViewModel(api: api, context: context))
-        processes = api
         caseSensor = api
         meter = LiveMeterAPI(client: context.api)
         self.context = context
@@ -55,7 +53,6 @@ private struct MonitorPage: View {
                 // 机箱与电量是折叠的：展开才造它们的视图模型、才向服务器要数据。
                 CaseSectionView(api: caseSensor)
                 MeterSectionView(api: meter)
-                DetailsSectionView(model: model, processes: processes)
             }
         }
         .toolbar {

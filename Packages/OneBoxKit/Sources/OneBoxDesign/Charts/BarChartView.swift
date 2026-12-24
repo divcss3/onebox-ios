@@ -84,8 +84,8 @@ public struct BarChartView: View {
         .chartLegend(.hidden)
         .chartOverlay { proxy in
             TimeAxisOverlay(
-                proxy: proxy, labels: labels, ticks: ticks, layout: .centered, band: axisBand, gap: Self.axisGap,
-                selection: $selection)
+                proxy: proxy, labels: labels, tickLimit: tickLimit, layout: .centered, band: axisBand,
+                gap: Self.axisGap, selection: $selection)
         }
         .frame(height: plotHeight)
         // 整张图对读屏软件是一句话：画出来的柱子没有文字可读。

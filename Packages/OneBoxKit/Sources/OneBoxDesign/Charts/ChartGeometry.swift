@@ -104,6 +104,54 @@ public enum ChartGeometry {
         return result
     }
 
+    /// axisTicks 在 count 个格子里挑出横轴上摆得下的刻度：从 limit 个开始逐个减少，直到相邻标签都留得出 gap。
+    /// 首尾仍按 `layout` 与 `pinsEnds` 的贴边对齐规则摆，中间居中；`labelWidths` 是每一格文字的估算宽度（点）。
+    /// 手机上一个标签写着完整日期时，四个刻度会互相压住，退成首尾加中间三个就清楚了。
+    public static func axisTicks(
+        count: Int, limit: Int, layout: AxisLayout, pinsEnds: Bool = false,
+        labelWidths: [Double], plotWidth: Double, gap: Double = 8
+    ) -> [Int] {
+        guard count > 0, limit > 0, plotWidth > 0 else { return [] }
+        for shown in stride(from: min(limit, count), through: 1, by: -1) {
+            let indices = tickIndices(count: count, limit: shown)
+            if fits(
+                indices, count: count, layout: layout, pinsEnds: pinsEnds,
+                labelWidths: labelWidths, plotWidth: plotWidth, gap: gap)
+            {
+                return indices
+            }
+        }
+        return [0]
+    }
+
+    /// fits 按与 `TimeAxisOverlay` 相同的对齐方式检查这些刻度是否都落在绘图区里、两两之间至少留出 `gap`。
+    private static func fits(
+        _ indices: [Int], count: Int, layout: AxisLayout, pinsEnds: Bool,
+        labelWidths: [Double], plotWidth: Double, gap: Double
+    ) -> Bool {
+        var frames: [(min: Double, max: Double)] = []
+        let edge = (layout == .spread || pinsEnds) && indices.count > 1
+        for (position, index) in indices.enumerated() {
+            let width = labelWidths.indices.contains(index) ? max(0, labelWidths[index]) : 0
+            let x = plotWidth * fraction(of: index, count: count, layout: layout)
+            let frame: (min: Double, max: Double)
+            if edge && position == 0 {
+                frame = (x, x + width)
+            } else if edge && position == indices.count - 1 {
+                frame = (x - width, x)
+            } else {
+                frame = (x - width / 2, x + width / 2)
+            }
+            frames.append(frame)
+        }
+        guard let first = frames.first, let last = frames.last else { return false }
+        if edge && (first.min < -0.001 || last.max > plotWidth + 0.001) { return false }
+        for index in 1..<frames.count where frames[index].min - frames[index - 1].max < gap {
+            return false
+        }
+        return true
+    }
+
     /// fraction 是第 `index` 格在绘图区宽度里的位置（0 到 1）：折线铺满整个绘图区，柱图的柱子在各自那一等分的正中。
     public static func fraction(of index: Int, count: Int, layout: AxisLayout) -> Double {
         switch layout {

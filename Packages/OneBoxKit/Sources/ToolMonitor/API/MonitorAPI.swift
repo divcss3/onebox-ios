@@ -11,13 +11,8 @@ public protocol MonitorAPI: Sendable {
     func history(range: HistoryRange, since: Int?) async throws -> History
 }
 
-/// ProcessAPI 是进程表的读取。
-public protocol ProcessAPI: Sendable {
-    func processes(_ query: ProcessQuery, limit: Int) async throws -> ProcessList
-}
-
 /// LiveMonitorAPI 走 `APIClient` 调后端。
-public struct LiveMonitorAPI: MonitorAPI, ProcessAPI {
+public struct LiveMonitorAPI: MonitorAPI {
     let client: APIClient
 
     public init(client: APIClient) { self.client = client }
@@ -30,15 +25,5 @@ public struct LiveMonitorAPI: MonitorAPI, ProcessAPI {
         var query = [URLQueryItem(name: "range", value: range.rawValue)]
         if let since { query.append(URLQueryItem(name: "since", value: String(since))) }
         return try await client.get("/monitor/history", query: query)
-    }
-
-    /// processes 的搜索词原样交给 `APIClient`，它按 `encodeURIComponent` 的规则编码（空格是 `%20`、`+` 是 `%2B`）；空串不带 `q`。
-    public func processes(_ query: ProcessQuery, limit: Int) async throws -> ProcessList {
-        var items = [
-            URLQueryItem(name: "sort", value: query.sort.rawValue),
-            URLQueryItem(name: "limit", value: String(limit)),
-        ]
-        if !query.q.isEmpty { items.append(URLQueryItem(name: "q", value: query.q)) }
-        return try await client.get("/monitor/processes", query: items)
     }
 }

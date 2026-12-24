@@ -133,6 +133,47 @@ struct ChartGeometryTests {
         #expect(ChartGeometry.tickIndices(count: 300, limit: 0).isEmpty)
     }
 
+    @Test("日期标签太长时自动少写几个：四个摆不下就退成首尾加中间三个")
+    func axisTicksDropsLabelsThatWouldOverlap() {
+        let labels = Array(repeating: 72.6, count: 2016)
+        let ticks = ChartGeometry.axisTicks(
+            count: 2016, limit: 4, layout: .spread, labelWidths: labels, plotWidth: 300, gap: 8)
+
+        #expect(ticks.count == 3)
+        #expect(ticks.first == 0)
+        #expect(ticks.last == 2015)
+    }
+
+    @Test("标签短、摆得下时四个刻度都留着")
+    func axisTicksKeepsAllThatFit() {
+        let labels = Array(repeating: 25.0, count: 300)
+        let ticks = ChartGeometry.axisTicks(
+            count: 300, limit: 4, layout: .spread, labelWidths: labels, plotWidth: 300, gap: 8)
+
+        #expect(ticks == ChartGeometry.tickIndices(count: 300, limit: 4))
+    }
+
+    @Test("窄到三个都放不下时只写首尾两个，仍按贴边对齐算")
+    func axisTicksFallsBackToTheEnds() {
+        let labels = Array(repeating: 120.0, count: 2016)
+        let ticks = ChartGeometry.axisTicks(
+            count: 2016, limit: 4, layout: .spread, labelWidths: labels, plotWidth: 300, gap: 8)
+
+        #expect(ticks == [0, 2015])
+    }
+
+    @Test("柱图按每根柱子的正中摆字：四个摆不下就退成首尾两个；连一个都放不下时仍留第一格")
+    func axisTicksForCenteredLayout() {
+        let labels = Array(repeating: 44.0, count: 4)
+        let ticks = ChartGeometry.axisTicks(
+            count: 4, limit: 4, layout: .centered, labelWidths: labels, plotWidth: 200, gap: 8)
+        #expect(ticks == [0, 3])
+
+        let impossible = ChartGeometry.axisTicks(
+            count: 4, limit: 4, layout: .centered, pinsEnds: true, labelWidths: labels, plotWidth: 10, gap: 8)
+        #expect(impossible == [0])
+    }
+
     // MARK: 点一下选读数
 
     @Test("横坐标按绘图区宽度线性换成时间格，四舍五入")

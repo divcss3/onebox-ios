@@ -4,7 +4,7 @@ import Testing
 
 @testable import ToolMonitor
 
-/// 逐条对应 Web 的 `OverviewCards.test.ts`、`DetailTabs.test.ts`、`ProcessTable.test.ts` 与 `MonitorView.test.ts` 里关于「写什么字」的断言。
+/// 逐条对应 Web 的 `OverviewCards.test.ts` 与 `MonitorView.test.ts` 里关于「写什么字」的断言。
 struct MonitorPresentationTests {
     // MARK: 页面顶上的机器与过期提示
 
@@ -145,8 +145,8 @@ struct MonitorPresentationTests {
                 "disk.partitions",
                 [
                     [
-                        "mount": "/boot", "device": "/dev/sda1", "fstype": "ext4", "total": 0.5 * gib,
-                        "used": 0.1 * gib, "free": 0.4 * gib, "percent": 20, "inode_percent": 1,
+                        "mount": "/boot", "total": 0.5 * gib,
+                        "used": 0.1 * gib, "percent": 20,
                     ] as JSONObject
                 ])
         }
@@ -191,118 +191,7 @@ struct MonitorPresentationTests {
         #expect(UsageTone.of(.nan) == .normal)
     }
 
-    // MARK: 明细
-
-    @Test("磁盘分区逐个列出设备、类型、用了多少与剩多少")
-    func partitionRows() throws {
-        let rows = MonitorPresentation.partitionRows(try makeSnapshot())
-        #expect(
-            rows == [
-                PartitionRow(
-                    mount: "/boot", device: "/dev/sda1", fstype: "ext4", percent: 20, percentText: "20.0%",
-                    usage: "102.4 MB / 512.0 MB", free: "409.6 MB", inode: "1.0%"),
-                PartitionRow(
-                    mount: "/", device: "/dev/sda2", fstype: "ext4", percent: 46, percentText: "46.0%",
-                    usage: "46.0 GB / 100.0 GB", free: "54.0 GB", inode: "12.5%"),
-                PartitionRow(
-                    mount: "/data", device: "/dev/sdb1", fstype: "xfs", percent: 20, percentText: "20.0%",
-                    usage: "100.0 GB / 500.0 GB", free: "400.0 GB", inode: "—"),
-            ])
-        #expect(rows.map(\.id) == ["/boot", "/", "/data"])
-    }
-
-    @Test("网络接口逐个列出状态、地址、速率与累计")
-    func interfaceRows() throws {
-        let rows = MonitorPresentation.interfaceRows(try makeSnapshot())
-        #expect(
-            rows == [
-                InterfaceRow(
-                    name: "eth0", countedNote: "计入总量", status: "启用", addresses: ["192.168.1.2/24", "fe80::1/64"],
-                    rate: "1.5 MB/s / 340.0 KB/s", totals: "12.0 GB / 3.0 GB", macMtu: "02:42:ac:11:00:02 · 1500"),
-                InterfaceRow(
-                    name: "docker0", countedNote: "不计入总量", status: "停用", addresses: [],
-                    rate: "0 B/s / 0 B/s", totals: "0 B / 0 B", macMtu: "— · 1500"),
-            ])
-    }
-
-    @Test("主机硬件逐项描述这台机器")
-    func hostFacts() throws {
-        let facts = MonitorPresentation.hostFacts(try makeSnapshot())
-        #expect(
-            facts.map { [$0.label, $0.value] } == [
-                ["主机名", "box-1"], ["操作系统", "debian 12.7"], ["内核", "6.1.0-26-amd64"], ["架构", "x86_64"],
-                ["虚拟化", "—"], ["处理器", "Intel(R) Xeon(R) CPU"], ["核心", "4 物理 · 8 逻辑"], ["内存", "8.0 GB"],
-                ["交换区", "2.0 GB"], ["已运行", "3 天 4 小时"],
-            ])
-    }
-
-    @Test("写出在什么里面运行，系统名退回内核名，读不到的写破折号或不写")
-    func hostFactsWithGaps() throws {
-        let snapshot = try makeSnapshot {
-            $0.set("host.platform", "")
-            $0.set("host.platform_version", "")
-            $0.set("host.virtualization", "kvm")
-            $0.set("cpu.model", "")
-            $0.set("cpu.physical_cores", 0)
-            $0.set("memory.swap_total", 0)
-        }
-        let facts = Dictionary(
-            uniqueKeysWithValues: MonitorPresentation.hostFacts(snapshot).map { ($0.label, $0.value) })
-        #expect(facts["操作系统"] == "linux")
-        #expect(facts["虚拟化"] == "kvm")
-        #expect(facts["处理器"] == "—")
-        #expect(facts["核心"] == "8 逻辑")
-        #expect(facts["交换区"] == "未启用")
-    }
-
-    // MARK: 进程
-
-    @Test("没有搜索条件时写共多少个，有进程在运行再加上运行数")
-    func processSummary() {
-        #expect(
-            MonitorPresentation.processSummary(makeProcessList([makeProcess(1), makeProcess(2, state: "running")]))
-                == "共 2 个 · 运行 1 个")
-    }
-
-    @Test("读不到状态的系统上运行数恒为零，这时不写它，免得误导")
-    func processSummaryHidesAZeroRunningCount() {
-        #expect(MonitorPresentation.processSummary(makeProcessList([makeProcess(1), makeProcess(2)])) == "共 2 个")
-    }
-
-    @Test("搜索时写匹配多少个、一共多少个")
-    func processSummaryWhenSearching() {
-        let list = makeProcessList([makeProcess(842, name: "nginx")], total: 3, matched: 1)
-        #expect(MonitorPresentation.processSummary(list) == "匹配 1 个，共 3 个")
-    }
-
-    @Test("只显示了前几个时提示缩小范围，免得人以为其余的不存在")
-    func processTruncation() {
-        let truncated = makeProcessList([makeProcess(1), makeProcess(2)], total: 300, matched: 300)
-        #expect(MonitorPresentation.processTruncatedNote(truncated) == "只显示前 2 个，输入进程名或 PID 可以缩小范围")
-        #expect(MonitorPresentation.processTruncatedNote(makeProcessList([makeProcess(1)])) == nil)
-    }
-
-    @Test("每一行进程：状态译成中文，CPU 与内存是百分比，常驻内存是大小")
-    func processRows() {
-        let list = makeProcessList([
-            makeProcess(1, name: "systemd", state: "sleep", cpu: 0.1, mem: 0.2, rss: 12 * mib),
-            makeProcess(842, name: "nginx", user: "www-data", state: "running", cpu: 12.3, mem: 1.5, rss: 150 * mib),
-            makeProcess(7, name: "legacy", state: ""),
-        ])
-        let rows = MonitorPresentation.processRows(list)
-        #expect(
-            rows == [
-                ProcessRow(
-                    pid: 1, name: "systemd", user: "root", state: "睡眠", cpu: "0.1%", mem: "0.2%", rss: "12.0 MB"),
-                ProcessRow(
-                    pid: 842, name: "nginx", user: "www-data", state: "运行", cpu: "12.3%", mem: "1.5%",
-                    rss: "150.0 MB"),
-                ProcessRow(pid: 7, name: "legacy", user: "root", state: "—", cpu: "1.2%", mem: "0.5%", rss: "40.0 MB"),
-            ])
-        #expect(rows.map(\.id) == [1, 842, 7])
-    }
-
-    // MARK: 范围与排序
+    // MARK: 范围
 
     @Test("四个范围的名字、时长说明与秒数")
     func rangeLabels() {
@@ -316,11 +205,6 @@ struct MonitorPresentationTests {
         for range in HistoryRange.allCases {
             #expect(range.seconds % stepSeconds(of: range) == 0, "\(range)")
         }
-    }
-
-    @Test("四种排序的名字")
-    func sortLabels() {
-        #expect(ProcessSort.allCases.map(\.label) == ["CPU", "内存", "PID", "名称"])
     }
 
     // MARK: 趋势

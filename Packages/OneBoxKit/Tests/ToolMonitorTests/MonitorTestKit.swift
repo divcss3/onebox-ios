@@ -34,11 +34,10 @@ func snapshotJSON() -> JSONObject {
         "age": 0,
         "host": [
             "hostname": "box-1", "os": "linux", "platform": "debian", "platform_version": "12.7",
-            "kernel": "6.1.0-26-amd64", "arch": "x86_64", "virtualization": "",
-            "uptime": 3 * 86_400 + 4 * 3600 + 5 * 60,
+            "kernel": "6.1.0-26-amd64", "uptime": 3 * 86_400 + 4 * 3600 + 5 * 60,
         ] as JSONObject,
         "cpu": [
-            "model": "Intel(R) Xeon(R) CPU", "physical_cores": 4, "logical_cores": 8, "usage": 33.3, "user": 20.1,
+            "physical_cores": 4, "logical_cores": 8, "usage": 33.3, "user": 20.1,
             "system": 10.2, "per_core": [10, 20, 30, 40, 50, 60, 70, 80],
             "temperature": 47.3,
         ] as JSONObject,
@@ -49,32 +48,18 @@ func snapshotJSON() -> JSONObject {
         "network": [
             "rx_rate": 1.5 * mib, "tx_rate": 340.0 * 1024, "rx_total": 12 * gib, "tx_total": 3 * gib,
             "tcp_established": 42,
-            "interfaces": [
-                [
-                    "name": "eth0", "up": true, "addresses": ["192.168.1.2/24", "fe80::1/64"],
-                    "mac": "02:42:ac:11:00:02", "mtu": 1500, "counted": true, "rx_rate": 1.5 * mib,
-                    "tx_rate": 340.0 * 1024, "rx_total": 12 * gib, "tx_total": 3 * gib,
-                ] as JSONObject,
-                [
-                    "name": "docker0", "up": false, "addresses": [String](), "mac": "", "mtu": 1500,
-                    "counted": false, "rx_rate": 0, "tx_rate": 0, "rx_total": 0, "tx_total": 0,
-                ] as JSONObject,
-            ],
         ] as JSONObject,
         "disk": [
             "read_rate": 2 * mib, "write_rate": 512.0 * 1024, "read_iops": 120.4, "write_iops": 33,
             "partitions": [
                 [
-                    "mount": "/boot", "device": "/dev/sda1", "fstype": "ext4", "total": 0.5 * gib,
-                    "used": 0.1 * gib, "free": 0.4 * gib, "percent": 20, "inode_percent": 1,
+                    "mount": "/boot", "total": 0.5 * gib, "used": 0.1 * gib, "percent": 20,
                 ] as JSONObject,
                 [
-                    "mount": "/", "device": "/dev/sda2", "fstype": "ext4", "total": 100 * gib, "used": 46 * gib,
-                    "free": 54 * gib, "percent": 46, "inode_percent": 12.5,
+                    "mount": "/", "total": 100 * gib, "used": 46 * gib, "percent": 46,
                 ] as JSONObject,
                 [
-                    "mount": "/data", "device": "/dev/sdb1", "fstype": "xfs", "total": 500 * gib,
-                    "used": 100 * gib, "free": 400 * gib, "percent": 20, "inode_percent": NSNull(),
+                    "mount": "/data", "total": 500 * gib, "used": 100 * gib, "percent": 20,
                 ] as JSONObject,
             ],
         ] as JSONObject,
@@ -117,21 +102,6 @@ func makeHistory(
         points: (0..<count).map { makePoint(end - (count - 1 - $0) * seconds, cpu: cpu($0)) })
 }
 
-func makeProcess(
-    _ pid: Int, name: String? = nil, user: String = "root", state: String = "sleep", cpu: Double = 1.2,
-    mem: Double = 0.5, rss: Double = 40 * mib
-) -> MonitorProcess {
-    MonitorProcess(pid: pid, name: name ?? "proc-\(pid)", user: user, state: state, cpu: cpu, mem: mem, rss: rss)
-}
-
-func makeProcessList(
-    _ processes: [MonitorProcess], total: Int? = nil, running: Int? = nil, matched: Int? = nil
-) -> ProcessList {
-    ProcessList(
-        total: total ?? processes.count, running: running ?? processes.filter { $0.state == "running" }.count,
-        matched: matched ?? processes.count, processes: processes)
-}
-
 /// monitorContext 造一份工具上下文；`api` 默认是没有任何桩的接口，用到了会得到一个明确的失败。
 @MainActor
 func monitorContext(api: APIClient = APIHarness().api, toasts: ToastCenter = ToastCenter()) -> ToolContext {
@@ -153,13 +123,6 @@ let monitorNow = 1_700_000_000
 let sampleSnapshot: Snapshot = {
     do { return try makeSnapshot() } catch { fatalError("样例读数解码失败：\(error)") }
 }()
-
-/// sampleProcessList 是一份有两个进程的列表：一个在睡、一个在跑。
-let sampleProcessList = makeProcessList(
-    [
-        makeProcess(1, name: "systemd", user: "root", state: "sleep", cpu: 0.1, mem: 0.2, rss: 12 * mib),
-        makeProcess(842, name: "nginx", user: "www-data", state: "running", cpu: 12.34, mem: 1.5, rss: 150 * mib),
-    ], total: 120)
 
 /// ScriptedMonitorAPI 是按剧本回答的假接口：读取各自能停在半路，也各自记下被调了几次、带什么参数。
 @MainActor
@@ -204,25 +167,5 @@ final class ScriptedMonitorAPI: MonitorAPI {
         if throwsCancellation { throw CancellationError() }
         if let strayError { throw strayError }
         return try answer.get()
-    }
-}
-
-/// ScriptedProcessAPI 是进程表用的假接口。
-@MainActor
-final class ScriptedProcessAPI: ProcessAPI {
-    var answer: (ProcessQuery) -> Result<ProcessList, ApiError> = { _ in .success(sampleProcessList) }
-    var throwsCancellation = false
-    let hold = Hold()
-
-    private(set) var requests: [ProcessQuery] = []
-    private(set) var limits: [Int] = []
-
-    func processes(_ query: ProcessQuery, limit: Int) async throws -> ProcessList {
-        requests.append(query)
-        limits.append(limit)
-        let result = answer(query)
-        await hold.wait()
-        if throwsCancellation { throw CancellationError() }
-        return try result.get()
     }
 }

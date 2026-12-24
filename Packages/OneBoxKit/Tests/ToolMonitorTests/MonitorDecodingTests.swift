@@ -22,11 +22,8 @@ struct MonitorDecodingTests {
         #expect(snapshot.host.platform == "debian")
         #expect(snapshot.host.platformVersion == "12.7")
         #expect(snapshot.host.kernel == "6.1.0-example")
-        #expect(snapshot.host.arch == "x86_64")
-        #expect(snapshot.host.virtualization.isEmpty)
         #expect(snapshot.host.uptime == 1_234_567)
 
-        #expect(snapshot.cpu.model == "Example CPU @ 3.00GHz")
         #expect(snapshot.cpu.physicalCores == 4)
         #expect(snapshot.cpu.logicalCores == 8)
         #expect(snapshot.cpu.usage == 23.4)
@@ -50,22 +47,6 @@ struct MonitorDecodingTests {
         #expect(snapshot.network.rxTotal == 482 * gib)
         #expect(snapshot.network.txTotal == 93 * gib)
         #expect(snapshot.network.tcpEstablished == 87)
-        #expect(snapshot.network.interfaces.map(\.name) == ["eth0", "docker0", "wlan0"])
-        let eth0 = try #require(snapshot.network.interfaces.first)
-        #expect(eth0.up)
-        #expect(eth0.addresses == ["192.0.2.10/24", "2001:db8::10/64"])
-        #expect(eth0.mac == "00:00:5e:00:53:01")
-        #expect(eth0.mtu == 1500)
-        #expect(eth0.counted)
-        #expect(eth0.rxRate == 2_621_440)
-        #expect(eth0.txRate == 327_680)
-        #expect(eth0.rxTotal == 482 * gib)
-        #expect(eth0.txTotal == 93 * gib)
-        let wlan0 = try #require(snapshot.network.interfaces.last)
-        #expect(!wlan0.up)
-        #expect(wlan0.addresses.isEmpty)
-        #expect(wlan0.mac.isEmpty)
-        #expect(!wlan0.counted)
 
         #expect(snapshot.disk.readRate == 20_480)
         #expect(snapshot.disk.writeRate == 153_600)
@@ -73,14 +54,9 @@ struct MonitorDecodingTests {
         #expect(snapshot.disk.writeIops == 28.7)
         #expect(snapshot.disk.partitions.map(\.mount) == ["/boot/efi", "/", "/data"])
         let root = try #require(snapshot.disk.partitions.dropFirst().first)
-        #expect(root.device == "/dev/sda2")
-        #expect(root.fstype == "ext4")
         #expect(root.total == 457 * gib)
         #expect(root.used == 187 * gib)
-        #expect(root.free == 247 * gib)
         #expect(root.percent == 43.1)
-        #expect(root.inodePercent == 7.4)
-        #expect(snapshot.disk.partitions.first?.inodePercent == nil)
     }
 
     @Test("采样停滞的快照：age 是 42 秒")
@@ -143,41 +119,8 @@ struct MonitorDecodingTests {
                     diskRead: 9.5, diskWrite: 10.5))
     }
 
-    @Test("进程列表：总数、运行数、命中数与每一行")
-    func decodeProcesses() throws {
-        let list = try decode(ProcessList.self, "processes.json")
-        #expect(list.total == 213)
-        #expect(list.running == 2)
-        #expect(list.matched == 213)
-        #expect(list.processes.count == 20)
-        let first = try #require(list.processes.first)
-        #expect(first.pid == 1832)
-        #expect(first.name == "onebox-server")
-        #expect(first.user == "onebox")
-        #expect(first.state == "sleep")
-        #expect(first.cpu == 6.8)
-        #expect(first.mem == 1.9)
-        #expect(first.rss == 312 * mib)
-        #expect(first.id == 1832)
-        #expect(Set(list.processes.map(\.pid)).count == list.processes.count)
-    }
-
-    @Test("按内存排序、搜索、搜不到三份进程夹具都能解")
-    func decodeProcessVariants() throws {
-        let byMemory = try decode(ProcessList.self, "processes-mem.json")
-        #expect(byMemory.processes.first?.name.hasPrefix("python3") == true)
-        let found = try decode(ProcessList.self, "processes-search.json")
-        #expect(found.matched == found.processes.count)
-        #expect(found.matched < found.total)
-        let none = try decode(ProcessList.self, "processes-empty.json")
-        #expect(none.processes.isEmpty)
-        #expect(none.matched == 0)
-        #expect(none.total == 213)
-    }
-
-    @Test("范围与排序的取值就是接口的查询参数")
+    @Test("范围的取值就是接口的查询参数")
     func queryValues() {
         #expect(HistoryRange.allCases.map(\.rawValue) == ["live", "1h", "24h", "7d"])
-        #expect(ProcessSort.allCases.map(\.rawValue) == ["cpu", "mem", "pid", "name"])
     }
 }

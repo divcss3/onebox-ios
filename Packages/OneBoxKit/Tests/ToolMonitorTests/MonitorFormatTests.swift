@@ -85,23 +85,7 @@ struct MonitorFormatTests {
             MonitorFormat.moment(unix(in: shanghai, 11, 21) - 9 * 3600, range: .week, timeZone: utc) == "11-20 16:05")
     }
 
-    // MARK: 进程状态与系统
-
-    @Test(
-        "进程状态翻成中文",
-        arguments: [
-            ("running", "运行"), ("sleep", "睡眠"), ("idle", "空闲"), ("blocked", "等待 I/O"), ("stop", "已停止"),
-            ("zombie", "僵尸"), ("wait", "等待"), ("lock", "等锁"), ("system", "内核"),
-        ])
-    func processState(state: String, expected: String) {
-        #expect(MonitorFormat.processState(state) == expected)
-    }
-
-    @Test("系统没告诉状态时是破折号，不认识的状态原样显示")
-    func processStateFallbacks() {
-        #expect(MonitorFormat.processState("") == "—")
-        #expect(MonitorFormat.processState("daemon") == "daemon")
-    }
+    // MARK: 系统
 
     @Test("系统名写发行版与版本；没有版本时不留多余的空格；发行版也读不到时退回内核名")
     func system() throws {

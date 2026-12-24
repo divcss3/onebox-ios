@@ -41,32 +41,6 @@ struct MonitorAPITests {
         #expect(try #require(h.transport.lastRequest).query == "range=1h&since=1990")
     }
 
-    @Test("读进程带排序与条数；没有搜索词就不带 q")
-    func readsProcessesWithoutASearch() async throws {
-        let h = APIHarness()
-        h.transport.stub(
-            "GET", "/api/monitor/processes", .ok(["total": 0, "running": 0, "matched": 0, "processes": []]))
-        _ = try await LiveMonitorAPI(client: h.api).processes(ProcessQuery(sort: .mem, q: ""), limit: 20)
-        let sent = try #require(h.transport.lastRequest)
-        #expect(sent.path == "/api/monitor/processes")
-        #expect(sent.query == "sort=mem&limit=20")
-    }
-
-    @Test("搜索词按 encodeURIComponent 的规则编码：空格是 %20，加号是 %2B，& 与 # 不会漏进查询串")
-    func encodesTheSearch() async throws {
-        let h = APIHarness()
-        h.transport.stub(
-            "GET", "/api/monitor/processes", .ok(["total": 0, "running": 0, "matched": 0, "processes": []]))
-        let api = LiveMonitorAPI(client: h.api)
-        _ = try await api.processes(ProcessQuery(sort: .cpu, q: "nginx worker"), limit: 20)
-        #expect(try #require(h.transport.lastRequest).query == "sort=cpu&limit=20&q=nginx%20worker")
-        _ = try await api.processes(ProcessQuery(sort: .name, q: "c++ & #1"), limit: 5)
-        #expect(try #require(h.transport.lastRequest).query == "sort=name&limit=5&q=c%2B%2B%20%26%20%231")
-        _ = try await api.processes(ProcessQuery(sort: .pid, q: "进程"), limit: 20)
-        #expect(
-            try #require(h.transport.lastRequest).query == "sort=pid&limit=20&q=%E8%BF%9B%E7%A8%8B")
-    }
-
     @Test("503「正在采集第一批数据」抛服务器的原话，由页面就地展示")
     func warmingUpCarriesTheServersWords() async {
         let h = APIHarness()

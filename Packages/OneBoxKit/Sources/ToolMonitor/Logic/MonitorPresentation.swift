@@ -65,41 +65,7 @@ public struct DiskCard: Equatable, Sendable {
     public let facts: [MetricFact]
 }
 
-public struct PartitionRow: Equatable, Sendable, Identifiable {
-    public let mount: String
-    public let device: String
-    public let fstype: String
-    public let percent: Double
-    public let percentText: String
-    public let usage: String
-    public let free: String
-    public let inode: String
-    public var id: String { mount }
-}
-
-public struct InterfaceRow: Equatable, Sendable, Identifiable {
-    public let name: String
-    public let countedNote: String
-    public let status: String
-    public let addresses: [String]
-    public let rate: String
-    public let totals: String
-    public let macMtu: String
-    public var id: String { name }
-}
-
-public struct ProcessRow: Equatable, Sendable, Identifiable {
-    public let pid: Int
-    public let name: String
-    public let user: String
-    public let state: String
-    public let cpu: String
-    public let mem: String
-    public let rss: String
-    public var id: Int { pid }
-}
-
-/// MonitorPresentation 把接口的读数整理成卡片上要写的字，口径逐条对应 Web 的 `OverviewCards.vue`、`DetailTabs.vue`、`ProcessTable.vue`。
+/// MonitorPresentation 把接口的读数整理成卡片上要写的字，口径逐条对应 Web 的 `OverviewCards.vue`。
 /// 都是纯函数：界面只负责摆，写什么字在这里定，单元测试直接断言。
 public enum MonitorPresentation {
     /// 采样比这更旧就提示「数据已过期」：采样协程卡住了，或系统指标读不到。
@@ -172,7 +138,7 @@ public enum MonitorPresentation {
             down: MonitorFormat.rate(network.rxRate), up: MonitorFormat.rate(network.txRate), facts: facts)
     }
 
-    /// rootPartition 是概览看的分区：根分区写满了系统就出问题；其余分区在「磁盘分区」里都有。没有根分区时取第一个。
+    /// rootPartition 是概览看的分区：根分区写满了系统就出问题。没有根分区时取第一个。
     public static func rootPartition(_ snapshot: Snapshot) -> Partition? {
         let partitions = snapshot.disk.partitions
         return partitions.first { $0.mount == "/" } ?? partitions.first
@@ -195,85 +161,6 @@ public enum MonitorPresentation {
     /// diskCaption 是磁盘卡大数字下面的一行：挂载点与已用、总量。
     public static func diskCaption(_ partition: Partition) -> String {
         "\(partition.mount) · \(Format.size(partition.used)) / \(Format.size(partition.total))"
-    }
-
-    // MARK: 明细
-
-    public static func partitionRows(_ snapshot: Snapshot) -> [PartitionRow] {
-        snapshot.disk.partitions.map { partition in
-            PartitionRow(
-                mount: partition.mount, device: partition.device, fstype: partition.fstype,
-                percent: partition.percent, percentText: MonitorFormat.percent(partition.percent),
-                usage: "\(Format.size(partition.used)) / \(Format.size(partition.total))",
-                free: Format.size(partition.free),
-                inode: partition.inodePercent.map { MonitorFormat.percent($0) } ?? Format.noFigure)
-        }
-    }
-
-    public static func interfaceRows(_ snapshot: Snapshot) -> [InterfaceRow] {
-        snapshot.network.interfaces.map { nic in
-            InterfaceRow(
-                name: nic.name,
-                countedNote: nic.counted ? MonitorMessages.nicCounted : MonitorMessages.nicUncounted,
-                status: nic.up ? MonitorMessages.nicUp : MonitorMessages.nicDown,
-                addresses: nic.addresses,
-                rate: "\(MonitorFormat.rate(nic.rxRate)) / \(MonitorFormat.rate(nic.txRate))",
-                totals: "\(Format.size(nic.rxTotal)) / \(Format.size(nic.txTotal))",
-                macMtu: "\(nic.mac.isEmpty ? Format.noFigure : nic.mac) · \(nic.mtu)")
-        }
-    }
-
-    public static func hostFacts(_ snapshot: Snapshot) -> [MetricFact] {
-        let host = snapshot.host
-        let cpu = snapshot.cpu
-        let memory = snapshot.memory
-        return [
-            MetricFact(label: MonitorMessages.hostName, value: host.hostname),
-            MetricFact(label: MonitorMessages.hostSystem, value: MonitorFormat.system(host)),
-            MetricFact(label: MonitorMessages.hostKernel, value: host.kernel),
-            MetricFact(label: MonitorMessages.hostArch, value: host.arch),
-            // 不在虚拟机或容器里（或没检测出来）时是空的。
-            MetricFact(
-                label: MonitorMessages.hostVirtualization,
-                value: host.virtualization.isEmpty ? Format.noFigure : host.virtualization),
-            MetricFact(label: MonitorMessages.hostProcessor, value: cpu.model.isEmpty ? Format.noFigure : cpu.model),
-            MetricFact(
-                label: MonitorMessages.hostCores,
-                value: MonitorMessages.hostCoreCounts(physical: cpu.physicalCores, logical: cpu.logicalCores)),
-            MetricFact(label: MonitorMessages.hostMemory, value: Format.size(memory.total)),
-            MetricFact(
-                label: MonitorMessages.hostSwap,
-                value: memory.swapTotal > 0 ? Format.size(memory.swapTotal) : MonitorMessages.swapOff),
-            MetricFact(label: MonitorMessages.hostUptime, value: Format.duration(host.uptime)),
-        ]
-    }
-
-    // MARK: 进程
-
-    /// processSummary 是进程表上方的一行统计。
-    public static func processSummary(_ list: ProcessList) -> String {
-        if list.matched != list.total {
-            return MonitorMessages.processMatched(matched: list.matched, total: list.total)
-        }
-        // 读不到状态的系统（本地开发用的 macOS）上「运行」恒为 0，这时不显示它，免得误导。
-        return list.running > 0
-            ? MonitorMessages.processRunning(total: list.total, running: list.running)
-            : MonitorMessages.processTotal(list.total)
-    }
-
-    /// processTruncatedNote 在命中的进程比显示的多时提示缩小范围。
-    public static func processTruncatedNote(_ list: ProcessList) -> String? {
-        list.matched > list.processes.count ? MonitorMessages.processTruncated(shown: list.processes.count) : nil
-    }
-
-    public static func processRows(_ list: ProcessList) -> [ProcessRow] {
-        list.processes.map { process in
-            ProcessRow(
-                pid: process.pid, name: process.name, user: process.user,
-                state: MonitorFormat.processState(process.state),
-                cpu: MonitorFormat.percent(process.cpu), mem: MonitorFormat.percent(process.mem),
-                rss: Format.size(process.rss))
-        }
     }
 }
 
@@ -305,17 +192,6 @@ extension HistoryRange {
         case .hour: 3600
         case .day: 86_400
         case .week: 604_800
-        }
-    }
-}
-
-extension ProcessSort {
-    public var label: String {
-        switch self {
-        case .cpu: MonitorMessages.sortCpu
-        case .mem: MonitorMessages.sortMem
-        case .pid: MonitorMessages.sortPid
-        case .name: MonitorMessages.sortName
         }
     }
 }

@@ -40,24 +40,6 @@ public enum MonitorFormat {
         }
     }
 
-    private static let processStates: [String: String] = [
-        "running": "运行",
-        "sleep": "睡眠",
-        "idle": "空闲",
-        "blocked": "等待 I/O",
-        "stop": "已停止",
-        "zombie": "僵尸",
-        "wait": "等待",
-        "lock": "等锁",
-        "system": "内核",
-    ]
-
-    /// processState 是进程状态的中文名；系统没告诉我们状态（非 Linux）时是破折号，不认识的状态原样显示。
-    public static func processState(_ state: String) -> String {
-        if state.isEmpty { return Format.noFigure }
-        return processStates[state] ?? state
-    }
-
     /// system 是「debian 12.7」；发行版读不到时退回内核名（「linux」）。
     public static func system(_ host: HostInfo) -> String {
         let named = "\(host.platform) \(host.platformVersion)".trimmingCharacters(in: .whitespacesAndNewlines)
