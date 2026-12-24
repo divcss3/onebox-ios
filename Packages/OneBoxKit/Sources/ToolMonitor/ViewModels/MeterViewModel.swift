@@ -63,6 +63,17 @@ public final class MeterViewModel {
     @ObservationIgnored private(set) var chartBuilds = 0
     /// loadedPoints 是已经收到的功率点（滑出十二小时的已被放掉）：测试靠它确认窗口外的点不会越积越多。
     var loadedPoints: [PowerPoint] { power?.points ?? [] }
+
+    /// powerPeak 是十二小时里报过的最高功率；还没有点时为 nil（页面写破折号）。
+    public var powerPeak: Double? {
+        guard let points = power?.points, !points.isEmpty else { return nil }
+        return points.map(\.w).reduce(0, max)
+    }
+
+    /// powerIsEmpty 是已经有曲线却一个点都没有：图的位置写「暂无数据」，不画一张空图。
+    public var powerIsEmpty: Bool {
+        hasPower && (powerSeries.first?.values.allSatisfy { $0 == nil } ?? true)
+    }
     @ObservationIgnored private var statusPolling: PollingLoop?
     @ObservationIgnored private var usagePolling: PollingLoop?
 

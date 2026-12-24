@@ -167,6 +167,22 @@ struct MeterViewModelTests {
         #expect(vm.chartBuilds == 2)
     }
 
+    @Test("峰值是十二小时里最高的那一分钟；一个点都没有时没有峰值，全是空值算空曲线")
+    func powerPeakAndEmpty() async {
+        let api = ScriptedMeterAPI()
+        let vm = make(api)
+        #expect(vm.powerPeak == nil)
+        #expect(!vm.powerIsEmpty)
+        await vm.loadStatus()
+        #expect(vm.powerPeak == 42)
+        #expect(!vm.powerIsEmpty)
+
+        api.powerAnswer = { _ in .success(makePowerHistory(count: 0)) }
+        await vm.loadStatus()
+        #expect(vm.powerPeak == nil)
+        #expect(vm.powerIsEmpty)
+    }
+
     // MARK: 读数
 
     @Test("新的读数到了就换上：功率与今日用电量")

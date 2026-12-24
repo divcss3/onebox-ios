@@ -57,6 +57,14 @@ public enum CasePresentation {
         return grid.map { byTime[$0] }
     }
 
+    /// describeHumidity 是机箱里的相对湿度落在什么范围：只用来写摘要里的一小行说明。
+    public static func describeHumidity(_ humidity: Double) -> String {
+        guard humidity.isFinite else { return Format.noFigure }
+        if humidity < 30 { return "偏干" }
+        if humidity > 70 { return "偏湿" }
+        return "正常范围"
+    }
+
     /// describeReading 是「31.4 °C · 湿度 45.2% · 刚刚」：此刻的读数，以及它是多久之前读到的。
     public static func describeReading(_ reading: CaseReading) -> String {
         let temperature = MonitorFormat.temperature(reading.temperature)

@@ -1,8 +1,8 @@
 import XCTest
 
 /// 服务器监控界面测试：夹具回放，不连真实服务器。
-/// 夹具是静态回放：切换范围、搜索之后服务器按查询参数回的是对应的那一份，读数不会随时间变化；
-/// 所以这里验的是各部分的样子、折叠与标签切换、查询有没有按预期发出去，以及读不到时的几种提示。
+/// 夹具是静态回放：切换范围、口径与标签页之后服务器按查询参数回的是对应的那一份，读数不会随时间变化；
+/// 所以这里验的是各部分的样子、标签切换、查询有没有按预期发出去，以及读不到时的几种提示。
 final class MonitorTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
@@ -14,20 +14,39 @@ final class MonitorTests: XCTestCase {
         let machine = item("monitor.machine", in: app)
         XCTAssertTrue(machine.waitForExistence(timeout: 12))
         XCTAssertEqual(
-            machine.label, "box-demo · debian 12.7 · 内核 6.1.0-example · 已运行 14 天 6 小时", "机器说明要写主机名、系统、内核与运行时长")
-        XCTAssertEqual(item("monitor.cpu.value", in: app).label, "23.4%")
-        XCTAssertEqual(item("monitor.memory.value", in: app).label, "40.5%")
-        XCTAssertTrue(item("monitor.network.down", in: app).label.contains("2.5 MB/s"))
-        XCTAssertEqual(item("monitor.disk.value", in: app).label, "43.1%", "磁盘卡看根分区")
+            machine.label, "服务器规格：box-demo · 在线 14 天 6 小时 · debian 12.7",
+            "状态胶囊写明主机名、在线时长与系统，读屏名字带「服务器规格：」")
+
+        let cpu = item("monitor.card.cpu", in: app)
+        XCTAssertTrue(cpu.label.contains("23.4%"))
+        XCTAssertTrue(cpu.label.contains("4C / 8T"))
+        XCTAssertTrue(cpu.label.contains("正常"))
+        XCTAssertTrue(cpu.label.contains("47.3 °C"))
+        let memory = item("monitor.card.memory", in: app)
+        XCTAssertTrue(memory.label.contains("40.5%"))
+        XCTAssertTrue(memory.label.contains("6.5 / 16.0 GB"))
+        XCTAssertTrue(memory.label.contains("缓存 3.0 GB"))
+        XCTAssertTrue(memory.label.contains("Swap 6.3%"))
+        let network = item("monitor.card.network", in: app)
+        XCTAssertTrue(network.label.contains("2.5 MB/s"))
+        XCTAssertTrue(network.label.contains("320.0 KB/s"))
+        XCTAssertTrue(network.label.contains("TCP 87"))
+        let disk = item("monitor.card.disk", in: app)
+        XCTAssertTrue(disk.label.contains("43.1%"), "磁盘卡看根分区")
+        XCTAssertTrue(disk.label.contains("根分区 /"))
+        XCTAssertTrue(cpu.isSelected, "默认选中 CPU")
         XCTAssertFalse(item("monitor.stale", in: app).exists, "读数是新的，不提示过期")
         attachScreenshot("monitor-default-light-standard")
 
+        XCTAssertTrue(app.segmentedControls["monitor.metric"].buttons["CPU"].isSelected)
         XCTAssertTrue(app.segmentedControls["monitor.range"].buttons["实时"].isSelected, "默认看实时")
-        let cpuChart = item("monitor.trend.cpu.chart", in: app)
-        reveal(cpuChart, in: app)
-        XCTAssertTrue(cpuChart.exists)
-        XCTAssertTrue(item("monitor.trend.cpu.cpu", in: app).label.contains("总使用率"), "图例旁边要写名字")
-        XCTAssertTrue(item("monitor.trend.cpu.cpu", in: app).label.contains("%"), "图例旁边要写当前读数")
+        let chart = item("monitor.trend.chart", in: app)
+        reveal(chart, in: app)
+        XCTAssertTrue(chart.exists)
+        XCTAssertTrue(chart.label.contains("CPU 使用率趋势（最近 5 分钟）"), chart.label)
+        let total = item("monitor.trend.cpu.total", in: app)
+        XCTAssertTrue(total.label.contains("总计"), "图例旁边要写名字")
+        XCTAssertTrue(total.label.contains("%"), "图例旁边要写当前读数")
         attachScreenshot("monitor-default-light-trends")
     }
 
@@ -36,26 +55,86 @@ final class MonitorTests: XCTestCase {
         let app = launch(.dark)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
         attachScreenshot("monitor-default-dark-standard")
-        reveal(item("monitor.trend.cpu.chart", in: app), in: app)
+        reveal(item("monitor.trend.chart", in: app), in: app)
         attachScreenshot("monitor-default-dark-trends")
-        reveal(item("monitor.trend.network.chart", in: app), in: app)
-        attachScreenshot("monitor-default-dark-network")
+        reveal(item("monitor.environment", in: app), in: app)
+        attachScreenshot("monitor-default-dark-environment")
     }
 
     @MainActor
-    func testEveryTrendHasItsChart() {
+    func testEveryMetricSwitchesTheSingleTrendChart() {
         let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        for id in ["cpu", "memory", "network", "disk"] {
-            let chart = item("monitor.trend.\(id).chart", in: app)
-            reveal(chart, in: app)
-            XCTAssertTrue(chart.exists, "「\(id)」的图要在")
-            XCTAssertFalse(item("monitor.trend.\(id).empty", in: app).exists, "夹具里有数据，不该写暂无数据")
-        }
-        XCTAssertTrue(item("monitor.trend.memory.mem", in: app).label.contains("已用"))
-        XCTAssertTrue(item("monitor.trend.memory.cache", in: app).label.contains("缓存"))
-        XCTAssertTrue(item("monitor.trend.network.rx", in: app).label.contains("下行"))
+        let metric = app.segmentedControls["monitor.metric"]
+        reveal(metric, in: app)
+        XCTAssertEqual(metric.buttons.allElementsBoundByIndex.map(\.label), ["CPU", "内存", "网络", "磁盘"])
+
+        tapWhenSettled(metric.buttons["内存"])
+        XCTAssertTrue(metric.buttons["内存"].isSelected)
+        XCTAssertTrue(item("monitor.card.memory", in: app).isSelected, "选中的概览卡跟着描强调色")
+        XCTAssertTrue(item("monitor.trend.mem.mem_cache", in: app).label.contains("已用+缓存"))
+        XCTAssertTrue(item("monitor.trend.mem.mem", in: app).label.contains("已用"))
+        XCTAssertTrue(item("monitor.trend.footer.used", in: app).exists)
+        XCTAssertTrue(item("monitor.trend.footer.cache", in: app).exists)
+        XCTAssertTrue(item("monitor.trend.footer.free", in: app).exists)
+        XCTAssertTrue(app.staticTexts["交换区 (Swap)"].exists)
+        XCTAssertFalse(item("monitor.trend.chart.empty", in: app).exists)
+        attachScreenshot("monitor-trend-memory-light-standard")
+
+        tapWhenSettled(metric.buttons["网络"])
+        XCTAssertTrue(item("monitor.trend.net.rx", in: app).label.contains("下行"))
+        XCTAssertTrue(item("monitor.trend.net.tx", in: app).label.contains("上行"))
+        XCTAssertTrue(has("累计下行", in: item("monitor.trend.footer", in: app)))
+        XCTAssertTrue(has("TCP 连接 87", in: item("monitor.trend.footer", in: app)))
+
+        tapWhenSettled(metric.buttons["磁盘"])
+        XCTAssertTrue(item("monitor.trend.disk.disk_read", in: app).label.contains("读取"))
+        XCTAssertTrue(item("monitor.trend.disk.disk_write", in: app).label.contains("写入"))
+        XCTAssertTrue(has("分区 /", in: item("monitor.trend.footer", in: app)))
+
+        tapWhenSettled(metric.buttons["CPU"])
+        XCTAssertTrue(item("monitor.trend.cpu.total", in: app).label.contains("总计"))
+        XCTAssertTrue(item("monitor.trend.cpu.system", in: app).label.contains("内核态"))
+        reveal(item("monitor.trend.chart", in: app), in: app)
         attachScreenshot("monitor-trends-light-standard")
+    }
+
+    @MainActor
+    func testTappingAnOverviewCardSwitchesTheTrend() {
+        let app = launch(.light)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        let memory = item("monitor.card.memory", in: app)
+        tapWhenSettled(memory)
+        XCTAssertTrue(memory.isSelected)
+        XCTAssertFalse(item("monitor.card.cpu", in: app).isSelected)
+        reveal(item("monitor.trend.chart", in: app), in: app)
+        XCTAssertTrue(item("monitor.trend.mem.mem", in: app).exists, "趋势换成内存")
+    }
+
+    @MainActor
+    func testServerSpecsSheetShowsEveryRow() {
+        let app = launch(.light)
+        let machine = item("monitor.machine", in: app)
+        XCTAssertTrue(machine.waitForExistence(timeout: 12))
+        tapWhenSettled(machine)
+        XCTAssertTrue(app.navigationBars["服务器规格"].waitForExistence(timeout: 5))
+        let rows: [(String, String)] = [
+            ("hostname", "box-demo"),
+            ("os", "debian 12.7"),
+            ("kernel", "6.1.0-example"),
+            ("cpu", "4 物理核心 / 8 逻辑核心"),
+            ("memory", "16.0 GB + 2.0 GB Swap"),
+            ("mount", "/ · 457.0 GB（已用 187.0 GB）"),
+            ("uptime", "14 天 6 小时"),
+        ]
+        for (id, value) in rows {
+            let row = item("monitor.specs.row.\(id)", in: app)
+            XCTAssertTrue(row.exists, "规格弹层里要有 \(id)")
+            XCTAssertTrue(row.label.contains(value), "\(id): \(row.label)")
+        }
+        attachScreenshot("monitor-specs-light-standard")
+        tapWhenSettled(app.navigationBars.buttons["完成"])
+        XCTAssertFalse(app.navigationBars["服务器规格"].exists)
     }
 
     // MARK: 加载中
@@ -65,8 +144,8 @@ final class MonitorTests: XCTestCase {
         let app = launch(.light, scenario: "loading")
         let skeletons = app.descendants(matching: .any).matching(identifier: "loadState.loading")
         XCTAssertTrue(skeletons.firstMatch.waitForExistence(timeout: 12))
-        XCTAssertGreaterThanOrEqual(skeletons.count, 4, "CPU、内存、网络、磁盘各是一块骨架")
-        XCTAssertFalse(item("monitor.cpu.value", in: app).exists, "还没读到就没有读数")
+        XCTAssertGreaterThanOrEqual(skeletons.count, 4, "概览的四张卡各是一块骨架")
+        XCTAssertFalse(item("monitor.card.cpu", in: app).exists, "还没读到就没有读数")
         XCTAssertFalse(app.activityIndicators.firstMatch.exists, "加载中不用转圈")
         XCTAssertTrue(item("monitor.power", in: app).exists, "电源不依赖读数，加载时也在")
         attachScreenshot("monitor-loading-light-standard")
@@ -83,49 +162,38 @@ final class MonitorTests: XCTestCase {
 
     // MARK: 时间范围
 
-    /// 范围只管趋势里的图：选择器放在趋势的标题与第一张图之间，换了范围，图就在手边。
     @MainActor
-    func testRangePickerSitsBetweenTheTrendsHeaderAndTheFirstChart() {
+    func testRangePickerIsInsideTheTrendCardAndSwitchesTheWindow() {
         let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        let header = item("monitor.trendsHeader", in: app)
+        let metric = app.segmentedControls["monitor.metric"]
         let range = app.segmentedControls["monitor.range"]
-        let firstChart = item("monitor.trend.cpu", in: app)
-        XCTAssertTrue(header.waitForExistence(timeout: 10))
+        let chart = item("monitor.trend.chart", in: app)
+        reveal(metric, in: app)
         XCTAssertTrue(range.waitForExistence(timeout: 10))
-        XCTAssertTrue(firstChart.waitForExistence(timeout: 10))
-        XCTAssertGreaterThanOrEqual(range.frame.minY, header.frame.maxY, "范围选择在趋势标题下面")
-        XCTAssertLessThanOrEqual(range.frame.maxY, firstChart.frame.minY, "也在第一张图上面")
-        XCTAssertGreaterThan(range.frame.minY, item("monitor.overview", in: app).frame.maxY, "概览读数是实时的，不受范围管")
-        reveal(range, in: app)
+        XCTAssertGreaterThanOrEqual(range.frame.minY, metric.frame.maxY, "范围选择在指标切换下面")
+        XCTAssertLessThanOrEqual(range.frame.maxY, chart.frame.minY, "也在趋势图上面")
         attachScreenshot("monitor-range-light-standard")
-    }
 
-    @MainActor
-    func testSwitchingTheRangeChangesTheWindow() {
-        let app = launch(.light)
-        let range = app.segmentedControls["monitor.range"]
-        XCTAssertTrue(range.waitForExistence(timeout: 12))
-        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        for (label, window) in [("1 小时", "最近 1 小时"), ("24 小时", "最近 24 小时"), ("7 天", "最近 7 天"), ("实时", "最近 5 分钟")] {
+        for (label, window) in [("1h", "最近 1 小时"), ("24h", "最近 24 小时"), ("7d", "最近 7 天"), ("实时", "最近 5 分钟")] {
             reveal(range, in: app)
             tapWhenSettled(range.buttons[label])
             XCTAssertTrue(range.buttons[label].isSelected)
-            let header = item("monitor.trendsHeader", in: app)
-            reveal(header, in: app)
-            waitUntil(header, "label CONTAINS '\(window)'", "趋势标题旁要写明现在看的是「\(window)」", timeout: 8)
+            reveal(chart, in: app)
+            waitUntil(chart, "label CONTAINS '\(window)'", "趋势图的描述里要写明现在看的是「\(window)」", timeout: 8)
         }
     }
 
     @MainActor
-    func testWeekRangeShowsItsCharts() {
+    func testWeekRangeShowsItsChart() {
         let app = launch(.light)
         let range = app.segmentedControls["monitor.range"]
-        XCTAssertTrue(range.waitForExistence(timeout: 12))
-        tapWhenSettled(range.buttons["7 天"])
-        let chart = item("monitor.trend.cpu.chart", in: app)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        tapWhenSettled(range.buttons["7d"])
+        let chart = item("monitor.trend.chart", in: app)
         reveal(chart, in: app)
         XCTAssertTrue(chart.waitForExistence(timeout: 8))
+        XCTAssertTrue(chart.label.contains("最近 7 天"))
         attachScreenshot("monitor-range-week-light-standard")
     }
 
@@ -138,7 +206,7 @@ final class MonitorTests: XCTestCase {
         let toggle = app.buttons["monitor.cores.toggle"]
         reveal(toggle, in: app)
         XCTAssertEqual(toggle.value as? String, "已折叠", "各核心默认收起")
-        XCTAssertTrue(toggle.label.contains("各核心使用率"))
+        XCTAssertTrue(toggle.label.contains("各核心使用率（8 核）"))
         XCTAssertTrue(toggle.label.contains("平均 23.4%"), "收起时就能看到平均值")
         XCTAssertFalse(item("monitor.cores.list", in: app).exists)
 
@@ -146,8 +214,8 @@ final class MonitorTests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, "已展开")
         let list = item("monitor.cores.list", in: app)
         XCTAssertTrue(list.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["核心 0"].exists)
-        XCTAssertTrue(app.staticTexts["核心 7"].exists, "夹具里有 8 个核心")
+        XCTAssertTrue(app.staticTexts["C0"].exists)
+        XCTAssertTrue(app.staticTexts["C7"].exists, "夹具里有 8 个核心")
         XCTAssertTrue(app.staticTexts["31.2%"].exists)
         attachScreenshot("monitor-cores-light-standard")
 
@@ -167,214 +235,140 @@ final class MonitorTests: XCTestCase {
         attachScreenshot("monitor-cores-dark-standard")
     }
 
-    // MARK: 机箱温度
+    // MARK: 环境与能耗
 
     @MainActor
-    func testCaseIsFoldedUntilOpened() {
+    func testEnvironmentSummaryAndPowerTab() {
         let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        let toggle = app.buttons["monitor.case.toggle"]
-        reveal(toggle, in: app)
-        XCTAssertEqual(toggle.value as? String, "已折叠", "机箱温度默认收起：收起时不向服务器要曲线")
-        XCTAssertTrue(toggle.label.contains("机箱温度"))
-        XCTAssertFalse(item("monitor.case.temperature", in: app).exists)
-
-        tapWhenSettled(toggle)
-        XCTAssertEqual(toggle.value as? String, "已展开")
-        let reading = item("monitor.case.reading", in: app)
-        XCTAssertTrue(reading.waitForExistence(timeout: 10))
-        XCTAssertTrue(reading.label.contains("31.4 °C"), "此刻的温度（\(reading.label)）")
-        XCTAssertTrue(reading.label.contains("湿度 45.2%"))
-        XCTAssertTrue(reading.label.contains("刚刚"), "读数才 3 秒，写刚刚")
-        XCTAssertTrue(app.segmentedControls["monitor.case.range"].buttons["24 小时"].isSelected, "默认看最近 24 小时")
-        XCTAssertTrue(app.staticTexts["温度 · 最近 24 小时"].exists)
-        XCTAssertTrue(app.staticTexts["湿度 · 最近 24 小时"].exists)
+        let powerSummary = item("monitor.env.summary.power", in: app)
+        reveal(powerSummary, in: app)
+        XCTAssertTrue(powerSummary.label.contains("48.2 W"))
+        XCTAssertTrue(powerSummary.label.contains("今日 0.512 kWh"))
+        let tempSummary = item("monitor.env.summary.temp", in: app)
+        XCTAssertTrue(tempSummary.label.contains("31.4 °C"))
+        XCTAssertTrue(tempSummary.label.contains("传感器"))
+        XCTAssertTrue(tempSummary.label.contains("刚刚"))
+        let humiditySummary = item("monitor.env.summary.humidity", in: app)
+        XCTAssertTrue(humiditySummary.label.contains("45.2%"))
+        XCTAssertTrue(humiditySummary.label.contains("正常范围"))
         XCTAssertFalse(item("monitor.case.note", in: app).exists, "传感器正常时没有状态说明")
+        XCTAssertFalse(item("monitor.meter.note", in: app).exists)
         XCTAssertFalse(item("monitor.case.failure", in: app).exists)
-        XCTAssertTrue(item("monitor.case.temperature.value", in: app).label.contains("31.4 °C"), "图例旁写最新读数")
-        XCTAssertTrue(item("monitor.case.humidity.value", in: app).label.contains("45.2%"))
+        XCTAssertFalse(item("monitor.meter.failure", in: app).exists)
 
-        reveal(item("monitor.case.temperature.chart", in: app), in: app)
-        XCTAssertTrue(item("monitor.case.temperature.chart", in: app).exists)
-        XCTAssertTrue(item("monitor.case.humidity.chart", in: app).exists)
-        XCTAssertFalse(item("monitor.case.temperature.empty", in: app).exists, "夹具里有数据，不该写暂无数据")
-        attachScreenshot("monitor-case-light-standard")
-
-        reveal(toggle, in: app)
-        tapWhenSettled(toggle)
-        XCTAssertEqual(toggle.value as? String, "已折叠")
-        waitUntilGone(reading, "收起后读数不在")
+        let tabs = app.segmentedControls["monitor.env.tab"]
+        reveal(tabs, in: app)
+        XCTAssertEqual(tabs.buttons.allElementsBoundByIndex.map(\.label), ["功率 (12h)", "用电统计", "机箱温湿度"])
+        XCTAssertTrue(tabs.buttons["功率 (12h)"].isSelected, "默认看功率")
+        XCTAssertTrue(item("monitor.env.power.live", in: app).label.contains("实时功率"))
+        XCTAssertTrue(item("monitor.env.power.live", in: app).label.contains("48.2 W"))
+        XCTAssertTrue(item("monitor.env.power.peak", in: app).label.contains("峰值 86.2 W"))
+        let chart = item("monitor.env.power.chart", in: app)
+        reveal(chart, in: app)
+        XCTAssertTrue(chart.exists)
+        XCTAssertTrue(chart.label.contains("功率趋势"))
+        XCTAssertFalse(item("monitor.env.power.chart.empty", in: app).exists, "夹具里有数据")
+        XCTAssertEqual(item("monitor.env.power.electrical", in: app).label, "电压 226.1 V · 电流 0.215 A")
+        XCTAssertEqual(item("monitor.env.power.month", in: app).label, "本月 3.672 kWh")
+        attachScreenshot("monitor-environment-light-standard")
     }
 
     @MainActor
-    func testCaseRangeChangesTheWindow() {
+    func testPowerChartTapShowsThatMomentsReading() {
         let app = launch(.light)
-        openSection("monitor.case", waitingFor: "monitor.case.reading", in: app)
-        let range = app.segmentedControls["monitor.case.range"]
-        reveal(range, in: app)
-        tapWhenSettled(range.buttons["3 天"])
-        XCTAssertTrue(range.buttons["3 天"].isSelected)
-        XCTAssertTrue(app.staticTexts["温度 · 最近 3 天"].waitForExistence(timeout: 8), "标题旁写明看的是多久")
-        XCTAssertTrue(app.staticTexts["湿度 · 最近 3 天"].exists)
-        XCTAssertFalse(app.staticTexts["温度 · 最近 24 小时"].exists)
-        XCTAssertTrue(item("monitor.case.temperature.chart", in: app).waitForExistence(timeout: 8))
-        attachScreenshot("monitor-case-3d-light-standard")
-
-        tapWhenSettled(range.buttons["24 小时"])
-        XCTAssertTrue(app.staticTexts["温度 · 最近 24 小时"].waitForExistence(timeout: 8))
-    }
-
-    @MainActor
-    func testTappingTheCaseChartShowsThatMomentsReadings() {
-        let app = launch(.light)
-        openSection("monitor.case", waitingFor: "monitor.case.reading", in: app)
-        let chart = item("monitor.case.temperature.chart", in: app)
-        let legend = item("monitor.case.temperature.value", in: app)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        let chart = item("monitor.env.power.chart", in: app)
+        let legend = item("monitor.env.power.live", in: app)
         reveal(chart, in: app)
         let latest = legend.label
-        XCTAssertTrue(latest.contains("31.4 °C"))
+        XCTAssertTrue(latest.contains("48.2 W"))
 
         let spot = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         spot.tap()
-        waitUntil(legend, "label != '\(latest)'", "点一下机箱的图，图例要换成那一格的读数", timeout: 6)
-        XCTAssertTrue(legend.label.contains("机箱"), "换的是读数，名字不变")
-        attachScreenshot("monitor-case-selected-light-standard")
+        waitUntil(legend, "label != '\(latest)'", "点一下功率图，图例要换成那一格的读数", timeout: 6)
+        attachScreenshot("monitor-power-selected-light-standard")
 
         spot.tap()
         waitUntil(legend, "label == '\(latest)'", "再点同一处取消，图例回到最新读数", timeout: 6)
     }
 
     @MainActor
-    func testCaseWithoutASensorSaysSoCalmly() {
-        let app = launch(.light, scenario: "no-case-sensor")
-        openSection("monitor.case", waitingFor: "monitor.case.note", in: app)
-        let note = item("monitor.case.note", in: app)
-        XCTAssertTrue(note.label.contains("没有找到 CP2112"), "用服务器自己的话说（\(note.label)）")
-        XCTAssertFalse(item("monitor.case.reading", in: app).exists, "没有读数可写")
-        XCTAssertFalse(item("monitor.case.failure", in: app).exists, "没插传感器是出厂的样子，不是失败")
-        let empty = item("monitor.case.temperature.empty", in: app)
-        reveal(empty, in: app)
-        XCTAssertTrue(empty.exists, "一个点都没有时写暂无数据，而不是画一张空图")
-        XCTAssertTrue(item("monitor.case.humidity.empty", in: app).exists)
-        XCTAssertFalse(item("monitor.case.temperature.chart", in: app).exists)
-        attachScreenshot("monitor-case-absent-light-standard")
-    }
-
-    @MainActor
-    func testCaseDark() {
-        let app = launch(.dark)
-        openSection("monitor.case", waitingFor: "monitor.case.reading", in: app)
-        reveal(item("monitor.case.temperature.chart", in: app), in: app)
-        attachScreenshot("monitor-case-dark-standard")
-    }
-
-    // MARK: 电量
-
-    @MainActor
-    func testMeterIsFoldedUntilOpened() {
-        let app = launch(.light)
-        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        let toggle = app.buttons["monitor.meter.toggle"]
-        reveal(toggle, in: app)
-        XCTAssertEqual(toggle.value as? String, "已折叠", "电量默认收起：收起时不向服务器要读数")
-        XCTAssertTrue(toggle.label.contains("电量"))
-        XCTAssertFalse(item("monitor.meter.tile.power", in: app).exists)
-
-        tapWhenSettled(toggle)
-        XCTAssertEqual(toggle.value as? String, "已展开")
-        let power = item("monitor.meter.tile.power", in: app)
-        XCTAssertTrue(power.waitForExistence(timeout: 10))
-        XCTAssertTrue(power.label.contains("48.2 W"), "此刻的功率（\(power.label)）")
-        XCTAssertTrue(power.label.contains("电压 226.1 V · 电流 0.215 A"), "功率下面写电压与电流")
-        let today = item("monitor.meter.tile.today", in: app)
-        XCTAssertTrue(today.label.contains("0.512 kWh"))
-        XCTAssertTrue(today.label.contains("2026-12-08"), "写明今天是哪一天")
-        let month = item("monitor.meter.tile.month", in: app)
-        XCTAssertTrue(month.label.contains("3.672 kWh"))
-        XCTAssertTrue(month.label.contains("2026 年 12 月"))
-        XCTAssertTrue(item("monitor.meter.note", in: app).label.contains("插座已连接"))
-        XCTAssertFalse(item("monitor.meter.failure", in: app).exists)
-        attachScreenshot("monitor-meter-light-standard")
-
-        reveal(item("monitor.meter.power.chart", in: app), in: app)
-        XCTAssertTrue(item("monitor.meter.power.chart", in: app).exists)
-        XCTAssertTrue(item("monitor.meter.power.value", in: app).label.contains("48.2 W"), "图例旁写最新的功率")
-        XCTAssertTrue(app.staticTexts["功率 · 最近 12 小时"].exists)
-        attachScreenshot("monitor-meter-light-standard-power")
-
-        reveal(toggle, in: app)
-        tapWhenSettled(toggle)
-        XCTAssertEqual(toggle.value as? String, "已折叠")
-        waitUntilGone(power, "收起后读数不在")
-    }
-
-    @MainActor
     func testUsageByDayShowsTheCurrentMonth() {
         let app = launch(.light)
-        openSection("monitor.meter", waitingFor: "monitor.meter.tile.power", in: app)
-        let chart = item("monitor.meter.usage.chart", in: app)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        openTab("用电统计", in: app)
+        let chart = item("monitor.env.energy.chart", in: app)
         reveal(chart, in: app)
         XCTAssertTrue(chart.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.segmentedControls["monitor.meter.usage.by"].buttons["按日"].isSelected, "默认按日")
-        XCTAssertEqual(item("monitor.meter.usage.month", in: app).label, "2026 年 12 月")
-        XCTAssertEqual(item("monitor.meter.usage.total", in: app).label, "合计 3.672 kWh", "合计是柱子的和")
-        XCTAssertTrue(app.buttons["上一个月"].isEnabled)
-        XCTAssertFalse(app.buttons["下一个月"].isEnabled, "已经是最新的一个月，不能再往后翻")
-        XCTAssertTrue(chart.label.contains("2026 年 12 月每天的用电量，合计 3.672 kWh"), "整张图读作一句话（\(chart.label)）")
+        XCTAssertTrue(app.segmentedControls["monitor.env.energy.by"].buttons["按日"].isSelected, "默认按日")
+        XCTAssertEqual(item("monitor.env.energy.month", in: app).label, "2026 年 12 月")
+        XCTAssertEqual(item("monitor.env.energy.total", in: app).label, "合计 3.672 kWh", "合计是柱子的和")
+        XCTAssertEqual(item("monitor.env.energy.caption", in: app).label, "2026 年 12 月 合计用电")
+        XCTAssertTrue(app.buttons["monitor.env.energy.prev"].isEnabled)
+        XCTAssertFalse(app.buttons["monitor.env.energy.next"].isEnabled, "已经是最新的一个月，不能再往后翻")
+        XCTAssertTrue(
+            chart.label.contains("2026 年 12 月每天的用电量，合计 3.672 kWh"), "整张图读作一句话（\(chart.label)）")
         attachScreenshot("monitor-usage-day-light-standard")
     }
 
     @MainActor
     func testUsageStepsBackAMonthAndForwardAgain() {
         let app = launch(.light)
-        openSection("monitor.meter", waitingFor: "monitor.meter.tile.power", in: app)
-        reveal(item("monitor.meter.usage.chart", in: app), in: app)
-        tapWhenSettled(app.buttons["上一个月"])
-        let month = item("monitor.meter.usage.month", in: app)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        openTab("用电统计", in: app)
+        reveal(item("monitor.env.energy.chart", in: app), in: app)
+        tapWhenSettled(app.buttons["monitor.env.energy.prev"])
+        let month = item("monitor.env.energy.month", in: app)
         waitUntil(month, "label == '2026 年 11 月'", "翻到上一个月，标题写明是哪个月", timeout: 8)
-        waitUntil(item("monitor.meter.usage.total", in: app), "label == '合计 14.096 kWh'", "合计换成十一月的", timeout: 8)
-        XCTAssertTrue(app.buttons["下一个月"].isEnabled, "往回翻之后可以再往前")
+        waitUntil(
+            item("monitor.env.energy.total", in: app), "label == '合计 14.096 kWh'", "合计换成十一月的", timeout: 8)
+        XCTAssertTrue(app.buttons["monitor.env.energy.next"].isEnabled, "往回翻之后可以再往前")
         attachScreenshot("monitor-usage-previous-light-standard")
 
-        tapWhenSettled(app.buttons["下一个月"])
+        tapWhenSettled(app.buttons["monitor.env.energy.next"])
         waitUntil(month, "label == '2026 年 12 月'", "翻回当月", timeout: 8)
-        waitUntil(item("monitor.meter.usage.total", in: app), "label == '合计 3.672 kWh'", "合计换回十二月的", timeout: 8)
-        XCTAssertFalse(app.buttons["下一个月"].isEnabled)
+        waitUntil(
+            item("monitor.env.energy.total", in: app), "label == '合计 3.672 kWh'", "合计换回十二月的", timeout: 8)
+        XCTAssertFalse(app.buttons["monitor.env.energy.next"].isEnabled)
     }
 
     @MainActor
     func testUsageByMonthShowsTheWholeWindow() {
         let app = launch(.light)
-        openSection("monitor.meter", waitingFor: "monitor.meter.tile.power", in: app)
-        let by = app.segmentedControls["monitor.meter.usage.by"]
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        openTab("用电统计", in: app)
+        let by = app.segmentedControls["monitor.env.energy.by"]
         reveal(by, in: app)
         tapWhenSettled(by.buttons["按月"])
         XCTAssertTrue(by.buttons["按月"].isSelected)
-        let total = item("monitor.meter.usage.total", in: app)
+        let total = item("monitor.env.energy.total", in: app)
         waitUntil(total, "label == '合计 111.381 kWh'", "按月看整个窗口的合计", timeout: 8)
-        XCTAssertTrue(app.staticTexts["最近 12 个月"].exists, "按月没有月份可翻，写明范围")
-        XCTAssertFalse(app.buttons["上一个月"].exists)
-        XCTAssertFalse(app.buttons["下一个月"].exists)
-        XCTAssertTrue(item("monitor.meter.usage.chart", in: app).label.contains("最近 12 个月每月的用电量"))
+        XCTAssertTrue(item("monitor.env.energy.window", in: app).exists, "按月没有月份可翻，写明范围")
+        XCTAssertFalse(app.buttons["monitor.env.energy.prev"].exists)
+        XCTAssertFalse(app.buttons["monitor.env.energy.next"].exists)
+        XCTAssertEqual(item("monitor.env.energy.caption", in: app).label, "最近 12 个月合计用电")
+        XCTAssertTrue(item("monitor.env.energy.chart", in: app).label.contains("最近 12 个月每月的用电量"))
         attachScreenshot("monitor-usage-month-light-standard")
 
         tapWhenSettled(by.buttons["按日"])
         waitUntil(total, "label == '合计 3.672 kWh'", "回到按日", timeout: 8)
-        XCTAssertTrue(app.buttons["上一个月"].exists)
+        XCTAssertTrue(app.buttons["monitor.env.energy.prev"].exists)
     }
 
     @MainActor
     func testTappingAUsageBarShowsThatDay() {
         let app = launch(.light)
-        openSection("monitor.meter", waitingFor: "monitor.meter.tile.power", in: app)
-        let chart = item("monitor.meter.usage.chart", in: app)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        openTab("用电统计", in: app)
+        let chart = item("monitor.env.energy.chart", in: app)
         reveal(chart, in: app)
-        XCTAssertFalse(item("monitor.meter.usage.selection", in: app).exists, "没点之前不写")
+        XCTAssertFalse(item("monitor.env.energy.selection", in: app).exists, "没点之前不写")
 
         let spot = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         spot.tap()
-        let selection = item("monitor.meter.usage.selection", in: app)
-        XCTAssertTrue(selection.waitForExistence(timeout: 6), "点一根柱子，标题旁写出它的日期与读数")
+        let selection = item("monitor.env.energy.selection", in: app)
+        XCTAssertTrue(selection.waitForExistence(timeout: 6), "点一根柱子，写出它的日期与读数")
         XCTAssertTrue(selection.label.contains("12 月"), selection.label)
         XCTAssertTrue(selection.label.contains("kWh") || selection.label.contains("—"), selection.label)
         attachScreenshot("monitor-usage-selected-light-standard")
@@ -384,35 +378,129 @@ final class MonitorTests: XCTestCase {
     }
 
     @MainActor
+    func testTempTabShowsBothCurvesAndSwitchesRange() {
+        let app = launch(.light)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        openTab("机箱温湿度", in: app)
+        let temperature = item("monitor.env.temp.temperature.value", in: app)
+        let humidity = item("monitor.env.temp.humidity.value", in: app)
+        XCTAssertTrue(temperature.waitForExistence(timeout: 10))
+        XCTAssertTrue(temperature.label.contains("温度"))
+        XCTAssertTrue(temperature.label.contains("31.4 °C"), "图例旁写最新温度")
+        XCTAssertTrue(humidity.label.contains("湿度"))
+        XCTAssertTrue(humidity.label.contains("45.2%"))
+        let range = app.segmentedControls["monitor.env.temp.range"]
+        reveal(range, in: app)
+        XCTAssertEqual(range.buttons.allElementsBoundByIndex.map(\.label), ["24 小时", "3 天"])
+        XCTAssertTrue(range.buttons["24 小时"].isSelected, "默认看最近 24 小时")
+        let chart = item("monitor.env.temp.chart", in: app)
+        reveal(chart, in: app)
+        XCTAssertTrue(chart.exists)
+        XCTAssertFalse(item("monitor.env.temp.chart.empty", in: app).exists, "夹具里有数据，不该写暂无数据")
+        let footer = item("monitor.env.temp.footer", in: app)
+        XCTAssertTrue(footer.label.contains("机箱内温湿度传感器"))
+        XCTAssertTrue(footer.label.contains("左轴温度 · 右轴湿度"))
+        attachScreenshot("monitor-temp-light-standard")
+
+        tapWhenSettled(range.buttons["3 天"])
+        XCTAssertTrue(range.buttons["3 天"].isSelected)
+        reveal(chart, in: app)
+        XCTAssertTrue(chart.exists)
+        attachScreenshot("monitor-temp-3d-light-standard")
+
+        tapWhenSettled(range.buttons["24 小时"])
+        XCTAssertTrue(range.buttons["24 小时"].isSelected)
+    }
+
+    @MainActor
+    func testTappingTheTempChartShowsThatMomentsReadings() {
+        let app = launch(.light)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        openTab("机箱温湿度", in: app)
+        let chart = item("monitor.env.temp.chart", in: app)
+        let temperature = item("monitor.env.temp.temperature.value", in: app)
+        reveal(chart, in: app)
+        let latest = temperature.label
+        XCTAssertTrue(latest.contains("31.4 °C"))
+
+        let spot = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        spot.tap()
+        waitUntil(temperature, "label != '\(latest)'", "点一下机箱的图，图例要换成那一格的读数", timeout: 6)
+        XCTAssertTrue(temperature.label.contains("温度"), "换的是读数，名字不变")
+        attachScreenshot("monitor-temp-selected-light-standard")
+
+        spot.tap()
+        waitUntil(temperature, "label == '\(latest)'", "再点同一处取消，图例回到最新读数", timeout: 6)
+    }
+
+    @MainActor
+    func testCaseWithoutASensorSaysSoCalmly() {
+        let app = launch(.light, scenario: "no-case-sensor")
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        let temperature = item("monitor.env.summary.temp", in: app)
+        reveal(temperature, in: app)
+        XCTAssertTrue(temperature.label.contains("—"))
+        XCTAssertTrue(temperature.label.contains("传感器"))
+        let note = item("monitor.case.note", in: app)
+        XCTAssertTrue(note.exists)
+        XCTAssertTrue(note.label.contains("没有找到 CP2112"), "用服务器自己的话说（\(note.label)）")
+        XCTAssertFalse(item("monitor.case.failure", in: app).exists, "没插传感器是出厂的样子，不是失败")
+        openTab("机箱温湿度", in: app)
+        let empty = item("monitor.env.temp.chart.empty", in: app)
+        reveal(empty, in: app)
+        XCTAssertTrue(empty.exists, "一个点都没有时写暂无数据，而不是画一张空图")
+        XCTAssertFalse(item("monitor.env.temp.chart", in: app).exists)
+        attachScreenshot("monitor-temp-absent-light-standard")
+    }
+
+    @MainActor
+    func testTempDark() {
+        let app = launch(.dark)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        openTab("机箱温湿度", in: app)
+        reveal(item("monitor.env.temp.chart", in: app), in: app)
+        attachScreenshot("monitor-temp-dark-standard")
+    }
+
+    @MainActor
     func testMeterWithoutAReceiverExplainsHowToStart() {
         let app = launch(.light, scenario: "no-meter")
-        openSection("monitor.meter", waitingFor: "monitor.meter.note", in: app)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        let powerSummary = item("monitor.env.summary.power", in: app)
+        reveal(powerSummary, in: app)
+        XCTAssertTrue(powerSummary.label.contains("—"), "没有读数写破折号")
+        XCTAssertTrue(powerSummary.label.contains("今日 0.000 kWh"))
         let note = item("monitor.meter.note", in: app)
+        XCTAssertTrue(note.exists)
         XCTAssertTrue(note.label.contains("还没有开启接收"), "平静地说怎么打开（\(note.label)）")
         XCTAssertTrue(note.label.contains("系统管理"))
-        XCTAssertTrue(item("monitor.meter.tile.power", in: app).label.contains("—"), "没有读数写破折号")
         XCTAssertFalse(item("monitor.meter.failure", in: app).exists, "没开接收口不是失败")
+        let powerEmpty = item("monitor.env.power.chart.empty", in: app)
+        reveal(powerEmpty, in: app)
+        XCTAssertTrue(powerEmpty.exists, "没有功率点时写暂无数据")
+        XCTAssertEqual(item("monitor.env.power.peak", in: app).label, "峰值 —")
+        XCTAssertEqual(item("monitor.env.power.electrical", in: app).label, "—")
         attachScreenshot("monitor-meter-off-light-standard")
 
-        let empty = item("monitor.meter.power.empty", in: app)
-        reveal(empty, in: app)
-        XCTAssertTrue(empty.exists, "没有功率点时写暂无数据")
-        let usageEmpty = item("monitor.meter.usage.empty", in: app)
+        openTab("用电统计", in: app)
+        let usageEmpty = item("monitor.env.energy.chart.empty", in: app)
         reveal(usageEmpty, in: app)
         XCTAssertTrue(usageEmpty.exists)
-        XCTAssertEqual(item("monitor.meter.usage.total", in: app).label, "合计 0.000 kWh")
+        XCTAssertEqual(item("monitor.env.energy.total", in: app).label, "合计 0.000 kWh")
         attachScreenshot("monitor-meter-off-light-standard-usage")
     }
 
     @MainActor
-    func testMeterDark() {
+    func testEnvironmentDark() {
         let app = launch(.dark)
-        openSection("monitor.meter", waitingFor: "monitor.meter.tile.power", in: app)
-        attachScreenshot("monitor-meter-dark-standard")
-        reveal(item("monitor.meter.power.chart", in: app), in: app)
-        attachScreenshot("monitor-meter-dark-standard-power")
-        reveal(item("monitor.meter.usage.chart", in: app), in: app)
-        attachScreenshot("monitor-meter-dark-standard-usage")
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        reveal(item("monitor.env.summaryCard", in: app), in: app)
+        attachScreenshot("monitor-environment-dark-standard")
+        reveal(item("monitor.env.power.chart", in: app), in: app)
+        attachScreenshot("monitor-environment-dark-standard-power")
+        openTab("用电统计", in: app)
+        reveal(item("monitor.env.energy.chart", in: app), in: app)
+        attachScreenshot("monitor-environment-dark-standard-usage")
     }
 
     // MARK: 读不到
@@ -427,6 +515,7 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(app.buttons["重试"].exists)
         XCTAssertFalse(item("monitor.overview", in: app).exists, "没有读数时不摆出四张卡")
         XCTAssertFalse(item("monitor.trends", in: app).exists)
+        XCTAssertFalse(item("monitor.environment", in: app).exists)
         attachScreenshot("monitor-warming-light-standard")
     }
 
@@ -443,7 +532,7 @@ final class MonitorTests: XCTestCase {
         let stale = item("monitor.stale", in: app)
         XCTAssertTrue(stale.waitForExistence(timeout: 12))
         XCTAssertTrue(stale.label.contains("42 秒没有采到新数据"), "要写服务器停了多久")
-        XCTAssertTrue(item("monitor.cpu.value", in: app).exists, "读数照旧显示，只是提醒可能过期")
+        XCTAssertTrue(item("monitor.card.cpu", in: app).exists, "读数照旧显示，只是提醒可能过期")
         attachScreenshot("monitor-stale-light-standard")
     }
 
@@ -456,7 +545,7 @@ final class MonitorTests: XCTestCase {
 
     // MARK: 电源
 
-    /// powerMenu 等导航栏右侧的电源按钮出现。`needsReading` 为假时不等机器说明：读不到指标的场景里它不会出现，电源却照常在。
+    /// powerMenu 等导航栏右侧的电源按钮出现。`needsReading` 为假时不等状态胶囊：读不到指标的场景里它不会出现，电源却照常在。
     @MainActor
     private func powerMenu(in app: XCUIApplication, needsReading: Bool = true) -> XCUIElement {
         if needsReading { XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12)) }
@@ -567,13 +656,13 @@ final class MonitorTests: XCTestCase {
 
     // MARK: 手势
 
-    /// 页面上一连四张图，手指落在图上的机会很多：从图上起手的拖动必须能滚动页面，慢慢拖也一样。
+    /// 趋势图占了大半个屏幕：从图上起手的拖动必须能滚动页面，慢慢拖也一样。
     /// 图上的拖动类手势（系统的图表选择、长按之后拖动）都会把它抢走，页面纹丝不动，所以图上只认点一下。
     @MainActor
     func testDraggingSlowlyFromAChartStillScrollsThePage() {
         let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        let chart = item("monitor.trend.memory.chart", in: app)
+        let chart = item("monitor.trend.chart", in: app)
         reveal(chart, in: app)
         let before = chart.frame.midY
 
@@ -590,16 +679,16 @@ final class MonitorTests: XCTestCase {
     func testTappingAChartShowsThatMomentsReadings() {
         let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        let chart = item("monitor.trend.cpu.chart", in: app)
-        let legend = item("monitor.trend.cpu.cpu", in: app)
+        let chart = item("monitor.trend.chart", in: app)
+        let legend = item("monitor.trend.cpu.total", in: app)
         reveal(chart, in: app)
         let latest = legend.label
-        XCTAssertTrue(latest.contains("总使用率"))
+        XCTAssertTrue(latest.contains("总计"))
 
         let spot = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         spot.tap()
         waitUntil(legend, "label != '\(latest)'", "点一下图，图例要换成那一格的读数", timeout: 6)
-        XCTAssertTrue(legend.label.contains("总使用率"), "换的是读数，名字不变")
+        XCTAssertTrue(legend.label.contains("总计"), "换的是读数，名字不变")
         Thread.sleep(forTimeInterval: 0.5)
         attachScreenshot("monitor-chart-selected-light-standard")
 
@@ -611,7 +700,7 @@ final class MonitorTests: XCTestCase {
     func testFlickingFromAChartScrollsThePage() {
         let app = launch(.light)
         XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        let chart = item("monitor.trend.network.chart", in: app)
+        let chart = item("monitor.trend.chart", in: app)
         reveal(chart, in: app)
         let before = chart.frame.midY
         chart.swipeUp()
@@ -633,18 +722,16 @@ final class MonitorTests: XCTestCase {
         app.descendants(matching: .any)[identifier]
     }
 
-    /// openSection 把页面滑到一个折叠节的标题、点开它，并等展开后的第一个元素出现。
+    /// openTab 把「环境与能耗」卡片里的标签切到指定的一页。
     @MainActor
-    private func openSection(_ identifier: String, waitingFor first: String, in app: XCUIApplication) {
-        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
-        let toggle = app.buttons["\(identifier).toggle"]
-        reveal(toggle, in: app)
-        tapWhenSettled(toggle)
-        XCTAssertEqual(toggle.value as? String, "已展开", "点开之后标题要写已展开")
-        XCTAssertTrue(item(first, in: app).waitForExistence(timeout: 10), "展开后要出现 \(first)")
+    private func openTab(_ label: String, in app: XCUIApplication) {
+        let tabs = app.segmentedControls["monitor.env.tab"]
+        reveal(tabs, in: app)
+        tapWhenSettled(tabs.buttons[label])
+        XCTAssertTrue(tabs.buttons[label].isSelected, "切到 \(label)")
     }
 
-    /// reveal 把页面滑到元素停在屏幕偏上的位置：这一页很长，概览、四张图、机箱与电量要滑好几屏；
+    /// reveal 把页面滑到元素停在屏幕偏上的位置：这一页很长，概览、趋势、环境与能耗要滑好几屏；
     /// 偏上是为了展开之后下面的内容也在屏幕里。用「按住拖动再停一下」而不是 `swipeUp`：后者带惯性，容易一下滑过头，
     /// 而图这类元素的 `isHittable` 常是 false（手势层盖在上面），所以按 `frame` 判断位置。滑到头了（再拖位置也不变）就停。
     @MainActor
@@ -674,13 +761,5 @@ final class MonitorTests: XCTestCase {
     @MainActor
     private func has(_ text: String, in container: XCUIElement) -> Bool {
         container.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch.exists
-    }
-
-    /// clear 清空输入框：点进去再按删除键。
-    @MainActor
-    private func clear(_ field: XCUIElement) {
-        guard let text = field.value as? String, !text.isEmpty else { return }
-        tapWhenSettled(field)
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
     }
 }

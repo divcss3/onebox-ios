@@ -20,40 +20,48 @@ public struct MonitorRootView: View {
     }
 }
 
-/// MonitorPage 是整页：读取失败与过期的提示，然后是资源概览、趋势、机箱与电量；电源在导航栏右侧。
-/// 页面骨架只关心「读到过没有」与失败原因；每秒一变的读数与曲线由各节自己读视图模型，所以骨架不会每秒重画。
+/// MonitorPage 是整页：顶部状态胶囊（点开服务器规格）、读取失败与过期提示，然后是核心状态、趋势详情与环境能耗；
+/// 电源在导航栏右侧。页面骨架只关心「读到过没有」、失败原因与选中的趋势指标；每秒一变的读数与曲线由各节自己读。
 private struct MonitorPage: View {
     @State private var model: MonitorViewModel
     @State private var powerModel: PowerViewModel
-    private let caseSensor: any CaseAPI
-    private let meter: any MeterAPI
+    @State private var metric: MetricId = .cpu
+    @State private var specsOpen = false
+    private let caseAPI: any CaseAPI
+    private let meterAPI: any MeterAPI
     private let context: ToolContext
 
     init(context: ToolContext) {
         let api = LiveMonitorAPI(client: context.api)
         _model = State(initialValue: MonitorViewModel(api: api))
         _powerModel = State(initialValue: PowerViewModel(api: api, context: context))
-        caseSensor = api
-        meter = LiveMeterAPI(client: context.api)
+        caseAPI = api
+        meterAPI = LiveMeterAPI(client: context.api)
         self.context = context
     }
 
     var body: some View {
         PageScaffold {
+            MachinePillView(model: model) { specsOpen = true }
             FailureBannerView(model: model)
             if !model.hasSnapshot, model.failure.isEmpty { MonitorPlaceholder() }
             if model.hasSnapshot {
                 StaleNoteView(model: model)
-                // 机器说明是四张读数卡的小标题：写明它们说的是哪一台。
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    MachineLineView(model: model)
-                    OverviewSectionView(model: model)
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                        GroupedHeader(MonitorMessages.overviewTitle)
+                            .accessibilityIdentifier("monitor.overviewHeader")
+                        Spacer(minLength: Spacing.sm)
+                        LiveBadgeView(isLive: model.range == .live)
+                    }
+                    OverviewSectionView(model: model, metric: $metric)
                 }
-                TrendsSectionView(model: model)
-                // 机箱与电量是折叠的：展开才造它们的视图模型、才向服务器要数据。
-                CaseSectionView(api: caseSensor)
-                MeterSectionView(api: meter)
+                TrendSectionView(model: model, metric: $metric)
+                EnvironmentSectionView(meterAPI: meterAPI, caseAPI: caseAPI)
             }
+        }
+        .sheet(isPresented: $specsOpen) {
+            ServerSpecsSheet(model: model)
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -66,16 +74,130 @@ private struct MonitorPage: View {
     }
 }
 
-/// MachineLineView 是概览上方说这台机器的一行；读到之前什么都不写，免得先显示一句通用的话再换掉。
-private struct MachineLineView: View {
+/// MachinePillView 是页面顶上的状态胶囊：主机名、在线时长与系统，点开「服务器规格」。
+/// 读到快照之前什么也不写，免得先显示一句通用的话再换掉。
+private struct MachinePillView: View {
     let model: MonitorViewModel
+    let open: @MainActor () -> Void
 
     var body: some View {
         if let snapshot = model.snapshot {
-            GroupedHeader(MonitorPresentation.machine(snapshot.host))
-                .padding(.horizontal, Spacing.lg)
-                .accessibilityIdentifier("monitor.machine")
+            Button {
+                open()
+            } label: {
+                HStack(alignment: .center, spacing: Spacing.sm) {
+                    Circle()
+                        .fill(Token.success)
+                        .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
+                    HStack(spacing: 0) {
+                        Text(snapshot.host.hostname)
+                            .font(Typography.note.weight(.semibold))
+                            .foregroundStyle(.ink)
+                        Text(
+                            MonitorMessages.pillRest(
+                                online: Format.duration(snapshot.host.uptime),
+                                system: MonitorFormat.system(snapshot.host))
+                        )
+                        .font(Typography.note)
+                        .foregroundStyle(.inkSoft)
+                    }
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(Typography.caption.weight(.semibold))
+                        .foregroundStyle(.inkMuted)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, Spacing.md)
+                .frame(minHeight: Metrics.minTapTarget)
+                .background(.surface, in: .rect(cornerRadius: Radius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                        .strokeBorder(Token.shade.opacity(0.08))
+                }
+                .contentShape(.rect(cornerRadius: Radius.control))
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(MonitorPresentation.specsLabel(snapshot.host))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("monitor.machine")
         }
+    }
+}
+
+/// LiveBadgeView 是「核心状态」标题右边的实时标记：切到非实时范围时变淡。
+private struct LiveBadgeView: View {
+    let isLive: Bool
+
+    var body: some View {
+        HStack(spacing: Spacing.xs) {
+            Circle()
+                .fill(Token.success)
+                .frame(width: 6, height: 6)
+                .accessibilityHidden(true)
+            Text(MonitorMessages.liveBadge)
+                .font(Typography.caption.weight(.medium))
+                .foregroundStyle(Token.success)
+        }
+        .opacity(isLive ? 1 : 0.5)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("monitor.liveBadge")
+    }
+}
+
+/// ServerSpecsSheet 是顶部状态胶囊点开的「服务器规格」弹层：七行读数的名称与值。
+private struct ServerSpecsSheet: View {
+    let model: MonitorViewModel
+    @Environment(\.dismiss) private var dismiss
+
+    private var rows: [SpecRow] {
+        model.snapshot.map(MonitorPresentation.specs) ?? []
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.lg) {
+                    if model.snapshot != nil {
+                        OneBoxCard {
+                            VStack(spacing: 0) {
+                                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                                    if index > 0 { Divider() }
+                                    HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+                                        Text(row.label)
+                                            .font(Typography.rowDetail)
+                                            .foregroundStyle(.inkSoft)
+                                        Spacer(minLength: Spacing.sm)
+                                        Text(row.value)
+                                            .font(Typography.rowDetail.weight(.medium))
+                                            .monospacedDigit()
+                                            .foregroundStyle(.ink)
+                                            .multilineTextAlignment(.trailing)
+                                    }
+                                    .padding(.vertical, Spacing.sm)
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityIdentifier("monitor.specs.row.\(row.id)")
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(Spacing.lg)
+            }
+            .background(.canvas)
+            .navigationTitle(MonitorMessages.specsTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .accessibilityIdentifier("monitor.specs.sheet")
     }
 }
 

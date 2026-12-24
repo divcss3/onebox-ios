@@ -17,7 +17,7 @@ struct MonitorViewModelTests {
         MonitorViewModel(api: api, clock: clock, timeZone: zone)
     }
 
-    /// cpuTotal 是第一张图的第一条线：总使用率。
+    /// cpuTotal 是第一张图的第一条线：总计。
     private func cpuTotal(_ vm: MonitorViewModel) -> [Double?] {
         vm.trends.first?.series.first?.values ?? []
     }
@@ -280,9 +280,8 @@ struct MonitorViewModelTests {
 
         #expect(
             vm.trends.map { $0.series.map(\.label) } == [
-                ["总使用率", "用户态", "内核态"], ["已用", "缓存"], ["下行", "上行"], ["读取", "写入"],
+                ["总计", "内核态"], ["已用+缓存", "已用"], ["下行", "上行"], ["读取", "写入"],
             ])
-        #expect(vm.trends.map(\.spec.stacked) == [false, true, false, false])
         #expect(vm.trends.map(\.spec.axisRule) == [.percent, .percent, .bytes, .bytes])
     }
 
