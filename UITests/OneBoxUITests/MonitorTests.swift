@@ -77,7 +77,13 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(item("monitor.trend.footer.used", in: app).exists)
         XCTAssertTrue(item("monitor.trend.footer.cache", in: app).exists)
         XCTAssertTrue(item("monitor.trend.footer.free", in: app).exists)
-        XCTAssertTrue(app.staticTexts["交换区 (Swap)"].exists)
+        let swapLabel = app.staticTexts["交换区 (Swap)"]
+        XCTAssertTrue(swapLabel.exists)
+        let swapValue = item("monitor.trend.footer.swapValue", in: app)
+        XCTAssertTrue(swapValue.label.contains("2.0 GB"), swapValue.label)
+        XCTAssertLessThanOrEqual(
+            max(swapLabel.frame.height, swapValue.frame.height), 22,
+            "交换区一行写完、不换行（\(swapLabel.frame) / \(swapValue.frame)）")
         XCTAssertFalse(item("monitor.trend.chart.empty", in: app).exists)
         attachScreenshot("monitor-trend-memory-light-standard")
 
@@ -249,6 +255,8 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(tempSummary.label.contains("31.4 °C"))
         XCTAssertTrue(tempSummary.label.contains("传感器"))
         XCTAssertTrue(tempSummary.label.contains("刚刚"))
+        XCTAssertEqual(
+            tempSummary.frame.midX, item("monitor.env.summaryCard", in: app).frame.midX, accuracy: 2, "摘要中格居中")
         let humiditySummary = item("monitor.env.summary.humidity", in: app)
         XCTAssertTrue(humiditySummary.label.contains("45.2%"))
         XCTAssertTrue(humiditySummary.label.contains("正常范围"))
@@ -261,16 +269,22 @@ final class MonitorTests: XCTestCase {
         reveal(tabs, in: app)
         XCTAssertEqual(tabs.buttons.allElementsBoundByIndex.map(\.label), ["功率 (12h)", "用电统计", "机箱温湿度"])
         XCTAssertTrue(tabs.buttons["功率 (12h)"].isSelected, "默认看功率")
-        XCTAssertTrue(item("monitor.env.power.live", in: app).label.contains("实时功率"))
-        XCTAssertTrue(item("monitor.env.power.live", in: app).label.contains("48.2 W"))
-        XCTAssertTrue(item("monitor.env.power.peak", in: app).label.contains("峰值 86.2 W"))
+        let live = item("monitor.env.power.live", in: app)
+        let peak = item("monitor.env.power.peak", in: app)
+        XCTAssertTrue(live.label.contains("实时功率"))
+        XCTAssertTrue(live.label.contains("48.2 W"))
+        XCTAssertTrue(peak.label.contains("峰值 86.2 W"))
         let chart = item("monitor.env.power.chart", in: app)
         reveal(chart, in: app)
         XCTAssertTrue(chart.exists)
         XCTAssertTrue(chart.label.contains("功率趋势"))
         XCTAssertFalse(item("monitor.env.power.chart.empty", in: app).exists, "夹具里有数据")
         XCTAssertEqual(item("monitor.env.power.electrical", in: app).label, "电压 226.1 V · 电流 0.215 A")
-        XCTAssertEqual(item("monitor.env.power.month", in: app).label, "本月 3.672 kWh")
+        let month = item("monitor.env.power.month", in: app)
+        XCTAssertEqual(month.label, "本月 3.672 kWh")
+        XCTAssertLessThan(live.frame.maxX, peak.frame.minX, "实时功率在左、峰值在右")
+        XCTAssertEqual(peak.frame.midY, live.frame.midY, accuracy: 4, "峰值与实时功率同一行")
+        XCTAssertEqual(peak.frame.maxX, month.frame.maxX, accuracy: 2, "峰值右缘与本月右缘对齐")
         attachScreenshot("monitor-environment-light-standard")
     }
 
@@ -309,6 +323,14 @@ final class MonitorTests: XCTestCase {
         XCTAssertFalse(app.buttons["monitor.env.energy.next"].isEnabled, "已经是最新的一个月，不能再往后翻")
         XCTAssertTrue(
             chart.label.contains("2026 年 12 月每天的用电量，合计 3.672 kWh"), "整张图读作一句话（\(chart.label)）")
+        let by = app.segmentedControls["monitor.env.energy.by"]
+        let prev = app.buttons["monitor.env.energy.prev"]
+        let month = item("monitor.env.energy.month", in: app)
+        let total = item("monitor.env.energy.total", in: app)
+        XCTAssertTrue(by.frame.minY < prev.frame.maxY && by.frame.maxY > prev.frame.minY, "按日时口径切换与日期切换同一行")
+        XCTAssertLessThan(prev.frame.maxX, by.frame.minX, "日期切换在左、口径切换在右")
+        XCTAssertEqual(by.frame.midY, month.frame.midY, accuracy: 8, "同一行的控件大致垂直居中")
+        XCTAssertEqual(by.frame.maxX, total.frame.maxX, accuracy: 2, "右上角按钮与页脚合计右缘对齐")
         attachScreenshot("monitor-usage-day-light-standard")
     }
 
@@ -349,6 +371,9 @@ final class MonitorTests: XCTestCase {
         XCTAssertFalse(app.buttons["monitor.env.energy.next"].exists)
         XCTAssertEqual(item("monitor.env.energy.caption", in: app).label, "最近 12 个月合计用电")
         XCTAssertTrue(item("monitor.env.energy.chart", in: app).label.contains("最近 12 个月每月的用电量"))
+        let window = item("monitor.env.energy.window", in: app)
+        XCTAssertTrue(by.frame.minY < window.frame.maxY && by.frame.maxY > window.frame.minY, "按月时也在同一行")
+        XCTAssertEqual(by.frame.maxX, total.frame.maxX, accuracy: 2, "按月时口径切换与合计右缘对齐")
         attachScreenshot("monitor-usage-month-light-standard")
 
         tapWhenSettled(by.buttons["按日"])
@@ -400,16 +425,59 @@ final class MonitorTests: XCTestCase {
         let footer = item("monitor.env.temp.footer", in: app)
         XCTAssertTrue(footer.label.contains("机箱内温湿度传感器"))
         XCTAssertTrue(footer.label.contains("左轴温度 · 右轴湿度"))
+        XCTAssertLessThan(temperature.frame.maxX, range.frame.minX, "图例在左、范围切换在右")
+        XCTAssertEqual(range.frame.maxX, footer.frame.maxX, accuracy: 2, "范围切换与页脚右缘对齐")
+        let rangeTop = range.frame.minY
+        let chartTop = chart.frame.minY
+        let footerTop = footer.frame.minY
         attachScreenshot("monitor-temp-light-standard")
 
         tapWhenSettled(range.buttons["3 天"])
         XCTAssertTrue(range.buttons["3 天"].isSelected)
-        reveal(chart, in: app)
-        XCTAssertTrue(chart.exists)
+        XCTAssertTrue(chart.waitForExistence(timeout: 8))
+        Thread.sleep(forTimeInterval: 0.3)
+        XCTAssertEqual(range.frame.minY, rangeTop, accuracy: 1.5, "切到 3 天时范围切换不上下跳")
+        XCTAssertEqual(chart.frame.minY, chartTop, accuracy: 1.5, "切到 3 天时图位不上下跳")
+        XCTAssertEqual(footer.frame.minY, footerTop, accuracy: 1.5, "切到 3 天时页脚不上下跳")
         attachScreenshot("monitor-temp-3d-light-standard")
 
         tapWhenSettled(range.buttons["24 小时"])
         XCTAssertTrue(range.buttons["24 小时"].isSelected)
+    }
+
+    @MainActor
+    func testCaseReadFailureIsAGentleWarningAndKeepsLayoutAcrossRangeSwitch() {
+        let app = launch(.light, scenario: "case-error")
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        let temperature = item("monitor.env.summary.temp", in: app)
+        reveal(temperature, in: app)
+        XCTAssertTrue(temperature.label.contains("31.4 °C"), temperature.label)
+        let note = item("monitor.case.note", in: app)
+        XCTAssertTrue(note.exists)
+        XCTAssertTrue(note.label.contains("读取超时：传感器没有及时回答"), note.label)
+        XCTAssertFalse(note.label.contains("最后一次读数"), "摘要里已经写着读数多久以前，说明不再重复（\(note.label)）")
+
+        openTab("机箱温湿度", in: app)
+        let range = app.segmentedControls["monitor.env.temp.range"]
+        let chart = item("monitor.env.temp.chart", in: app)
+        let footer = item("monitor.env.temp.footer", in: app)
+        reveal(chart, in: app)
+        XCTAssertTrue(chart.waitForExistence(timeout: 10))
+        let rangeTop = range.frame.minY
+        let chartTop = chart.frame.minY
+        let footerTop = footer.frame.minY
+        attachScreenshot("monitor-temp-warning-light-standard")
+
+        tapWhenSettled(range.buttons["3 天"])
+        XCTAssertTrue(range.buttons["3 天"].isSelected)
+        XCTAssertTrue(chart.waitForExistence(timeout: 8))
+        Thread.sleep(forTimeInterval: 0.3)
+        XCTAssertTrue(note.exists, "换范围时传感器说明不消失")
+        XCTAssertTrue(note.label.contains("读取超时：传感器没有及时回答"), note.label)
+        XCTAssertEqual(range.frame.minY, rangeTop, accuracy: 1.5, "换范围时说明不消失、卡片不上下跳")
+        XCTAssertEqual(chart.frame.minY, chartTop, accuracy: 1.5)
+        XCTAssertEqual(footer.frame.minY, footerTop, accuracy: 1.5)
+        attachScreenshot("monitor-temp-warning-3d-light-standard")
     }
 
     @MainActor

@@ -16,6 +16,7 @@ struct SegmentedChoice<Value: Hashable>: View {
             ForEach(options, id: \.self) { Text(title($0)).tag($0) }
         }
         .pickerStyle(.segmented)
+        .controlSize(compact ? ControlSize.small : ControlSize.regular)
         .fixedSize(horizontal: compact, vertical: false)
         .accessibilityIdentifier(identifier)
         .haptic(.selection, trigger: selection)

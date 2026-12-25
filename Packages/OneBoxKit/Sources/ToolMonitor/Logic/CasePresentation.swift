@@ -82,8 +82,8 @@ public enum CasePresentation {
         case "searching", "absent":
             return StatusNote(tone: .idle, text: sensor.message)
         case "error":
-            let text = reading.map { CaseMessages.lastReading(message: sensor.message, ago: MonitorFormat.ago($0.age)) }
-            return StatusNote(tone: .error, text: text ?? sensor.message)
+            // 还有最后一次读数时只是暂时读不到：降成警告，摘要里本来就写着读数有多旧，这里不再重复一遍、也不拉大红警报。
+            return StatusNote(tone: reading == nil ? .error : .warn, text: sensor.message)
         default:
             break
         }

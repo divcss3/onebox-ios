@@ -110,19 +110,22 @@ struct TrendSectionView: View {
     private func cpuFooter(_ cpu: CpuInfo) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-                cpuSummary(cpu)
+                Text(cpuSummary(cpu))
                 Spacer(minLength: Spacing.sm)
                 if let temperature = cpu.temperature {
                     Text("\(MonitorMessages.footerTemperature) \(MonitorFormat.temperature(temperature))")
                 }
             }
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                cpuSummary(cpu)
+                Text(cpuSummary(cpu))
                 if let temperature = cpu.temperature {
                     Text("\(MonitorMessages.footerTemperature) \(MonitorFormat.temperature(temperature))")
                 }
             }
         }
+        .font(Typography.rowDetail)
+        .monospacedDigit()
+        .foregroundStyle(.inkSoft)
     }
 
     private func networkFooter(_ network: NetworkInfo) -> some View {
@@ -143,6 +146,9 @@ struct TrendSectionView: View {
                 }
             }
         }
+        .font(Typography.rowDetail)
+        .monospacedDigit()
+        .foregroundStyle(.inkSoft)
     }
 
     private func diskFooter(_ disk: DiskInfo, partition: Partition?) -> some View {
@@ -163,12 +169,13 @@ struct TrendSectionView: View {
                 }
             }
         }
+        .font(Typography.rowDetail)
+        .monospacedDigit()
+        .foregroundStyle(.inkSoft)
     }
 
-    private func cpuSummary(_ cpu: CpuInfo) -> some View {
-        Text(
-            "\(MonitorMessages.footerTotal) \(MonitorFormat.percent(cpu.usage)) · \(MonitorMessages.footerUser) \(MonitorFormat.percent(cpu.user)) · \(MonitorMessages.footerKernel) \(MonitorFormat.percent(cpu.system))"
-        )
+    private func cpuSummary(_ cpu: CpuInfo) -> String {
+        "\(MonitorMessages.footerTotal) \(MonitorFormat.percent(cpu.usage)) · \(MonitorMessages.footerUser) \(MonitorFormat.percent(cpu.user)) · \(MonitorMessages.footerKernel) \(MonitorFormat.percent(cpu.system))"
     }
 
     private func memoryFooter(_ memory: MemoryInfo) -> some View {
@@ -190,10 +197,18 @@ struct TrendSectionView: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
                 Text(MonitorMessages.footerSwap)
+                    .lineLimit(1)
                 Spacer(minLength: Spacing.sm)
                 Text(swap)
                     .foregroundStyle(.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .layoutPriority(1)
+                    .accessibilityIdentifier("monitor.trend.footer.swapValue")
             }
+            .font(Typography.rowDetail)
+            .monospacedDigit()
+            .foregroundStyle(.inkSoft)
         }
     }
 

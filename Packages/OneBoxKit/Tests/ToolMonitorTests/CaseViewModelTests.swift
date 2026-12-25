@@ -176,7 +176,7 @@ struct CaseViewModelTests {
         #expect(vm.reading == "")
     }
 
-    @Test("传感器不再回答：拉警报，仍然写出最后一次读数")
+    @Test("传感器暂时读不到、摘要里还留着最后读数：降成警告")
     func sensorStoppedAnswering() async {
         let api = ScriptedCaseAPI()
         api.answer = {
@@ -187,7 +187,7 @@ struct CaseViewModelTests {
         }
         let vm = make(api)
         await vm.load()
-        #expect(vm.note == StatusNote(tone: .error, text: "读取超时：传感器没有及时回答（最后一次读数：2 分钟 5 秒前）"))
+        #expect(vm.note == StatusNote(tone: .warn, text: "读取超时：传感器没有及时回答"))
         #expect(vm.reading == "31.4 °C · 湿度 45.2% · 2 分钟 5 秒前")
     }
 
@@ -233,7 +233,7 @@ struct CaseViewModelTests {
         #expect(vm.labels.last?.contains("-") == true)
     }
 
-    @Test("换范围的那一刻旧曲线立刻作废：图写「正在加载…」，而不是把旧点硬塞进新的横轴")
+    @Test("换范围的那一刻旧曲线立刻作废，但摘要与传感器状态留着：图写「正在加载…」，摘要不闪成占位")
     func theOtherRangeLoadsFromScratch() async {
         let api = ScriptedCaseAPI()
         let vm = make(api)
@@ -243,8 +243,8 @@ struct CaseViewModelTests {
         let reload = vm.select(.threeDays)
         #expect(!vm.hasHistory)
         #expect(vm.labels.isEmpty)
-        #expect(vm.note == nil)
-        #expect(vm.reading == "")
+        #expect(vm.latestReading != nil)
+        #expect(vm.reading == "31.4 °C · 湿度 45.2% · 刚刚")
         #expect(vm.temperature.first?.values.isEmpty == true)
 
         #expect(await eventually { api.hold.count == 1 })
@@ -252,6 +252,31 @@ struct CaseViewModelTests {
         api.hold.release()
         await reload.value
         #expect(vm.hasHistory)
+    }
+
+    @Test("换范围时传感器的说明不消失：等新回答回来再换")
+    func keepsTheSensorNoteAcrossARangeSwitch() async {
+        let api = ScriptedCaseAPI()
+        api.answer = {
+            .success(
+                makeCaseHistory(
+                    range: $0, sensor: CaseSensor(state: "error", message: "读取超时：传感器没有及时回答"),
+                    reading: CaseReading(temperature: 31.4, humidity: 45.2, age: 125)))
+        }
+        let vm = make(api)
+        await vm.load()
+        #expect(vm.note == StatusNote(tone: .warn, text: "读取超时：传感器没有及时回答"))
+        api.hold.isOn = true
+
+        let reload = vm.select(.threeDays)
+        #expect(vm.note == StatusNote(tone: .warn, text: "读取超时：传感器没有及时回答"))
+        #expect(vm.reading == "31.4 °C · 湿度 45.2% · 2 分钟 5 秒前")
+
+        #expect(await eventually { api.hold.count == 1 })
+        api.hold.isOn = false
+        api.hold.release()
+        await reload.value
+        #expect(vm.note == StatusNote(tone: .warn, text: "读取超时：传感器没有及时回答"))
     }
 
     @Test("选的还是当前这个范围就什么也不做")
@@ -302,6 +327,7 @@ struct CaseViewModelTests {
         #expect(!vm.hasHistory)
         #expect(vm.labels.isEmpty)
         #expect(vm.reading == "")
+        #expect(vm.latestReading == nil)
         #expect(vm.failure == "")
 
         api.hold.isOn = false

@@ -99,13 +99,13 @@ struct CasePresentationTests {
         #expect(note == StatusNote(tone: .idle, text: message))
     }
 
-    @Test("传感器不再回答时拉警报，并说最后一次读数是多久以前的")
+    @Test("传感器暂时读不到、摘要里还留着最后读数：降成警告，不再重复写读数有多旧")
     func errorWithReading() {
         let note = CasePresentation.describe(
             makeCaseHistory(
                 sensor: CaseSensor(state: "error", message: "读取超时：传感器没有及时回答"),
                 reading: CaseReading(temperature: 31.4, humidity: 45.2, age: 125)))
-        #expect(note == StatusNote(tone: .error, text: "读取超时：传感器没有及时回答（最后一次读数：2 分钟 5 秒前）"))
+        #expect(note == StatusNote(tone: .warn, text: "读取超时：传感器没有及时回答"))
     }
 
     @Test("传感器从没读通过时拉警报，没有最后一次读数可说")

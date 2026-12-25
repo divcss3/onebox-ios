@@ -6,9 +6,10 @@ import SwiftUI
 struct ChartLegendView: View {
     let items: [LegendItem]
     let prefix: String
+    var spacing: CGFloat = Spacing.md
 
     var body: some View {
-        WrapLayout(spacing: Spacing.md, lineSpacing: Spacing.xs) {
+        WrapLayout(spacing: spacing, lineSpacing: Spacing.xs) {
             ForEach(items) { item in
                 HStack(spacing: Spacing.xs) {
                     Circle()

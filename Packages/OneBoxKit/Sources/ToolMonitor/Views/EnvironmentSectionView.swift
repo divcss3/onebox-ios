@@ -141,7 +141,7 @@ private struct SummaryCell: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .center, spacing: 2) {
             HStack(alignment: .center, spacing: Spacing.xs) {
                 if let tone {
                     Circle()
@@ -167,9 +167,10 @@ private struct SummaryCell: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
         }
+        .multilineTextAlignment(.center)
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(identifier)
     }
@@ -194,7 +195,7 @@ private struct EnvironmentPowerTabView: View {
         let loading = !meter.hasPower && meter.failure.isEmpty
         let empty = !loading && (!meter.hasPower || meter.powerIsEmpty)
         VStack(alignment: .leading, spacing: Spacing.md) {
-            WrapLayout(spacing: Spacing.md, lineSpacing: Spacing.xs) {
+            HStack(alignment: .center, spacing: Spacing.sm) {
                 HStack(spacing: Spacing.xs) {
                     Circle().fill(Token.accent).frame(width: 8, height: 8).accessibilityHidden(true)
                     Text(MonitorMessages.envRealtimePower).foregroundStyle(.inkSoft)
@@ -204,13 +205,19 @@ private struct EnvironmentPowerTabView: View {
                         .foregroundStyle(.ink)
                 }
                 .font(Typography.note)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("monitor.env.power.live")
+                Spacer(minLength: Spacing.sm)
                 Text(MonitorMessages.envPeakValue(peak))
                     .font(Typography.note.monospacedDigit())
                     .foregroundStyle(.inkSoft)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .accessibilityIdentifier("monitor.env.power.peak")
             }
+            .frame(maxWidth: .infinity)
             ChartPlotView(
                 identifier: "monitor.env.power.chart", labels: labels, series: meter.powerSeries,
                 axis: meter.powerAxis, format: Electricity.formatWatts,
@@ -298,17 +305,13 @@ private struct EnvironmentEnergyTabView: View {
     }
 
     private var controls: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: Spacing.md) {
-                scope
-                Spacer(minLength: Spacing.sm)
-                byPicker(compact: true)
-            }
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                scope
-                byPicker(compact: false)
-            }
+        // 按日与按月同一套排法：左侧日期切换或范围说明、右侧紧凑的口径切换，不随宽度换行、也不上下跳。
+        HStack(alignment: .center, spacing: Spacing.sm) {
+            scope
+            Spacer(minLength: Spacing.sm)
+            byPicker(compact: true)
         }
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder private var scope: some View {
@@ -321,7 +324,8 @@ private struct EnvironmentEnergyTabView: View {
                     .font(Typography.rowDetail.weight(.medium))
                     .monospacedDigit()
                     .foregroundStyle(.ink)
-                    .frame(minWidth: 112)
+                    .lineLimit(1)
+                    .frame(minWidth: 96)
                     .accessibilityIdentifier("monitor.env.energy.month")
                 monthButton(
                     symbol: "chevron.right", label: MeterMessages.nextMonth,
@@ -331,6 +335,7 @@ private struct EnvironmentEnergyTabView: View {
             Text(MeterMessages.lastTwelveMonths)
                 .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
+                .lineLimit(1)
                 .accessibilityIdentifier("monitor.env.energy.window")
         }
     }
@@ -436,17 +441,14 @@ private struct EnvironmentTempTabView: View {
         let loading = !model.hasHistory && model.failure.isEmpty
         let empty = !loading && (!model.hasHistory || TrendLegend.isEmpty(series))
         VStack(alignment: .leading, spacing: Spacing.md) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: Spacing.md) {
-                    ChartLegendView(items: temperatureItems + humidityItems, prefix: "monitor.env.temp.")
-                    Spacer(minLength: Spacing.sm)
-                    rangePicker(compact: true)
-                }
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    ChartLegendView(items: temperatureItems + humidityItems, prefix: "monitor.env.temp.")
-                    rangePicker(compact: false)
-                }
+            // 固定一行：图例在左、范围在右。切范围时读数从占位换成真实值也不换排法，卡片高度不动。
+            HStack(alignment: .center, spacing: Spacing.sm) {
+                ChartLegendView(
+                    items: temperatureItems + humidityItems, prefix: "monitor.env.temp.", spacing: Spacing.sm)
+                Spacer(minLength: Spacing.sm)
+                rangePicker(compact: true)
             }
+            .frame(maxWidth: .infinity)
             ChartPlotView(
                 identifier: "monitor.env.temp.chart", labels: labels, series: series, axis: model.temperatureAxis,
                 rightAxis: model.humidityAxis, rightFormat: { MonitorFormat.percent($0) },

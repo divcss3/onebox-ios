@@ -94,7 +94,7 @@ public final class CaseViewModel {
         guard next != range else { return Task {} }
         range = next
         generation += 1
-        apply(nil, range: next)
+        clearCurve()
         return Task { await self.refresh() }
     }
 
@@ -130,19 +130,18 @@ public final class CaseViewModel {
         if failure != text { failure = text }
     }
 
+    /// clearCurve 只作废跟范围有关的曲线：最新读数与传感器状态两个范围是同一份，换范围时留着，
+    /// 摘要与说明不闪成占位、页面不跟着上下跳。
+    private func clearCurve() {
+        hasHistory = false
+        frame = nil
+        labels = []
+        temperature = Self.series(.temperature, values: [])
+        humidity = Self.series(.humidity, values: [])
+    }
+
     /// apply 记下答案，并在横轴或点变了的时候重算两张图。说明与读数的文字每轮都按答案重写，只在变了才赋值。
-    private func apply(_ history: CaseHistory?, range wanted: CaseRange) {
-        guard let history else {
-            hasHistory = false
-            frame = nil
-            note = nil
-            latestReading = nil
-            reading = ""
-            labels = []
-            temperature = Self.series(.temperature, values: [])
-            humidity = Self.series(.humidity, values: [])
-            return
-        }
+    private func apply(_ history: CaseHistory, range wanted: CaseRange) {
         hasHistory = true
         let nextNote = CasePresentation.describe(history)
         if note != nextNote { note = nextNote }
