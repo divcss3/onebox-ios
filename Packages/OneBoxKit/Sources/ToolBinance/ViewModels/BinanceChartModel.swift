@@ -13,6 +13,8 @@ public final class BinanceChartModel {
     /// pollInterval 是展开时读 K 线的间隔：OneBox 的 K 线缓存两秒一刷，轮询比它慢一点，
     /// 最新一根的收盘价跟得上，又不会让每个人的页面都在满速打它。
     public static let pollInterval: Duration = .seconds(5)
+    /// crosshairLinger 是手指离开屏幕后十字线还留多久。
+    public static let crosshairLinger: Duration = .seconds(1)
 
     /// isOpen 是图展开着没有。
     public private(set) var isOpen = false
@@ -28,10 +30,12 @@ public final class BinanceChartModel {
     public private(set) var failure = ""
     /// offset 是图往回翻了多少根；0 是贴着最新。
     public private(set) var offset = 0
-    /// selectedOpenTime 是点中的那一根的开盘时间；没点中是 nil，读屏读数回到最新一根。
+    /// selectedOpenTime 是十字线选中的那一根的开盘时间；十字线隐藏时是 nil，读屏读数回到最新一根。
     public private(set) var selectedOpenTime: Int64?
-    /// crosshairPrice 是水平十字线的价格；选中一根时由手指的高度定，取消、翻动、换周期就收起。
+    /// crosshairPrice 是水平十字线的价格；十字线隐藏、翻动、换周期就收起。
     public private(set) var crosshairPrice: Double?
+    /// isCrosshairHeld 是长按的手指还在图上：图自己接住触摸，外面的滚动先停住。
+    public private(set) var isCrosshairHeld = false
 
     public private(set) var symbol = ""
 
@@ -43,15 +47,19 @@ public final class BinanceChartModel {
     /// fetched 是读到的 K 线，不含顶部价格的叠加；`live` 是页面交进来的顶部价格。两样一变都要重算 `candles` 与 `averages`。
     @ObservationIgnored private var fetched: [BinanceCandle] = []
     @ObservationIgnored private var live: BinanceLiveQuote?
+    /// crosshairHideTask 是松手后的隐藏计时；`crosshairHideGeneration` 让被撤掉的那一轮醒来也认得出自己作废了。
+    @ObservationIgnored private var crosshairHideTask: Task<Void, Never>?
+    @ObservationIgnored private var crosshairHideGeneration = 0
 
     public init(api: any BinanceKlineAPI, clock: any Clock<Duration> = ContinuousClock()) {
         self.api = api
         self.clock = clock
     }
 
-    /// 页面被换掉时视图模型随之释放，轮询要跟着停。
+    /// 页面被换掉时视图模型随之释放，轮询与十字线的隐藏计时都要停。
     isolated deinit {
         polling?.stop()
+        crosshairHideTask?.cancel()
     }
 
     // MARK: 派生
@@ -94,8 +102,7 @@ public final class BinanceChartModel {
         averages = BinanceEMALine.allCases.map { _ in [] }
         isLoaded = false
         offset = 0
-        selectedOpenTime = nil
-        crosshairPrice = nil
+        clearCrosshair()
         failure = ""
     }
 
@@ -109,6 +116,7 @@ public final class BinanceChartModel {
             _ = gate.begin()
             polling?.stop()
             polling = nil
+            clearCrosshair()
         }
     }
 
@@ -133,39 +141,73 @@ public final class BinanceChartModel {
 
     // MARK: 位置与选中
 
-    /// pan 把图翻到离最新 `target` 根的位置，收进能翻到的范围；位置变了，点中的那一根与水平线价格随之收起（它们多半已经不在手指下面）。
+    /// pan 把图翻到离最新 `target` 根的位置，收进能翻到的范围；十字线显示着（包括松手后的 1 秒）不翻，隐藏后才能左右滑。
     public func pan(to target: Int) {
+        guard selectedOpenTime == nil else { return }
         let next = BinanceKlineWindow(total: candles.count, offset: target).offset
         guard next != offset else { return }
         offset = next
-        selectedOpenTime = nil
-        crosshairPrice = nil
     }
 
-    /// showLatest 回到贴着最新一根的位置。
-    public func showLatest() { pan(to: 0) }
+    /// showLatest 先收起十字线，再回到贴着最新一根的位置。
+    public func showLatest() {
+        clearCrosshair()
+        pan(to: 0)
+    }
 
-    /// select 选中图上第 `slot` 格那一根；nil 是取消选中。空着的格子（贴着最新时右边留的）没有 K 线，点了不算。
-    public func select(slot: Int?) {
-        guard let slot else {
-            selectedOpenTime = nil
-            crosshairPrice = nil
-            return
-        }
+    /// beginCrosshairHold 记下长按的手指已经落在图上：先撤掉上一轮松手后的隐藏计时。
+    public func beginCrosshairHold() {
+        isCrosshairHeld = true
+        cancelCrosshairHide()
+    }
+
+    /// placeCrosshair 把十字线跟到手指下的那一格与高度：换格换竖线，同时换水平线的价格。
+    /// 空着的格子（贴着最新时右边留的）与非有限的价格不收。
+    public func placeCrosshair(slot: Int, price: Double) {
+        guard price.isFinite else { return }
         let range = BinanceKlineWindow(total: candles.count, offset: offset).range
         let index = range.lowerBound + slot
         guard slot >= 0, range.contains(index) else { return }
         selectedOpenTime = candles[index].openTime
-        crosshairPrice = nil
+        crosshairPrice = price
+        cancelCrosshairHide()
     }
 
-    /// setCrosshairPrice 记下上下拖动给出的水平线价格；没有选中的 K 线或值不是有限数时收起。
-    public func setCrosshairPrice(_ price: Double?) {
-        guard selectedOpenTime != nil, let price, price.isFinite else {
-            crosshairPrice = nil
-            return
+    /// endCrosshairHold 记下手指离开屏幕：十字线再留 `crosshairLinger`（1 秒）后隐藏。
+    public func endCrosshairHold() {
+        isCrosshairHeld = false
+        scheduleCrosshairHide()
+    }
+
+    /// cancelCrosshairHold 对应长按被系统打断：不等 1 秒，立刻收起。
+    public func cancelCrosshairHold() {
+        isCrosshairHeld = false
+        clearCrosshair()
+    }
+
+    private func scheduleCrosshairHide() {
+        cancelCrosshairHide()
+        guard selectedOpenTime != nil else { return }
+        let mine = crosshairHideGeneration
+        crosshairHideTask = Task { [weak self, clock] in
+            do { try await clock.sleep(for: Self.crosshairLinger) } catch { return }
+            guard let self, self.crosshairHideGeneration == mine else { return }
+            self.crosshairHideTask = nil
+            self.clearCrosshair()
         }
-        crosshairPrice = price
+    }
+
+    private func cancelCrosshairHide() {
+        crosshairHideGeneration += 1
+        crosshairHideTask?.cancel()
+        crosshairHideTask = nil
+    }
+
+    private func clearCrosshair() {
+        cancelCrosshairHide()
+        isCrosshairHeld = false
+        selectedOpenTime = nil
+        crosshairPrice = nil
     }
 
     // MARK: 读取
@@ -187,8 +229,7 @@ public final class BinanceChartModel {
         isLoaded = !fetched.isEmpty
         failure = ""
         offset = 0
-        selectedOpenTime = nil
-        crosshairPrice = nil
+        clearCrosshair()
     }
 
     /// rebuild 用读到的 K 线与顶部的价格重新算出要画的 K 线与均线；没有变化就不动，免得白白重画与重算均线。

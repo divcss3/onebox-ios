@@ -53,6 +53,28 @@ struct BinanceKlineAxisTests {
             ).isEmpty)
     }
 
+    @Test("十字线横坐标按绘图区等分换格，右边留空的格子收在最后一根，超出两端也收在首尾")
+    func crosshairSlotFollowsFinger() {
+        #expect(BinanceKlineAxis.crosshairSlot(atX: 0.5, plotWidth: 63, slots: 63, barCount: 60) == 0)
+        #expect(BinanceKlineAxis.crosshairSlot(atX: 1.5, plotWidth: 63, slots: 63, barCount: 60) == 1)
+        #expect(BinanceKlineAxis.crosshairSlot(atX: 59.5, plotWidth: 63, slots: 63, barCount: 60) == 59)
+        #expect(
+            BinanceKlineAxis.crosshairSlot(atX: 62.9, plotWidth: 63, slots: 63, barCount: 60) == 59,
+            "右边留空的格子收在最后一根")
+        #expect(BinanceKlineAxis.crosshairSlot(atX: -10, plotWidth: 63, slots: 63, barCount: 60) == 0)
+        #expect(BinanceKlineAxis.crosshairSlot(atX: 100, plotWidth: 63, slots: 63, barCount: 60) == 59)
+        #expect(BinanceKlineAxis.crosshairSlot(atX: 11, plotWidth: 15, slots: 15, barCount: 10) == 9)
+    }
+
+    @Test("一根 K 线都没有、量不出宽度或坐标不是有限数：没有格子")
+    func crosshairSlotDegenerate() {
+        #expect(BinanceKlineAxis.crosshairSlot(atX: 1, plotWidth: 0, slots: 63, barCount: 60) == nil)
+        #expect(BinanceKlineAxis.crosshairSlot(atX: 1, plotWidth: 63, slots: 0, barCount: 60) == nil)
+        #expect(BinanceKlineAxis.crosshairSlot(atX: 1, plotWidth: 63, slots: 63, barCount: 0) == nil)
+        #expect(BinanceKlineAxis.crosshairSlot(atX: .nan, plotWidth: 63, slots: 63, barCount: 60) == nil)
+        #expect(BinanceKlineAxis.crosshairSlot(atX: .infinity, plotWidth: 63, slots: 63, barCount: 60) == nil)
+    }
+
     // MARK: 价格换算
 
     @Test("从顶到底是最高价到最低价，超出两端收在端点上")

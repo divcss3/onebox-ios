@@ -8,17 +8,23 @@ import SwiftUI
 /// 横轴是格子（见 `BinanceKlineWindow`）：第 `k` 格的 K 线画在 `k + 0.5` 处，所以点中哪一格、字写在哪一格下面，
 /// 都按绘图区等分算（`ChartGeometry` 的 `.centered`）；横轴的字与十字线的读数由 `BinanceKlineOverlay` 按绘图区实际位置摆。
 ///
-/// 横向拖动往回翻，竖向拖动（`CrosshairPan`）移动水平十字线并读价，点一下选一根（再点同一根取消）：
-/// 竖线底部写这根的时间，水平线右边写这条线的价格。整张图对读屏软件是一个元素，可上下划动翻页。
+/// 长按（`CrosshairPress`）触发十字线并跟手移动，手指离开 1 秒后隐藏；十字线显示着时横向不能翻图，
+/// 隐藏后横向拖动（`HorizontalPan`）回头看更早的 K 线。图不接竖向拖动：它是下单弹层滚动视图里的一节，下拉关闭弹层与滚动页面照常。
 struct CandleChartView: View {
     let frame: BinanceKlineFrame
     let interval: BinanceKlineInterval
-    /// selection 是选中的那一格；空着的格子没有 K 线，由调用方挡掉。
-    @Binding var selection: Int?
-    /// crosshairPrice 是水平十字线的价格；没选中 K 线或没拖出来时是 nil。
-    @Binding var crosshairPrice: Double?
+    /// selection 是十字线选中的那一格；空着的格子没有 K 线，由调用方挡掉。
+    let selection: Int?
+    /// crosshairPrice 是水平十字线的价格；十字线隐藏时是 nil。
+    let crosshairPrice: Double?
     /// offset 是图此刻往回翻了多少根；onPan 请求翻到离最新 `offset` 根的位置，收进范围是调用方的事。
     let offset: Int
+    /// onCrosshair 把跟手的十字线放到这一格与这个价格。
+    let onCrosshair: @MainActor (Int, Double) -> Void
+    /// onHoldBegan、onHoldEnded、onHoldCancelled 对应长按成立、松手与被打断。
+    let onHoldBegan: @MainActor () -> Void
+    let onHoldEnded: @MainActor () -> Void
+    let onHoldCancelled: @MainActor () -> Void
     let onPan: (Int) -> Void
     /// summary 是整张图的一句话，value 是此刻读数的第一行，读屏软件一起读出来。
     let summary: String
@@ -73,8 +79,9 @@ struct CandleChartView: View {
         }
         .chartOverlay { proxy in
             BinanceKlineOverlay(
-                proxy: proxy, frame: frame, interval: interval, selection: $selection,
-                crosshairPrice: $crosshairPrice)
+                proxy: proxy, frame: frame, interval: interval, selection: selection,
+                crosshairPrice: crosshairPrice, onCrosshair: onCrosshair, onHoldBegan: onHoldBegan,
+                onHoldEnded: onHoldEnded, onHoldCancelled: onHoldCancelled)
         }
         .frame(height: plotHeight)
         .gesture(pan)
@@ -137,8 +144,8 @@ struct CandleChartView: View {
         }
     }
 
-    /// pan 是横向拖动：往右拖是看更早的（`offset` 变大）。只认横向为主的拖动，竖向交给 `CrosshairPan` 移动水平十字线；
-    /// 一次拖动认定为横向之后一直算数，哪怕手指后来斜了。
+    /// pan 是横向拖动：往右拖是看更早的（`offset` 变大）。只认横向为主的拖动，竖向交给外层滚动视图（下拉关弹层与滚页面）；
+    /// 十字线显示着时停用，隐藏后才能翻图；一次拖动认定为横向之后一直算数，哪怕手指后来斜了。
     private var pan: HorizontalPan {
         HorizontalPan(
             onChange: { translation in
@@ -147,6 +154,6 @@ struct CandleChartView: View {
                 let slotWidth = plotWidth / CGFloat(frame.slots)
                 onPan(start + Int((translation / slotWidth).rounded()))
             },
-            onEnd: { dragStart = nil })
+            onEnd: { dragStart = nil }, isEnabled: selection == nil)
     }
 }

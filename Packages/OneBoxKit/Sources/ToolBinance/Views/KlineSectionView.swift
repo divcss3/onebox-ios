@@ -54,13 +54,14 @@ struct KlineSectionView: View {
             CandleChartView(
                 frame: frame,
                 interval: chart.interval,
-                selection: Binding(
-                    get: { chart.selectedOpenTime.flatMap { frame.slot(ofOpenTime: $0) } },
-                    set: { chart.select(slot: $0) }),
-                crosshairPrice: Binding(
-                    get: { chart.crosshairPrice },
-                    set: { chart.setCrosshairPrice($0) }),
-                offset: chart.offset, onPan: { chart.pan(to: $0) }, summary: BinanceMessages.klineSummary,
+                selection: chart.selectedOpenTime.flatMap { frame.slot(ofOpenTime: $0) },
+                crosshairPrice: chart.crosshairPrice,
+                offset: chart.offset,
+                onCrosshair: { slot, price in chart.placeCrosshair(slot: slot, price: price) },
+                onHoldBegan: { chart.beginCrosshairHold() },
+                onHoldEnded: { chart.endCrosshairHold() },
+                onHoldCancelled: { chart.cancelCrosshairHold() },
+                onPan: { chart.pan(to: $0) }, summary: BinanceMessages.klineSummary,
                 value: spoken(frame), identifier: "binance.chart")
         }
     }

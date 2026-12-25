@@ -2,14 +2,18 @@ import Charts
 import OneBoxDesign
 import SwiftUI
 
-/// BinanceKlineOverlay 盖在 K 线上：横轴时刻按绘图区宽度抽稀、点选与上下拖动的十字线，以及竖线底部的时间、水平线右侧的价格。
+/// BinanceKlineOverlay 盖在 K 线上：横轴时刻按绘图区宽度抽稀、长按触发的跟手十字线，以及竖线底部的时间、水平线右侧的价格。
 /// 对应 Web 的 lightweight-charts 十字光标与币安 App 的读数方式；画布里的字读屏软件读不到，图上的读数另有无障碍值（见 `KlineSectionView`）。
 struct BinanceKlineOverlay: View {
     let proxy: ChartProxy
     let frame: BinanceKlineFrame
     let interval: BinanceKlineInterval
-    @Binding var selection: Int?
-    @Binding var crosshairPrice: Double?
+    let selection: Int?
+    let crosshairPrice: Double?
+    let onCrosshair: @MainActor (Int, Double) -> Void
+    let onHoldBegan: @MainActor () -> Void
+    let onHoldEnded: @MainActor () -> Void
+    let onHoldCancelled: @MainActor () -> Void
 
     /// 横轴最多留四个刻度；摆不下时由 `BinanceKlineAxis.ticks` 逐个减少。
     private let tickLimit = 4
@@ -33,11 +37,12 @@ struct BinanceKlineOverlay: View {
                     Color.clear
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         .contentShape(Rectangle())
-                        .onTapGesture(coordinateSpace: .local) { location in tap(at: location, in: plot) }
                         .gesture(
-                            CrosshairPan(
-                                onChange: { location in drag(at: location, in: plot) },
-                                onEnd: {}))
+                            CrosshairPress(
+                                onBegin: { location in beginPress(at: location, in: plot) },
+                                onChange: { location in moveCrosshair(at: location, in: plot) },
+                                onEnd: onHoldEnded,
+                                onCancel: onHoldCancelled))
                     ForEach(ticks, id: \.self) { index in
                         if frame.labels.indices.contains(index) {
                             axisTick(index, in: plot, isFirst: index == ticks.first, isLast: index == ticks.last)
@@ -155,35 +160,22 @@ struct BinanceKlineOverlay: View {
         return BinanceKlineAxis.price(atFractionFromTop: fraction, in: frame.yDomain)
     }
 
-    /// validSlot 把手指横坐标换成一根真有 K 线的格子；贴在右边空着的几格不算。
-    private func validSlot(atX x: CGFloat, in plot: CGRect) -> Int? {
-        guard
-            let index = ChartGeometry.index(
-                atX: x - plot.minX, plotWidth: plot.width, count: frame.labels.count, layout: .centered),
-            frame.bars.contains(where: { $0.slot == index })
-        else { return nil }
-        return index
+    /// beginPress 在长按成立时把十字线放到手指下；落在绘图区外或还没有 K 线不算成立。
+    private func beginPress(at location: CGPoint, in plot: CGRect) -> Bool {
+        guard plot.contains(location), !frame.bars.isEmpty else { return false }
+        onHoldBegan()
+        moveCrosshair(at: location, in: plot)
+        return true
     }
 
-    /// tap 点选一根 K 线：竖线落在它上面，水平线落在手指的高度；再点同一根取消。
-    private func tap(at location: CGPoint, in plot: CGRect) {
-        guard plot.contains(location), let slot = validSlot(atX: location.x, in: plot) else { return }
-        if selection == slot {
-            selection = nil
-            crosshairPrice = nil
-            return
-        }
-        selection = slot
-        crosshairPrice = price(atY: location.y, in: plot)
-    }
-
-    /// drag 是上下拖动：竖线留在这一根（还没选就选手指下面最近的一根），水平线跟手指上下走。
-    private func drag(at location: CGPoint, in plot: CGRect) {
+    /// moveCrosshair 让十字线跟手：横坐标按格选最近的一根（右边留空的格子收在最后一根），纵坐标在绘图区里收边。
+    private func moveCrosshair(at location: CGPoint, in plot: CGRect) {
         let y = min(max(location.y, plot.minY), plot.maxY)
-        if selection == nil {
-            guard let slot = validSlot(atX: location.x, in: plot) else { return }
-            selection = slot
-        }
-        crosshairPrice = price(atY: y, in: plot)
+        guard
+            let slot = BinanceKlineAxis.crosshairSlot(
+                atX: Double(location.x - plot.minX), plotWidth: Double(plot.width), slots: frame.slots,
+                barCount: frame.bars.count)
+        else { return }
+        onCrosshair(slot, price(atY: y, in: plot))
     }
 }

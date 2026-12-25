@@ -83,6 +83,7 @@ struct OrderSheetView: View {
                 }
                 .padding(Spacing.lg)
             }
+            .scrollDisabled(chart.isCrosshairHeld)
             .background(Token.canvas)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

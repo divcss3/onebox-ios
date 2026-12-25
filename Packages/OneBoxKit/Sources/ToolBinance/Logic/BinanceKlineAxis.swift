@@ -18,6 +18,15 @@ enum BinanceKlineAxis {
         return [0]
     }
 
+    /// crosshairSlot 把绘图区里的横坐标换成跟手的 K 线格子：按 `.centered` 取那一格（与 `ChartGeometry.index` 一致），
+    /// 右边留空的几格收在最后一根上，超出两端也收在首尾；一根都没有或量不出宽度时是 nil。
+    static func crosshairSlot(atX x: Double, plotWidth: Double, slots: Int, barCount: Int) -> Int? {
+        guard barCount > 0, slots > 0, plotWidth > 0, x.isFinite else { return nil }
+        let ratio = min(max(x / plotWidth, 0), 1)
+        let slot = min(Int((ratio * Double(slots)).rounded(.down)), slots - 1)
+        return min(slot, barCount - 1)
+    }
+
     /// price 把绘图区从顶到底的比例换成纵轴价格：0 是最高价、1 是最低价，超出两端收在端点上。
     static func price(atFractionFromTop fraction: Double, in domain: ClosedRange<Double>) -> Double {
         let clamped = min(max(fraction, 0), 1)
