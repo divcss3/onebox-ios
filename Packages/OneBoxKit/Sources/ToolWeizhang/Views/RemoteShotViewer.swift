@@ -33,7 +33,8 @@ struct RemoteShotViewer: View {
                         // 截图最多三张，不惰性：打开时要立刻按 id 跳到点开的那一张，也能把它摆在眼前。
                         HStack(spacing: 0) {
                             ForEach(shots) { shot in
-                                ZoomableContainer(
+                                ZoomableShotView(
+                                    path: WeizhangMedia.shotPath(report: reportID, seq: shot.seq),
                                     label: WeizhangMessages.shotTitle(shot.seq),
                                     identifier: identifier(for: shot),
                                     onZoomChange: { zoomed in
@@ -43,11 +44,7 @@ struct RemoteShotViewer: View {
                                             zoomedSeq = nil
                                         }
                                     }
-                                ) {
-                                    RemoteImage(
-                                        path: WeizhangMedia.shotPath(report: reportID, seq: shot.seq), contentMode: .fit
-                                    )
-                                }
+                                )
                                 .frame(width: proxy.size.width, height: proxy.size.height)
                                 .id(shot.seq)
                             }

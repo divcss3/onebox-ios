@@ -1,77 +1,38 @@
-import CoreGraphics
 import Testing
 
 @testable import ToolWeizhang
 
-/// 放大查看一张图的数学：倍数的范围、平移的边界、双击。手势本身在视图里，由界面测试守着。
+/// 放大截图的规则：倍数范围、双击目标与读屏调节；手势与滚动由 `ZoomableShotView` 里的 `UIScrollView` 做。
 struct ZoomStateTests {
-    private let frame = CGSize(width: 300, height: 200)
-
-    @Test("一开始是原样：一倍、居中、没有放大")
-    func startsPlain() {
-        let zoom = ZoomState()
-        #expect(zoom.scale == 1)
-        #expect(zoom.offset == .zero)
-        #expect(!zoom.isZoomed)
+    @Test("倍数固定在 1 到 5 倍，双击放大到 2.5 倍")
+    func constants() {
+        #expect(ZoomState.maxScale == 5)
+        #expect(ZoomState.doubleTapScale == 2.5)
     }
 
-    @Test("倍数夹在一倍到上限之间：缩不到比原样更小，也放不过上限")
-    func scaleIsClamped() {
-        var zoom = ZoomState()
-        zoom.setScale(0.3, in: frame)
-        #expect(zoom.scale == 1)
-        zoom.setScale(2, in: frame)
-        #expect(zoom.scale == 2)
-        #expect(zoom.isZoomed)
-        zoom.setScale(50, in: frame)
-        #expect(zoom.scale == ZoomState.maxScale)
+    @Test("算不算放大着：浮点误差以内不算，超过 1.001 才算")
+    func isZoomed() {
+        #expect(!ZoomState.isZoomed(1))
+        #expect(!ZoomState.isZoomed(1.001))
+        #expect(ZoomState.isZoomed(1.002))
+        #expect(ZoomState.isZoomed(2.5))
     }
 
-    @Test("没放大时拖不动：平移总是零")
-    func cannotPanWhenNotZoomed() {
-        var zoom = ZoomState()
-        zoom.setOffset(CGSize(width: 80, height: -40), in: frame)
-        #expect(zoom.offset == .zero)
+    @Test("双击：没放大到 2.5 倍，放大了（哪怕只放大一点）就复原")
+    func doubleTapTarget() {
+        #expect(ZoomState.doubleTapTarget(from: 1) == ZoomState.doubleTapScale)
+        #expect(ZoomState.doubleTapTarget(from: 1.4) == 1)
+        #expect(ZoomState.doubleTapTarget(from: 2.5) == 1)
+        #expect(ZoomState.doubleTapTarget(from: ZoomState.maxScale) == 1)
     }
 
-    @Test("放大之后平移不能把图拖出框外：两边各多出的一半就是边界")
-    func panIsKeptInsideTheImage() {
-        var zoom = ZoomState()
-        zoom.setScale(2, in: frame)
-        zoom.setOffset(CGSize(width: 1000, height: -1000), in: frame)
-        #expect(zoom.offset == CGSize(width: 150, height: -100))
-        zoom.setOffset(CGSize(width: 40, height: 10), in: frame)
-        #expect(zoom.offset == CGSize(width: 40, height: 10))
-    }
-
-    @Test("缩小时偏移跟着收：原来的偏移在新的倍数下可能已经出了边界")
-    func shrinkingPullsTheOffsetBack() {
-        var zoom = ZoomState()
-        zoom.setScale(3, in: frame)
-        zoom.setOffset(CGSize(width: 300, height: 200), in: frame)
-        #expect(zoom.offset == CGSize(width: 300, height: 200))
-        zoom.setScale(1.5, in: frame)
-        #expect(zoom.offset == CGSize(width: 75, height: 50))
-        zoom.setScale(1, in: frame)
-        #expect(zoom.offset == .zero)
-    }
-
-    @Test("双击：没放大就放大到固定倍数，放大了就复原并居中")
-    func doubleTapToggles() {
-        var zoom = ZoomState()
-        zoom.toggle(in: frame)
-        #expect(zoom.scale == ZoomState.doubleTapScale)
-        zoom.setOffset(CGSize(width: 50, height: 20), in: frame)
-        zoom.toggle(in: frame)
-        #expect(zoom.scale == 1)
-        #expect(zoom.offset == .zero)
-    }
-
-    @Test("放大到一半（捏合到 1.4 倍）再双击：也是复原，而不是再放大")
-    func doubleTapFromAPartialZoomResets() {
-        var zoom = ZoomState()
-        zoom.setScale(1.4, in: frame)
-        zoom.toggle(in: frame)
-        #expect(zoom.scale == 1)
+    @Test("读屏上下调节每次改一倍，夹在 1 到上限之间")
+    func stepped() {
+        #expect(ZoomState.stepped(1, by: 1) == 2)
+        #expect(ZoomState.stepped(2, by: 1) == 3)
+        #expect(ZoomState.stepped(1, by: -1) == 1)
+        #expect(ZoomState.stepped(4.5, by: 1) == ZoomState.maxScale)
+        #expect(ZoomState.stepped(5, by: 1) == ZoomState.maxScale)
+        #expect(ZoomState.stepped(3, by: -1) == 2)
     }
 }
