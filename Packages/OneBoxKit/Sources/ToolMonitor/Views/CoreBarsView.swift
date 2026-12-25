@@ -1,7 +1,7 @@
 import OneBoxDesign
 import SwiftUI
 
-/// CoreBarsView 是 CPU 图下面每个核心的使用率，对应 Web 的 `CoreBars.vue`。
+/// CoreBarsView 是 CPU 图下面每个核心的使用率，对应 Web 的 `CoreBars.vue`（这里是两列）。
 /// 默认收起：核心多的机器这里能有几十行，平均值已经放在折叠行上，要看每个核心再展开。
 struct CoreBarsView: View {
     let cpu: CpuInfo
@@ -19,21 +19,17 @@ struct CoreBarsView: View {
                 }
             }
         } content: {
-            Grid(alignment: .leading, horizontalSpacing: Spacing.sm, verticalSpacing: Spacing.sm) {
-                ForEach(Array(cpu.perCore.enumerated()), id: \.offset) { index, usage in
-                    GridRow {
-                        Text(MonitorMessages.core(index))
-                            .foregroundStyle(.inkSoft)
-                            .lineLimit(1)
-                        UsageBarView(percent: usage, label: MonitorMessages.coreUsage(index))
-                            .frame(maxWidth: .infinity)
-                        Text(MonitorFormat.percent(usage))
-                            .monospacedDigit()
-                            .foregroundStyle(.ink)
-                            .gridColumnAlignment(.trailing)
-                            .lineLimit(1)
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                ForEach(Array(stride(from: 0, to: cpu.perCore.count, by: 2)), id: \.self) { start in
+                    HStack(alignment: .top, spacing: Spacing.sm) {
+                        CoreUsageCell(index: start, usage: cpu.perCore[start])
+                        if start + 1 < cpu.perCore.count {
+                            CoreUsageCell(index: start + 1, usage: cpu.perCore[start + 1])
+                        } else {
+                            Color.clear
+                                .frame(maxWidth: .infinity)
+                        }
                     }
-                    .font(Typography.rowDetail)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -51,5 +47,29 @@ struct CoreBarsView: View {
         Text(MonitorMessages.coresAverageValue(MonitorFormat.percent(cpu.usage)))
             .font(Typography.rowDetail.monospacedDigit())
             .foregroundStyle(.inkSoft)
+    }
+}
+
+/// CoreUsageCell 是两列里的一格：上面是核心编号与读数，下面是使用率条。
+private struct CoreUsageCell: View {
+    let index: Int
+    let usage: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                Text(MonitorMessages.core(index))
+                    .foregroundStyle(.inkSoft)
+                    .lineLimit(1)
+                Spacer(minLength: Spacing.xs)
+                Text(MonitorFormat.percent(usage))
+                    .monospacedDigit()
+                    .foregroundStyle(.ink)
+                    .lineLimit(1)
+            }
+            UsageBarView(percent: usage, label: MonitorMessages.coreUsage(index))
+        }
+        .font(Typography.rowDetail)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

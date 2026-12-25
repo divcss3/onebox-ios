@@ -223,6 +223,12 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["C0"].exists)
         XCTAssertTrue(app.staticTexts["C7"].exists, "夹具里有 8 个核心")
         XCTAssertTrue(app.staticTexts["31.2%"].exists)
+        let c0 = app.staticTexts["C0"]
+        let c1 = app.staticTexts["C1"]
+        let c2 = app.staticTexts["C2"]
+        XCTAssertEqual(c0.frame.minY, c1.frame.minY, accuracy: 2, "核心两列并排")
+        XCTAssertGreaterThan(c1.frame.midX, c0.frame.midX, "C1 在右边一列")
+        XCTAssertGreaterThan(c2.frame.minY, c0.frame.maxY, "第三核换到下一行")
         attachScreenshot("monitor-cores-light-standard")
 
         tapWhenSettled(toggle)

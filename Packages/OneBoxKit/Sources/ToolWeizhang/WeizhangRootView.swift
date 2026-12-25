@@ -20,7 +20,7 @@ public struct WeizhangRootView: View {
     }
 }
 
-/// WeizhangPage 是整页：导航栏右侧是「选择视频」（没有视频时）与收着「打点记录」「举报人资料」的菜单；
+/// WeizhangPage 是整页：导航栏右侧直接是「打点记录」，另有一个菜单收着「选择视频」（没有视频时）与「举报人资料」；
 /// 页面里自上而下是没填完的提醒、新建举报、四个标签与当前标签的内容。
 /// 打点记录、举报人资料、常用地址与常用备注都从这里以弹层呈现。
 private struct WeizhangPage: View {
@@ -162,20 +162,18 @@ private struct WeizhangPage: View {
 
     // MARK: 导航栏
 
-    /// toolbar 在页面读到之后才有：选择视频要启动信息里的大小上限，菜单里的两项也都依赖读到的资料。
+    /// toolbar 在页面读到之后才有：打点记录、菜单里的两项都依赖读到的资料（选择视频还要启动信息里的大小上限）。
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            if showsPickButton {
-                VideoPickerMenu(model: intake, showsPhotos: $showsPhotoPicker, showsFiles: $showsFileImporter)
-            }
             if model.state.value != nil {
+                PageAction(WeizhangMessages.marksTitle, systemImage: "clock") {
+                    marksOpen = true
+                }
+                .accessibilityIdentifier("weizhang.marksButton")
                 PageMenu(WeizhangMessages.moreActions) {
-                    Button {
-                        marksOpen = true
-                    } label: {
-                        Label(WeizhangMessages.marksTitle, systemImage: "clock")
+                    if showsPickButton {
+                        VideoPickerMenu(model: intake, showsPhotos: $showsPhotoPicker, showsFiles: $showsFileImporter)
                     }
-                    .accessibilityIdentifier("weizhang.marksButton")
                     Button {
                         profile = model.makeProfileModel()
                     } label: {

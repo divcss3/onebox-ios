@@ -85,9 +85,9 @@ final class BinanceKlineTests: XCTestCase {
         waitUntil(chart, "NOT (value CONTAINS '水平线')", "松手 1 秒后十字线隐藏", timeout: 5)
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
-        XCTAssertTrue(
-            app.buttons["binance.chart.latest"].waitForExistence(timeout: 5),
-            "隐藏之后横向拖动才能往回翻，回到最新按钮要出现")
+        let panned = chart.value as? String ?? ""
+        XCTAssertNotEqual(panned, hidden, "隐藏之后横向拖动才能往回翻，图上的时间范围会换")
+        XCTAssertFalse(app.buttons["binance.chart.latest"].exists, "没有单独的回到最新按钮")
         attachScreenshot("binance-kline-panned-light-standard")
     }
 

@@ -28,7 +28,7 @@ extension EnvironmentValues {
     @Entry public var weizhangExtraVideoSources: [ExtraVideoSource] = []
 }
 
-/// VideoPickerMenu 是导航栏右侧的「选择视频」菜单：点开选「照片与视频」或「文件」。
+/// VideoPickerMenu 是导航栏右侧「更多操作」菜单里的「选择视频」子菜单：点开选「照片与视频」或「文件」。
 /// 菜单里只置位两个开关，真正的系统选择器挂在页面上（见 `videoImporter`）：菜单项在菜单收起时就被拆掉，
 /// 挂在它身上的选择器会跟着消失。
 struct VideoPickerMenu: View {
@@ -39,7 +39,7 @@ struct VideoPickerMenu: View {
     @Environment(\.weizhangExtraVideoSources) private var extraSources
 
     var body: some View {
-        PageMenu(WeizhangMessages.pickVideo, systemImage: "video.badge.plus") {
+        Menu {
             Button {
                 showsPhotos = true
             } label: {
@@ -60,6 +60,8 @@ struct VideoPickerMenu: View {
                 }
                 .accessibilityIdentifier("weizhang.pick.\(source.id)")
             }
+        } label: {
+            Label(WeizhangMessages.pickVideo, systemImage: "video.badge.plus")
         }
         .disabled(model.isImporting)
         .accessibilityIdentifier("weizhang.pick")

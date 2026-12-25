@@ -87,9 +87,6 @@ public final class BinanceChartModel {
         failure.isEmpty ? nil : BinanceMessages.klineFailure(failure)
     }
 
-    /// canShowLatest 为真时图翻到了更早的地方，可以回到最新。
-    public var canShowLatest: Bool { offset > 0 }
-
     // MARK: 展开与周期
 
     /// setOpen 展开或收起图。展开时先用内存里读过的画，并立刻读一次；收起就停止轮询，在路上的读取结果也不再采用。
@@ -147,12 +144,6 @@ public final class BinanceChartModel {
         let next = BinanceKlineWindow(total: candles.count, offset: target).offset
         guard next != offset else { return }
         offset = next
-    }
-
-    /// showLatest 先收起十字线，再回到贴着最新一根的位置。
-    public func showLatest() {
-        clearCrosshair()
-        pan(to: 0)
     }
 
     /// beginCrosshairHold 记下长按的手指已经落在图上：先撤掉上一轮松手后的隐藏计时。

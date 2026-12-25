@@ -9,7 +9,8 @@ public enum WeizhangMessages {
     public static let profileMissingTitle = "举报人资料还没填完"
     public static let fillProfile = "去填写"
     public static let profileButton = "举报人资料"
-    /// moreActions 是 iOS 独有的：Web 页面顶上并排摆着「打点记录」「举报人资料」两个按钮，iOS 收进导航栏右侧的菜单，菜单按钮要有个名字。
+    /// moreActions 是 iOS 独有的：Web 页面顶上并排摆着「打点记录」「举报人资料」两个按钮，「选择视频」是右下角悬浮按钮；
+    /// iOS 把「选择视频」与「举报人资料」收进导航栏右侧的菜单，菜单按钮要有个名字。
     public static let moreActions = "更多操作"
     public static let retry = "重试"
 

@@ -53,7 +53,6 @@ struct BinanceChartModelTests {
         #expect(model.frame.bars.isEmpty)
         #expect(model.offset == 0)
         #expect(model.selectedOpenTime == nil)
-        #expect(!model.canShowLatest)
         #expect(api.calls.isEmpty)
     }
 
@@ -463,24 +462,18 @@ struct BinanceChartModelTests {
 
     // MARK: 翻动与点选
 
-    @Test("往回翻：收进能翻到的范围，随时能回到最新")
+    @Test("往回翻：收进能翻到的范围")
     func panning() async {
         let (model, _) = await opened()
-        #expect(!model.canShowLatest)
         model.pan(to: 1)
-        #expect(model.canShowLatest)
+        #expect(model.offset == 1)
         model.pan(to: 10)
         #expect(model.offset == 10)
-        #expect(model.canShowLatest)
         model.pan(to: 15)
         #expect(model.offset == 15)
         model.pan(to: 1_000)
         #expect(model.offset == 80)
         model.pan(to: -1_000)
-        #expect(model.offset == 0)
-        #expect(!model.canShowLatest)
-        model.pan(to: 30)
-        model.showLatest()
         #expect(model.offset == 0)
         model.setOpen(false)
     }
@@ -643,20 +636,6 @@ struct BinanceChartModelTests {
         #expect(await eventually { clock.sleeperCount == 0 })
     }
 
-    @Test("回到最新：收起十字线再翻回最新")
-    func showLatestClearsCrosshair() async {
-        let (model, _) = await opened()
-        model.pan(to: 20)
-        model.beginCrosshairHold()
-        model.placeCrosshair(slot: 3, price: 640)
-        model.endCrosshairHold()
-        model.showLatest()
-        #expect(model.offset == 0)
-        #expect(model.selectedOpenTime == nil)
-        #expect(model.crosshairPrice == nil)
-        model.setOpen(false)
-    }
-
     // MARK: 新数据来了以后
 
     @Test("往回翻着看：新读到的 K 线不把图推走；贴着最新就跟着最新")
@@ -677,7 +656,7 @@ struct BinanceChartModelTests {
         #expect(model.offset == 22)
         #expect(model.frame.bars.last?.candle == edge)
 
-        model.showLatest()
+        model.pan(to: 0)
         #expect(await clock.waitForSleepers(1))
         await clock.advance(by: .seconds(5))
         #expect(await eventually { model.candles.count == 143 })

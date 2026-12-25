@@ -76,10 +76,10 @@ extension XCTestCase {
         return element.exists && element.isHittable
     }
 
-    /// pickWeizhangSample 从违章举报页导航栏里的「选择视频」菜单里选夹具模式多出来的示例视频。
+    /// pickWeizhangSample 从「更多操作」菜单里的「选择视频」子菜单选夹具模式多出来的示例视频。
     @MainActor
     func pickWeizhangSample(in app: XCUIApplication) {
-        tapWhenSettled(app.buttons["weizhang.pick"])
+        tapWeizhangMenuItem("weizhang.pick", in: app)
         tapWhenSettled(app.buttons["示例视频"])
     }
 
@@ -91,7 +91,7 @@ extension XCTestCase {
         return app.segmentedControls["weizhang.tabs"].buttons.element(boundBy: order.firstIndex(of: raw) ?? 0)
     }
 
-    /// tapWeizhangMenuItem 点开违章举报页导航栏右侧的「更多操作」菜单，再点其中的一项（打点记录、举报人资料）。
+    /// tapWeizhangMenuItem 点开违章举报页导航栏右侧的「更多操作」菜单，再点其中的一项（选择视频、举报人资料）。
     @MainActor
     func tapWeizhangMenuItem(_ identifier: String, in app: XCUIApplication) {
         tapWhenSettled(app.buttons["weizhang.menu"])

@@ -22,10 +22,6 @@ struct KlineSectionView: View {
                     .foregroundStyle(.warning)
                     .accessibilityIdentifier("binance.chart.failure")
             }
-            if chart.canShowLatest {
-                OneBoxButton(BinanceMessages.klineLatest, variant: .secondary, size: .small) { chart.showLatest() }
-                    .accessibilityIdentifier("binance.chart.latest")
-            }
             Divider()
             CrossToggleView(chart: chart, cross: cross)
         }

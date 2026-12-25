@@ -170,8 +170,6 @@ public enum BinanceMessages {
     public static let klineReadFailed = "读取 K 线失败"
     public static let klineFailureLead = "K 线暂时读不到："
     public static let klineFailureTail = "；每隔几秒会自动重试。"
-    /// klineLatest 是图往回翻之后的「回到最新」按钮。iOS 独有：手机上图只占半屏，拖回去要拖很远。
-    public static let klineLatest = "回到最新"
     /// klineAdjustHint 是读屏软件对图的操作提示。iOS 独有。
     public static let klineAdjustHint = "上下划动，往前或往后翻看"
 

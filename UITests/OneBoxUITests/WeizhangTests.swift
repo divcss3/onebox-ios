@@ -33,18 +33,18 @@ final class WeizhangTests: XCTestCase {
     func testNavigationBarHoldsThePageActions() {
         let app = launch(.light)
         let bar = app.navigationBars.firstMatch
-        let pick = bar.buttons["weizhang.pick"]
+        let marks = bar.buttons["weizhang.marksButton"]
         let menu = bar.buttons["weizhang.menu"]
-        XCTAssertTrue(pick.waitForExistence(timeout: 12), "选择视频在导航栏右侧")
-        XCTAssertTrue(menu.exists, "打点记录与举报人资料收在菜单里")
-        XCTAssertTrue(pick.isHittable)
+        XCTAssertTrue(marks.waitForExistence(timeout: 12), "打点记录在导航栏右侧")
+        XCTAssertTrue(menu.exists, "选择视频与举报人资料收在菜单里")
+        XCTAssertTrue(marks.isHittable)
         XCTAssertTrue(menu.isHittable)
-        XCTAssertLessThan(pick.frame.minX, menu.frame.minX, "选择视频在菜单左边")
-        XCTAssertEqual(pick.label, "选择视频")
+        XCTAssertLessThan(marks.frame.minX, menu.frame.minX, "打点记录在菜单左边")
+        XCTAssertEqual(marks.label, "打点记录")
         XCTAssertEqual(menu.label, "更多操作")
-        XCTAssertFalse(app.buttons["weizhang.marksButton"].exists, "页面里不再摆这两个按钮")
+        XCTAssertFalse(app.buttons["weizhang.pick"].exists, "选择视频收在菜单里")
         tapWhenSettled(menu)
-        XCTAssertEqual(app.buttons["weizhang.marksButton"].label, "打点记录")
+        XCTAssertEqual(app.buttons["weizhang.pick"].label, "选择视频")
         XCTAssertEqual(app.buttons["weizhang.profileButton"].label, "举报人资料")
         attachScreenshot("weizhang-menu-light-standard")
     }
@@ -55,7 +55,7 @@ final class WeizhangTests: XCTestCase {
         let loading = item("loadState.loading", in: app)
         XCTAssertTrue(loading.waitForExistence(timeout: 12), "读启动信息时是骨架，不是一行字")
         XCTAssertEqual(loading.label, "正在加载…")
-        XCTAssertFalse(app.buttons["weizhang.pick"].exists, "页面没读到之前不能选视频")
+        XCTAssertFalse(app.buttons["weizhang.marksButton"].exists, "页面没读到之前打点记录也不出现")
         XCTAssertFalse(app.buttons["weizhang.menu"].exists, "读到之前菜单里的两项也没用")
         attachScreenshot("weizhang-loading-light-standard")
     }

@@ -14,11 +14,10 @@ final class WeizhangVideoTests: XCTestCase {
         let app = launch(.light)
         XCTAssertTrue(item("weizhang.new", in: app).waitForExistence(timeout: 12))
         XCTAssertFalse(item("weizhang.new.hint", in: app).exists, "没选视频时不再摆提示文案")
-        let pick = app.buttons["weizhang.pick"]
-        XCTAssertEqual(pick.label, "选择视频")
+        XCTAssertFalse(app.buttons["weizhang.pick"].exists, "选择视频收在菜单里")
         attachScreenshot("weizhang-new-empty-light-standard")
 
-        tapWhenSettled(pick)
+        tapWeizhangMenuItem("weizhang.pick", in: app)
         XCTAssertTrue(app.buttons["照片与视频"].waitForExistence(timeout: 5), "相册来源")
         XCTAssertTrue(app.buttons["文件"].exists, "「文件」来源")
         XCTAssertTrue(app.buttons["示例视频"].exists, "夹具模式多出来的示例来源")
@@ -41,9 +40,13 @@ final class WeizhangVideoTests: XCTestCase {
         XCTAssertTrue(item("weizhang.new.readout.place", in: app).label.contains("经度 113.5，纬度 22.5"))
         XCTAssertTrue(app.buttons["weizhang.new.recognizeCurrent"].exists, "可以在当前进度重新识别")
         XCTAssertEqual(item("weizhang.new.readout.place.raw", in: app).label, "OCR 读到：E113.5000 N22.5000")
-        XCTAssertFalse(app.buttons["weizhang.pick"].exists, "选了视频，选择按钮就收起：要换先放弃")
+        XCTAssertFalse(app.buttons["weizhang.pick"].exists, "选择视频不在导航栏上，收在菜单里")
         XCTAssertFalse(item("weizhang.new.hint", in: app).exists)
         attachScreenshot("weizhang-new-video-light-standard")
+
+        tapWhenSettled(app.buttons["weizhang.menu"])
+        XCTAssertTrue(app.buttons["weizhang.profileButton"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["weizhang.pick"].exists, "选了视频，菜单里的选择视频就收起：要换先放弃")
     }
 
     @MainActor
@@ -161,7 +164,8 @@ final class WeizhangVideoTests: XCTestCase {
         tapWhenSettled(giveUp)
         tapWhenSettled(giveUp)
         waitUntilGone(item("weizhang.new.fileName", in: app), "确认之后视频就没了")
-        XCTAssertTrue(app.buttons["weizhang.pick"].waitForExistence(timeout: 5), "选择按钮回来了")
+        tapWhenSettled(app.buttons["weizhang.menu"])
+        XCTAssertTrue(app.buttons["weizhang.pick"].waitForExistence(timeout: 5), "放弃之后「选择视频」回到菜单里")
         XCTAssertTrue(item("weizhang.new", in: app).exists)
     }
 
@@ -186,6 +190,7 @@ final class WeizhangVideoTests: XCTestCase {
         tapWhenSettled(app.buttons["weizhang.new.giveUp"])
 
         waitUntilGone(item("weizhang.new.upload.progress", in: app), "放弃之后不再显示上传进度")
+        tapWhenSettled(app.buttons["weizhang.menu"])
         XCTAssertTrue(app.buttons["weizhang.pick"].waitForExistence(timeout: 5))
     }
 
@@ -238,10 +243,10 @@ final class WeizhangVideoTests: XCTestCase {
         launchTool("weizhang", appearance, scenario: scenario)
     }
 
-    /// pickSample 从「选择视频」菜单里选夹具模式多出来的示例视频。
+    /// pickSample 从「更多操作」菜单里的「选择视频」子菜单选夹具模式多出来的示例视频。
     @MainActor
     private func pickSample(in app: XCUIApplication) {
-        tapWhenSettled(app.buttons["weizhang.pick"])
+        tapWeizhangMenuItem("weizhang.pick", in: app)
         tapWhenSettled(app.buttons["示例视频"])
     }
 
