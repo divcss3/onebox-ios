@@ -72,6 +72,14 @@ struct BinanceSparkTests {
         #expect(BinanceSparkGeometry.make(points: [10, .nan], baseline: 10) == nil)
     }
 
+    @Test func usesSessionChartOnlyWhileTheUnderlyingMarketIsInASession() {
+        for type in ["PRE_MARKET", "REGULAR", "AFTER_MARKET", "OVERNIGHT"] {
+            #expect(BinanceSpark.usesSessionChart(BinanceMarketSession(type: type, startTime: 1, endTime: 2)))
+        }
+        #expect(!BinanceSpark.usesSessionChart(BinanceMarketSession(type: "NO_TRADING", startTime: 1, endTime: 2)))
+        #expect(!BinanceSpark.usesSessionChart(nil))
+    }
+
     private func sessionCandle(_ time: Int64, open: Double, close: Double) -> BinanceCandle {
         BinanceCandle(
             openTime: time, open: open, high: max(open, close), low: min(open, close), close: close, volume: 1)

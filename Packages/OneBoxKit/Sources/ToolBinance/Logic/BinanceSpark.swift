@@ -1,8 +1,8 @@
 import Foundation
 
 /// BinanceSpark 是交易对卡片上的小折线图口径，对应 Web 的 `sparkline.ts`。
-/// 美股合约按当前交易时段画：只取时段内的 5 分钟收盘价，虚线基准是时段开盘价；
-/// 其他合约与旧云服务仍按 24 小时画，最多 288 个点。
+/// 美股合约在标的交易时段内按当前时段画：只取时段内的 5 分钟收盘价，虚线基准是时段开盘价；
+/// 标的休市（NO_TRADING）时币安合约仍 24 小时交易，和其他合约与旧云服务一样按近 24 小时画，最多 288 个点。
 enum BinanceSpark {
     /// pointCount 是 24 小时模式图上最多画多少个点：24 小时按 5 分钟取，正好 288 个。
     static let pointCount = 288
@@ -29,6 +29,12 @@ enum BinanceSpark {
         let change: Double
     }
 
+    /// usesSessionChart 是否按当前交易时段画分时图；NO_TRADING 只表示美股标的休市，币安合约仍 24 小时交易。
+    static func usesSessionChart(_ session: BinanceMarketSession?) -> Bool {
+        guard let session else { return false }
+        return session.type != "NO_TRADING"
+    }
+
     /// sessionKey 是时段身份：类型或起止时间任何一项变了都算换盘。
     static func sessionKey(_ session: BinanceMarketSession?) -> String {
         guard let session else { return "" }
@@ -51,7 +57,7 @@ enum BinanceSpark {
     }
 
     /// sessionSeries 把最新价叠到当前时刻的位置：新盘开始时在左边，随交易时间向右推进；
-    /// 休市时 now 已超过时段结束，点停在右边缘。
+    /// 时段结束后 now 已超过 endTime，点停在右边缘。
     static func sessionSeries(
         base: SessionBase, last: Double?, now: Int64, session: BinanceMarketSession
     ) -> SessionSeries {

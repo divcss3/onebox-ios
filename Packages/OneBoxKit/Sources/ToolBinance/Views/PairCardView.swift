@@ -10,9 +10,9 @@ struct PairCardView: View {
     static let chartWidth: CGFloat = 144
 
     let pair: BinancePair
-    /// sparkCloses 是最近 288 根 5 分钟 K 线的收盘价；还没读到是空数组。
+    /// sparkCloses 是最近 288 根 5 分钟 K 线的收盘价；美股标的休市、没有时段或还没读到对应曲线时用它。
     let sparkCloses: [Double]
-    /// sparkSession 是当前交易时段的基础序列；没有时段或还没读到时为 nil。
+    /// sparkSession 是当前交易时段的基础序列；美股标的休市、没有时段或还没读到时为 nil。
     let sparkSession: BinanceSpark.SessionBase?
     /// serverTime 是云服务的当前时刻（毫秒），用来把最新价摆在时段进度的当前位置。
     let serverTime: Int64
@@ -91,7 +91,7 @@ struct PairCardView: View {
         let label = BinanceMessages.offsetChip(quote.offsetText)
         let identifier = "binance.pair.\(pair.symbol).offset"
         Group {
-            if let session = pair.session {
+            if let session = pair.session, BinanceSpark.usesSessionChart(session) {
                 if pair.last != nil, let base = sparkSession, base.key == BinanceSpark.sessionKey(session) {
                     let series = BinanceSpark.sessionSeries(
                         base: base, last: pair.last, now: serverTime, session: session)

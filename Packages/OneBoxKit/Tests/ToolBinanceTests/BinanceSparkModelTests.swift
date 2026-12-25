@@ -163,6 +163,52 @@ struct BinanceSparkModelTests {
         #expect(model.sessionSeries["QQQUSDT"]?.points.map(\.value) == [100, 101, 102])
     }
 
+    @Test func readsTheRolling24HourChartWhenTheUnderlyingMarketIsClosed() async {
+        let api = ScriptedSparkAPI()
+        let closed = BinanceMarketSession(type: "NO_TRADING", startTime: 1_000_000, endTime: 4_780_000)
+        api.answers["QQQUSDT"] = .success(series(count: 320, start: 100))
+        let model = make(api)
+        model.setSymbols(["QQQUSDT"], sessions: ["QQQUSDT": closed])
+        await model.refresh()
+
+        #expect(api.calls.map(\.from) == [nil])
+        #expect(model.closes["QQQUSDT"]?.count == 288)
+        #expect(model.closes["QQQUSDT"]?.first == 132)
+        #expect(model.sessionSeries["QQQUSDT"] == nil)
+    }
+
+    @Test func closingTheUnderlyingMarketClearsTheSessionCurveAndDropsTheLateAnswer() async {
+        let clock = ManualClock()
+        let api = ScriptedSparkAPI()
+        let regular = BinanceMarketSession(type: "REGULAR", startTime: 1_000_000, endTime: 3_340_000)
+        let closed = BinanceMarketSession(type: "NO_TRADING", startTime: 1_000_000, endTime: 3_340_000)
+        api.queuedAnswers = [
+            .success(sessionCandles(count: 3, session: regular, start: 100)),
+            .success(series(count: 3, start: 300)),
+        ]
+        api.hold.isOn = true
+        let model = make(api, clock: clock)
+        model.setSymbols(["QQQUSDT"], sessions: ["QQQUSDT": regular])
+        model.start()
+        #expect(await eventually { api.calls.count == 1 && api.hold.count == 1 })
+
+        model.setSymbols(["QQQUSDT"], sessions: ["QQQUSDT": closed])
+        #expect(model.sessionSeries["QQQUSDT"] == nil)
+        #expect(await eventually { api.calls.count == 2 && api.hold.count == 2 })
+        #expect(api.calls.map(\.from) == [regular.startTime, nil])
+
+        api.hold.releaseFirst()
+        #expect(await eventually { api.completed == 1 })
+        await Task.yield()
+        #expect(model.sessionSeries["QQQUSDT"] == nil)
+        #expect(model.closes["QQQUSDT"] == nil)
+
+        api.hold.releaseFirst()
+        #expect(await eventually { model.closes["QQQUSDT"] == [300, 301, 302] })
+        #expect(model.sessionSeries["QQQUSDT"] == nil)
+        model.stop()
+    }
+
     @Test func switchingSessionsClearsTheOldCurveAndDropsTheLateAnswer() async {
         let clock = ManualClock()
         let api = ScriptedSparkAPI()

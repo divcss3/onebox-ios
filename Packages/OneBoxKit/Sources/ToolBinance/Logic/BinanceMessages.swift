@@ -26,7 +26,7 @@ public enum BinanceMessages {
     public static let sessionRegular = "盘中"
     public static let sessionAfterMarket = "盘后"
     public static let sessionOvernight = "暗盘"
-    public static let sessionNoTrading = "休市"
+    public static let sessionNoTrading = "美股休市"
 
     public static func sessionLabel(_ type: String?) -> String {
         switch type {

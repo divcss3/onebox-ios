@@ -2,7 +2,7 @@ import OneBoxDesign
 import SwiftUI
 
 /// BinanceSparklineView 是交易对卡片上的小折线图：折线、线下渐变与虚线基准。
-/// 美股合约按当前交易时段从开盘画到此刻；其他合约仍按近 24 小时画。
+/// 美股合约在标的交易时段内从开盘画到此刻；标的休市（NO_TRADING）时和其他合约一样按近 24 小时画。
 /// 不画蜡烛，也不接手势：整张卡片仍是下单弹层的入口，最新价的跳动由调用方重画。
 /// 平仓偏移不占卡片上的位置，读屏软件通过这个小图的无障碍标签读它。
 struct BinanceSparklineView: View {

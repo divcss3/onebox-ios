@@ -33,7 +33,7 @@ struct BinanceMessagesTests {
         #expect(BinanceMessages.sessionLabel("REGULAR") == "盘中")
         #expect(BinanceMessages.sessionLabel("AFTER_MARKET") == "盘后")
         #expect(BinanceMessages.sessionLabel("OVERNIGHT") == "暗盘")
-        #expect(BinanceMessages.sessionLabel("NO_TRADING") == "休市")
+        #expect(BinanceMessages.sessionLabel("NO_TRADING") == "美股休市")
         #expect(BinanceMessages.sessionLabel(nil) == "")
         #expect(BinanceMessages.sessionLabel("SOMETHING_ELSE") == "")
     }

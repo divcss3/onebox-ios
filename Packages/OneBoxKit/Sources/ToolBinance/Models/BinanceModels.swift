@@ -42,7 +42,7 @@ public struct BinanceProblem: Sendable, Equatable, Decodable {
     }
 }
 
-/// BinanceMarketSession 是美股合约当前所处的交易时段；休市时起止时间是刚结束那段的窗口。
+/// BinanceMarketSession 是美股合约当前所处的标的交易时段；NO_TRADING 表示标的休市（币安合约仍 24 小时交易），起止时间是刚结束那段的窗口。
 public struct BinanceMarketSession: Sendable, Equatable, Decodable {
     public let type: String
     public let startTime: Int64

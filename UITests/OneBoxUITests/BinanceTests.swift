@@ -34,6 +34,27 @@ final class BinanceTests: XCTestCase {
     }
 
     @MainActor
+    func testUnderlyingClosedLight() {
+        let app = launch(.light, scenario: "underlying-closed")
+        let card = item("binance.pair.QQQUSDT", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        XCTAssertEqual(item("binance.pair.QQQUSDT.session", in: app).label, "美股休市")
+        XCTAssertEqual(item("binance.pair.QQQUSDT.price", in: app).label, "505.00")
+        XCTAssertTrue(item("binance.pair.QQQUSDT.offset", in: app).exists)
+        attachScreenshot("binance-underlying-closed-light-standard")
+    }
+
+    @MainActor
+    func testUnderlyingClosedDark() {
+        let app = launch(.dark, scenario: "underlying-closed")
+        let card = item("binance.pair.QQQUSDT", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        XCTAssertEqual(item("binance.pair.QQQUSDT.session", in: app).label, "美股休市")
+        XCTAssertEqual(item("binance.pair.QQQUSDT.price", in: app).label, "505.00")
+        attachScreenshot("binance-underlying-closed-dark-standard")
+    }
+
+    @MainActor
     func testStaleDisablesOrderButtons() {
         let app = launch(.light, scenario: "stale")
         XCTAssertTrue(item("binance.pair.QQQUSDT.price", in: app).waitForExistence(timeout: 12))

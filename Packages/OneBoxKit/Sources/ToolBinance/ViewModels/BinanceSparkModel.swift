@@ -4,7 +4,8 @@ import OneBoxCore
 
 /// BinanceSparkModel 管交易对卡片上的小折线图数据：按交易对读 5 分钟 K 线，
 /// 页面可见时每 60 秒刷新一次；最新价不在这里轮询，由卡片把每 2 秒 `/state` 读到的最新价叠上去。
-/// 美股合约按当前交易时段读（从时段开盘起）并在换盘时清空旧曲线；其他合约仍读最近 288 个收盘价。
+/// 美股合约在标的交易时段内按当前交易时段读（从时段开盘起）并在换盘时清空旧曲线；
+/// 标的休市（NO_TRADING）时币安合约仍 24 小时交易，和其他合约一样读最近 288 个收盘价。
 /// 读失败保留上一次；新出现的交易对和换盘的交易对立刻补读，删掉的交易对丢掉旧数据。
 @MainActor @Observable
 public final class BinanceSparkModel {
@@ -141,18 +142,20 @@ public final class BinanceSparkModel {
     private func fetch(_ symbol: String) async {
         guard symbols.contains(symbol) else { return }
         let session = sessions[symbol]
+        let intraday = BinanceSpark.usesSessionChart(session) ? session : nil
         let key = BinanceSpark.sessionKey(session)
         requestSeq[symbol, default: 0] += 1
         let mine = requestSeq[symbol]!
         do {
-            let reply = try await api.klines(symbol: symbol, interval: BinanceSpark.interval, from: session?.startTime)
+            let reply = try await api.klines(
+                symbol: symbol, interval: BinanceSpark.interval, from: intraday?.startTime)
             guard symbols.contains(symbol), !Task.isCancelled, requestSeq[symbol] == mine, sessionKeys[symbol] == key
             else {
                 return
             }
-            if let session {
+            if let intraday {
                 var next = sessionSeries
-                next[symbol] = BinanceSpark.sessionBase(candles: reply.candles, session: session)
+                next[symbol] = BinanceSpark.sessionBase(candles: reply.candles, session: intraday)
                 sessionSeries = next
             } else {
                 var next = closes
