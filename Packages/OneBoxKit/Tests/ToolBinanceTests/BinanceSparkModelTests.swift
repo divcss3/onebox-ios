@@ -44,10 +44,10 @@ struct BinanceSparkModelTests {
 
     @Test func refreshIntervalAndPointCountMatchTheCard() {
         #expect(BinanceSparkModel.refreshInterval == .seconds(60))
-        #expect(BinanceSparkModel.pointCount == 288)
+        #expect(BinanceSparkModel.pointCount == 144)
     }
 
-    @Test func readsTheLast288ClosesForEachSymbol() async {
+    @Test func readsTheLast144ClosesForEachSymbol() async {
         let api = ScriptedSparkAPI()
         api.answers["QQQUSDT"] = .success(series(count: 320, start: 100))
         api.answers["BTCUSDT"] = .success(series(count: 10, start: 900))
@@ -57,8 +57,8 @@ struct BinanceSparkModelTests {
 
         #expect(api.calls.map(\.symbol) == ["QQQUSDT", "BTCUSDT"])
         #expect(api.calls.allSatisfy { $0.interval == .minutes5 && $0.from == nil })
-        #expect(model.closes["QQQUSDT"]?.count == 288)
-        #expect(model.closes["QQQUSDT"]?.first == 132)
+        #expect(model.closes["QQQUSDT"]?.count == 144)
+        #expect(model.closes["QQQUSDT"]?.first == 276)
         #expect(model.closes["QQQUSDT"]?.last == 419)
         #expect(model.closes["BTCUSDT"] == (900..<910).map { Double($0) })
     }
@@ -66,7 +66,7 @@ struct BinanceSparkModelTests {
     @Test func readsEveryMinuteAndStopsWhileThePageIsInactive() async {
         let clock = ManualClock()
         let api = ScriptedSparkAPI()
-        api.answers["QQQUSDT"] = .success(series(count: 288))
+        api.answers["QQQUSDT"] = .success(series(count: 144))
         let model = make(api, clock: clock)
         model.setSymbols(["QQQUSDT"])
         model.start()
@@ -91,8 +91,8 @@ struct BinanceSparkModelTests {
     @Test func aNewSymbolIsReadWithoutWaitingForTheNextMinute() async {
         let clock = ManualClock()
         let api = ScriptedSparkAPI()
-        api.answers["QQQUSDT"] = .success(series(count: 288, start: 100))
-        api.answers["BTCUSDT"] = .success(series(count: 288, start: 900))
+        api.answers["QQQUSDT"] = .success(series(count: 144, start: 100))
+        api.answers["BTCUSDT"] = .success(series(count: 144, start: 900))
         let model = make(api, clock: clock)
         model.setSymbols(["QQQUSDT"])
         model.start()
@@ -111,26 +111,26 @@ struct BinanceSparkModelTests {
 
     @Test func failureKeepsThePreviousSeriesAndOtherSymbolsStillLoad() async {
         let api = ScriptedSparkAPI()
-        let first = series(count: 288, start: 100)
+        let first = series(count: 144, start: 100)
         api.answers["QQQUSDT"] = .success(first)
         api.answers["BTCUSDT"] = .failure(ApiError(status: 502, message: "读不到 K 线"))
         let model = make(api)
         model.setSymbols(["QQQUSDT", "BTCUSDT"])
         await model.refresh()
-        #expect(model.closes["QQQUSDT"]?.count == 288)
+        #expect(model.closes["QQQUSDT"]?.count == 144)
         #expect(model.closes["BTCUSDT"] == nil)
 
         api.answers["QQQUSDT"] = .failure(ApiError(status: 502, message: "读不到 K 线"))
-        api.answers["BTCUSDT"] = .success(series(count: 288, start: 900))
+        api.answers["BTCUSDT"] = .success(series(count: 144, start: 900))
         await model.refresh()
         #expect(model.closes["QQQUSDT"] == first.map(\.close))
-        #expect(model.closes["BTCUSDT"]?.count == 288)
+        #expect(model.closes["BTCUSDT"]?.count == 144)
     }
 
     @Test func removingAPairPrunesItsSeries() async {
         let api = ScriptedSparkAPI()
-        api.answers["QQQUSDT"] = .success(series(count: 288))
-        api.answers["BTCUSDT"] = .success(series(count: 288))
+        api.answers["QQQUSDT"] = .success(series(count: 144))
+        api.answers["BTCUSDT"] = .success(series(count: 144))
         let model = make(api)
         model.setSymbols(["QQQUSDT", "BTCUSDT"])
         await model.refresh()
@@ -163,7 +163,7 @@ struct BinanceSparkModelTests {
         #expect(model.sessionSeries["QQQUSDT"]?.points.map(\.value) == [100, 101, 102])
     }
 
-    @Test func readsTheRolling24HourChartWhenTheUnderlyingMarketIsClosed() async {
+    @Test func readsTheRolling12HourChartWhenTheUnderlyingMarketIsClosed() async {
         let api = ScriptedSparkAPI()
         let closed = BinanceMarketSession(type: "NO_TRADING", startTime: 1_000_000, endTime: 4_780_000)
         api.answers["QQQUSDT"] = .success(series(count: 320, start: 100))
@@ -172,8 +172,8 @@ struct BinanceSparkModelTests {
         await model.refresh()
 
         #expect(api.calls.map(\.from) == [nil])
-        #expect(model.closes["QQQUSDT"]?.count == 288)
-        #expect(model.closes["QQQUSDT"]?.first == 132)
+        #expect(model.closes["QQQUSDT"]?.count == 144)
+        #expect(model.closes["QQQUSDT"]?.first == 276)
         #expect(model.sessionSeries["QQQUSDT"] == nil)
     }
 

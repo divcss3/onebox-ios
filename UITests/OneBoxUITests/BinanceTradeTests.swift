@@ -97,10 +97,9 @@ final class BinanceTradeTests: XCTestCase {
         selectOrders(app)
         let card = app.descendants(matching: .any)["binance.order.o123456"]
         XCTAssertTrue(card.waitForExistence(timeout: 8))
-        XCTAssertFalse(app.buttons["撤单"].exists, "折叠时看不到撤单按钮")
-        tapWhenSettled(card)
-        let cancel = app.buttons["撤单"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 8))
+        let cancel = app.buttons["binance.order.o123456.cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 8), "撤单按钮在卡片右上角常显")
+        XCTAssertEqual(cancel.label, "撤单")
         tapWhenSettled(cancel)
         XCTAssertTrue(waitForToast("success", containing: "已撤销委托", in: app))
     }
@@ -111,12 +110,9 @@ final class BinanceTradeTests: XCTestCase {
         selectOrders(app)
         let card = app.descendants(matching: .any)["binance.order.o123456"]
         XCTAssertTrue(card.waitForExistence(timeout: 8))
-        XCTAssertFalse(app.buttons["撤单"].exists, "折叠的委托卡不直接露出撤单")
+        XCTAssertTrue(app.buttons["binance.order.o123456.cancel"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["binance.order.o123456.editPrice"].exists)
         attachScreenshot("binance-orders-light-standard")
-        reveal(card, in: app)
-        tapWhenSettled(card)
-        XCTAssertTrue(app.buttons["撤单"].firstMatch.waitForExistence(timeout: 8))
-        attachScreenshot("binance-order-expanded-light-standard")
     }
 
     @MainActor
@@ -206,20 +202,43 @@ final class BinanceTradeTests: XCTestCase {
     }
 
     @MainActor
-    func testModifyOrderPrice() {
+    func testModifyOrderPriceInline() {
         let app = launchTool("binance", .light)
         selectOrders(app)
         let card = app.descendants(matching: .any)["binance.order.o123456"]
         XCTAssertTrue(card.waitForExistence(timeout: 8))
-        tapWhenSettled(card)
         let price = app.descendants(matching: .any)["binance.order.o123456.editPrice"]
-        reveal(price, in: app)
+        XCTAssertTrue(price.waitForExistence(timeout: 8))
         tapWhenSettled(price)
-        XCTAssertTrue(app.navigationBars["修改委托价格"].waitForExistence(timeout: 8))
+        let form = app.descendants(matching: .any)["binance.modify.form"]
+        XCTAssertTrue(form.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.navigationBars["修改委托价格"].exists, "改单不再显示弹窗")
         XCTAssertEqual(app.descendants(matching: .any)["binance.modify.last"].label, "505.00")
+        XCTAssertEqual(app.textFields["binance.modify.value"].value as? String, "506.51")
+        XCTAssertTrue(app.staticTexts["最新价"].exists)
         attachScreenshot("binance-modify-order-light-standard")
-        tapWhenSettled(app.buttons["保存修改"])
+        let submit = app.descendants(matching: .any)["binance.modify.submit"]
+        reveal(submit, in: app)
+        tapWhenSettled(submit)
         XCTAssertTrue(waitForToast("success", containing: "已修改委托", in: app))
+        XCTAssertTrue(waitForDisappearance(of: form))
+    }
+
+    @MainActor
+    func testModifyOrderQuantityInline() {
+        let app = launchTool("binance", .light)
+        selectOrders(app)
+        let qty = app.descendants(matching: .any)["binance.order.o123456.editQty"]
+        XCTAssertTrue(qty.waitForExistence(timeout: 8))
+        tapWhenSettled(qty)
+        let form = app.descendants(matching: .any)["binance.modify.form"]
+        XCTAssertTrue(form.waitForExistence(timeout: 8))
+        XCTAssertEqual(app.textFields["binance.modify.value"].value as? String, "10")
+        XCTAssertEqual(app.descendants(matching: .any)["binance.modify.last"].label, "505.00")
+        XCTAssertTrue(app.staticTexts["最新价"].exists)
+        // 再点数量收起内联表单，不出发改单弹窗。
+        tapWhenSettled(qty)
+        XCTAssertTrue(waitForDisappearance(of: form))
     }
 
     @MainActor

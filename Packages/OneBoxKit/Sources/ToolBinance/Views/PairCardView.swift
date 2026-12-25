@@ -2,7 +2,7 @@ import OneBoxDesign
 import SwiftUI
 
 /// PairCardView 是交易对列表里的一行：左边币种与时段胶囊，中间走势小图，右边最新价与涨跌幅。
-/// 点左边与中间打开编辑弹层，点右边价格区打开下单弹层；长按拖动排序由外层列表接管。
+/// 点名称与时段胶囊打开编辑弹层，点小图与右边价格区打开下单弹层；长按拖动排序由外层列表接管。
 struct PairCardView: View {
     /// sideWidth 左右两列的固定宽度：左边留出纳指前 20 常见的五个字母代码，右边留出「000.00」与涨跌幅胶囊。
     static let sideWidth: CGFloat = 82
@@ -10,7 +10,7 @@ struct PairCardView: View {
     static let chartWidth: CGFloat = 144
 
     let pair: BinancePair
-    /// sparkCloses 是最近 288 根 5 分钟 K 线的收盘价；美股标的休市、没有时段或还没读到对应曲线时用它。
+    /// sparkCloses 是最近 144 根 5 分钟 K 线的收盘价；美股标的休市、没有时段或还没读到对应曲线时用它。
     let sparkCloses: [Double]
     /// sparkSession 是当前交易时段的基础序列；美股标的休市、没有时段或还没读到时为 nil。
     let sparkSession: BinanceSpark.SessionBase?
@@ -28,6 +28,9 @@ struct PairCardView: View {
             Spacer(minLength: 0)
             sparkline
                 .frame(width: Self.chartWidth)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onOrder)
             Spacer(minLength: 0)
             quoteColumn
         }
