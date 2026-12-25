@@ -56,7 +56,8 @@ struct ReportVideoModelTests {
         try await withTempRoot { root in
             let api = ScriptedMediaAPI()
             let model = ReportVideoModel(reportID: 9, api: api, tempRoot: root)
-            #expect(model.phase == .loading)
+            #expect(model.phase == .idle, "开场只摆播放按钮，不下载")
+            #expect(api.requested.isEmpty, "打开详情不自动下载")
             await model.load()
             guard case .ready(let url) = model.phase else {
                 Issue.record("应当下载好了：\(model.phase)")

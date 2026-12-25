@@ -14,7 +14,13 @@ final class WeizhangDetailTests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["粤B11111 · 变道不打灯"].exists, "标题是车牌与举报类型")
         XCTAssertEqual(item("weizhang.detail.status", in: app).label, "待提交")
-        XCTAssertTrue(item("weizhang.detail.video.player", in: app).waitForExistence(timeout: 15), "视频下载好了就能播放")
+        let play = app.buttons["weizhang.detail.video.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "进来只摆播放按钮")
+        XCTAssertFalse(item("weizhang.detail.video.player", in: app).exists, "还没点播放，不下载也不出播放器")
+        XCTAssertFalse(item("weizhang.detail.video.loading", in: app).exists, "还没点播放，不算在下载")
+        attachScreenshot("weizhang-detail-video-idle-light-standard")
+        tapWhenSettled(play)
+        XCTAssertTrue(item("weizhang.detail.video.player", in: app).waitForExistence(timeout: 15), "点播放之后下载好了就能播")
         XCTAssertFalse(item("weizhang.detail.video.loading", in: app).exists)
         for (seq, time) in [(1, "0:04.2"), (2, "0:05.2"), (3, "0:06.2")] {
             XCTAssertEqual(app.buttons["weizhang.detail.shot.\(seq)"].label, "放大第 \(seq) 张截图")
@@ -45,6 +51,10 @@ final class WeizhangDetailTests: XCTestCase {
     func testDetailDark() {
         let app = launch(.dark)
         openDetail(ofReport: 3, in: app)
+        let play = app.buttons["weizhang.detail.video.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        XCTAssertFalse(item("weizhang.detail.video.player", in: app).exists, "没点播放不下载")
+        tapWhenSettled(play)
         XCTAssertTrue(item("weizhang.detail.video.player", in: app).waitForExistence(timeout: 15))
         attachScreenshot("weizhang-detail-dark-standard")
         XCTAssertTrue(scrollUntilHittable(item("weizhang.detail.row.planned", in: app), in: app))
@@ -82,6 +92,10 @@ final class WeizhangDetailTests: XCTestCase {
     func testVideoShowsProgressWhileDownloading() {
         let app = launch(.light, scenario: "video-slow")
         openDetail(ofReport: 3, in: app)
+        let play = app.buttons["weizhang.detail.video.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        XCTAssertFalse(item("weizhang.detail.video.loading", in: app).exists, "没点播放不下载")
+        tapWhenSettled(play)
         let loading = item("weizhang.detail.video.loading", in: app)
         XCTAssertTrue(loading.waitForExistence(timeout: 10))
         XCTAssertEqual(loading.label, "正在下载视频…")
@@ -97,6 +111,10 @@ final class WeizhangDetailTests: XCTestCase {
     func testVideoFailureOffersRetry() {
         let app = launch(.light, scenario: "video-failed")
         openDetail(ofReport: 3, in: app)
+        let play = app.buttons["weizhang.detail.video.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["无法加载视频"].exists, "没点播放不会失败")
+        tapWhenSettled(play)
         XCTAssertTrue(app.staticTexts["无法加载视频"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["不存在"].exists, "原因写在视频框里，不弹提示")
         XCTAssertFalse(item("weizhang.detail.video.player", in: app).exists)
@@ -114,6 +132,9 @@ final class WeizhangDetailTests: XCTestCase {
     func testVideoFailureDark() {
         let app = launch(.dark, scenario: "video-failed")
         openDetail(ofReport: 3, in: app)
+        let play = app.buttons["weizhang.detail.video.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        tapWhenSettled(play)
         XCTAssertTrue(app.staticTexts["无法加载视频"].waitForExistence(timeout: 10))
         attachScreenshot("weizhang-detail-video-failed-dark-standard")
     }
@@ -131,6 +152,7 @@ final class WeizhangDetailTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["第 2 张截图"].exists)
         let image = item("weizhang.detail.shotViewer.image", in: app)
         XCTAssertTrue(image.waitForExistence(timeout: 10))
+        waitUntil(image, "hittable == true", "点开的第 2 张要在眼前")
         XCTAssertEqual(image.label, "第 2 张截图")
         XCTAssertEqual(image.value as? String, "100%")
         attachScreenshot("weizhang-detail-shot-light-standard")
@@ -144,6 +166,43 @@ final class WeizhangDetailTests: XCTestCase {
         tapWhenSettled(app.buttons["weizhang.detail.shotViewer.close"])
         XCTAssertTrue(waitForDisappearance(of: item("weizhang.detail.shotViewer", in: app)))
         XCTAssertTrue(item("weizhang.detail", in: app).exists, "关掉放大图，回到详情")
+    }
+
+    @MainActor
+    func testShotViewerSwipesBetweenShotsAndKeepsZoom() {
+        let app = launch(.light)
+        openDetail(ofReport: 3, in: app)
+        tapWhenSettled(app.buttons["weizhang.detail.shot.2"])
+        let image = item("weizhang.detail.shotViewer.image", in: app)
+        XCTAssertTrue(image.waitForExistence(timeout: 10))
+        waitUntil(image, "hittable == true", "点开的第 2 张要在眼前")
+        XCTAssertTrue(app.navigationBars["第 2 张截图"].exists)
+
+        image.swipeLeft()
+        waitUntil(image, "label == '第 3 张截图'", "往左滑是下一张")
+        XCTAssertTrue(app.navigationBars["第 3 张截图"].waitForExistence(timeout: 5))
+        attachScreenshot("weizhang-detail-shot-next-light-standard")
+
+        image.swipeRight()
+        waitUntil(image, "label == '第 2 张截图'", "往右滑回到上一张")
+        image.swipeRight()
+        waitUntil(image, "label == '第 1 张截图'", "再往右是第 1 张")
+        XCTAssertTrue(app.navigationBars["第 1 张截图"].waitForExistence(timeout: 5))
+        image.swipeRight()
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertEqual(item("weizhang.detail.shotViewer.image", in: app).label, "第 1 张截图", "第一张往右是到头")
+
+        // 放大之后横向拖是平移，不会把图翻走；复原后又能滑。
+        image.doubleTap()
+        waitUntil(image, "value == '250%'", "双击放大")
+        image.swipeLeft()
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertEqual(item("weizhang.detail.shotViewer.image", in: app).label, "第 1 张截图", "放大时横向拖只平移不翻页")
+        XCTAssertEqual(item("weizhang.detail.shotViewer.image", in: app).value as? String, "250%")
+        image.doubleTap()
+        waitUntil(image, "value == '100%'", "再双击复原")
+        image.swipeLeft()
+        waitUntil(image, "label == '第 2 张截图'", "复原之后可以翻页")
     }
 
     @MainActor
@@ -183,6 +242,9 @@ final class WeizhangDetailTests: XCTestCase {
         tapWhenSettled(view)
         XCTAssertTrue(item("weizhang.detail", in: app).waitForExistence(timeout: 10))
         XCTAssertEqual(item("weizhang.detail.status", in: app).label, "审核通过", "状态以上游的审核结果为准")
+        let play = app.buttons["weizhang.detail.video.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        tapWhenSettled(play)
         XCTAssertTrue(item("weizhang.detail.video.player", in: app).waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["weizhang.detail.shot.1"].exists, "提交之后视频与截图还留着")
         attachScreenshot("weizhang-detail-record-light-standard")
@@ -203,6 +265,9 @@ final class WeizhangDetailTests: XCTestCase {
         tapWhenSettled(weizhangTab("3", in: app))
         tapWhenSettled(app.buttons["weizhang.record.20261200021.view"])
         XCTAssertTrue(item("weizhang.detail", in: app).waitForExistence(timeout: 10))
+        let play = app.buttons["weizhang.detail.video.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        tapWhenSettled(play)
         XCTAssertTrue(item("weizhang.detail.video.player", in: app).waitForExistence(timeout: 15))
         attachScreenshot("weizhang-detail-record-dark-standard")
     }

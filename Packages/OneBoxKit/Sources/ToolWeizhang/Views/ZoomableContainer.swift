@@ -8,6 +8,8 @@ import SwiftUI
 struct ZoomableContainer<Content: View>: View {
     let label: String
     let identifier: String
+    /// onZoomChange 在「是否放大」变化时回报：横向翻页的容器据此停用翻页，放大的图只平移、不翻到别的截图。
+    var onZoomChange: ((Bool) -> Void)? = nil
     @ViewBuilder let content: () -> Content
 
     @State private var zoom = ZoomState()
@@ -47,6 +49,7 @@ struct ZoomableContainer<Content: View>: View {
             }
         }
         .accessibilityIdentifier(identifier)
+        .onChange(of: zoom.isZoomed) { _, zoomed in onZoomChange?(zoomed) }
     }
 
     private var pinch: some Gesture {

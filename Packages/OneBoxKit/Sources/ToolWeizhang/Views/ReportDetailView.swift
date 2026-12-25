@@ -12,6 +12,7 @@ struct ReportDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var video: ReportVideoModel
+    @State private var videoRequests = 0
     @State private var enlarged: WeizhangReportShot?
 
     init(detail: WeizhangDetail, context: ToolContext, onEdit: @escaping () -> Void = {}) {
@@ -30,7 +31,7 @@ struct ReportDetailView: View {
                 StatusBadgeView(status: WeizhangPresentation.detailStatus(for: report, record: detail.record))
                     .padding(.horizontal, Spacing.lg)
                     .accessibilityIdentifier("weizhang.detail.status")
-                ReportVideoView(model: video)
+                ReportVideoView(model: video) { videoRequests += 1 }
                 shots
                 rows
             }
@@ -48,10 +49,14 @@ struct ReportDetailView: View {
                     }
                 }
             }
-            .sheet(item: $enlarged) { RemoteShotViewer(reportID: report.id, shot: $0) }
+            .sheet(item: $enlarged) { RemoteShotViewer(reportID: report.id, shots: report.shots, shot: $0) }
         }
-        // 视频在进来时下载；详情关掉时这个任务随视图一起取消，下载到一半的丢掉。
-        .task { await video.load() }
+        // 打开详情不下载视频，点播放（或失败后重试）才递增编号触发下载；
+        // 详情关掉时这个任务随视图一起取消，下载到一半的丢掉。
+        .task(id: videoRequests) {
+            guard videoRequests > 0 else { return }
+            await video.load()
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("weizhang.detail")
     }
