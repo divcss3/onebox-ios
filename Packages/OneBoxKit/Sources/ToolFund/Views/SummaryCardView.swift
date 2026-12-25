@@ -34,16 +34,16 @@ private struct SummaryContentView: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             if let note = FundPresentation.historyOnlyNote(payload) {
                 Text(note)
-                    .font(.subheadline)
+                    .font(Typography.rowTitle)
                     .foregroundStyle(.inkSoft)
                     .accessibilityIdentifier("fund.historyOnly")
             }
             Text(verbatim: FundPresentation.totalValue(summary))
-                .font(.largeTitle.weight(.semibold).monospacedDigit())
+                .font(Typography.display)
                 .foregroundStyle(.ink)
                 // 大字号下一整串金额不该折成两行：折了读不出是一个数。
                 .lineLimit(1)
-                .minimumScaleFactor(0.5)
+                .minimumScaleFactor(0.85)
                 .accessibilityIdentifier("fund.summary.value")
             // 放不下并排就上下排，两行各占一行。
             ViewThatFits(in: .horizontal) {
@@ -56,22 +56,22 @@ private struct SummaryContentView: View {
                     totalLine
                 }
             }
-            .font(.subheadline.monospacedDigit())
+            .font(Typography.rowTitle.monospacedDigit())
             if let line = FundPresentation.navDateLine(summary) {
                 Text(verbatim: line)
-                    .font(.subheadline.monospacedDigit())
+                    .font(Typography.rowTitle.monospacedDigit())
                     .foregroundStyle(.inkSoft)
                     .accessibilityIdentifier("fund.summary.navDate")
             }
             if payload.nav.behind {
                 Text(FundMessages.navBehind)
-                    .font(.subheadline)
+                    .font(Typography.rowTitle)
                     .foregroundStyle(.inkMuted)
                     .accessibilityIdentifier("fund.summary.behind")
             }
             if payload.calendarDegraded {
                 Text(FundMessages.calendarDegraded)
-                    .font(.subheadline)
+                    .font(Typography.rowTitle)
                     .foregroundStyle(.warning)
                     .accessibilityIdentifier("fund.summary.degraded")
             }

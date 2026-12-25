@@ -164,7 +164,7 @@ private struct ViewerRangeStrip: View {
             VideoRangeBar(duration: duration, ranges: ranges)
                 .frame(height: 6)
             Text(PlacesCopy.rangesCaption(ranges))
-                .font(.caption.monospacedDigit())
+                .font(Typography.caption.monospacedDigit())
                 .foregroundStyle(.inkSoft)
                 .lineLimit(1)
         }

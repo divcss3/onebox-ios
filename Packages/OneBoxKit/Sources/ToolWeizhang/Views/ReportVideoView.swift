@@ -46,7 +46,7 @@ struct ReportVideoView: View {
         case .failed(let message):
             VStack(spacing: Spacing.sm) {
                 Text(WeizhangMessages.videoFailedTitle)
-                    .font(Typography.rowTitle.weight(.semibold))
+                    .font(Typography.cardTitle)
                     .foregroundStyle(.danger)
                 Text(message)
                     .font(Typography.rowDetail)

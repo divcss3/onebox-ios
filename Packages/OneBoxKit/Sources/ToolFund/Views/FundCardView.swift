@@ -43,10 +43,10 @@ struct FundCardView: View {
         HStack(alignment: .center, spacing: Spacing.sm) {
             FundTypeIconView(name: fund.name)
             Text(FundPresentation.displayName(fund))
-                .font(.headline)
+                .font(Typography.cardTitle)
                 .foregroundStyle(.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.85)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("\(key).name")
         }
@@ -55,7 +55,7 @@ struct FundCardView: View {
     @ViewBuilder private var changeBadge: some View {
         if let change = FundPresentation.changeText(fund) {
             Text(verbatim: change)
-                .font(.footnote.weight(.semibold).monospacedDigit())
+                .font(Typography.note.weight(.medium).monospacedDigit())
                 .foregroundStyle(changeTone.style)
                 .lineLimit(1)
                 .padding(.horizontal, Spacing.sm)
@@ -84,7 +84,7 @@ struct FundCardView: View {
             badges
             Spacer(minLength: 0)
         }
-        .font(.footnote.monospacedDigit())
+        .font(Typography.note.monospacedDigit())
     }
 
     private var codeText: some View {
@@ -134,14 +134,14 @@ struct FundCardView: View {
     ) -> some View {
         VStack(alignment: alignment, spacing: Spacing.xs) {
             Text(label)
-                .font(.footnote)
+                .font(Typography.note)
                 .foregroundStyle(.inkSoft)
                 .lineLimit(1)
             Text(verbatim: value)
-                .font(.callout.weight(.semibold).monospacedDigit())
+                .font(Typography.rowTitle.weight(.medium).monospacedDigit())
                 .foregroundStyle(tone.style)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
         // 名称与数值读成一句：「日收益 +243.06」。

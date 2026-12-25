@@ -36,7 +36,7 @@ struct ReturnStatsHeader: View {
     private func leftColumn(rateBesideAmount: Bool) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(periodTitle)
-                .font(.subheadline)
+                .font(Typography.rowTitle)
                 .foregroundStyle(.inkSoft)
             if rateBesideAmount {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
@@ -56,17 +56,17 @@ struct ReturnStatsHeader: View {
     /// amount 是大号的区间盈亏；一行写完，所有排法都放不下时才整体缩小。
     private var amount: some View {
         Text(verbatim: FundFormat.money(periodReturn, sign: true))
-            .font(.title2.weight(.semibold).monospacedDigit())
+            .font(Typography.figure)
             .foregroundStyle(tone.style)
             .lineLimit(1)
-            .minimumScaleFactor(0.5)
+            .minimumScaleFactor(0.85)
             .accessibilityIdentifier("fund.returns.amount")
     }
 
     @ViewBuilder private var rateCapsule: some View {
         if let returnRate {
             Text(verbatim: returnRate)
-                .font(.caption.weight(.semibold).monospacedDigit())
+                .font(Typography.caption.weight(.medium).monospacedDigit())
                 .foregroundStyle(tone.style)
                 .lineLimit(1)
                 .padding(.horizontal, Spacing.sm)
@@ -80,7 +80,7 @@ struct ReturnStatsHeader: View {
     private func rightColumn(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: Spacing.xs) {
             Text(FundReturnMessages.winLoss)
-                .font(.subheadline)
+                .font(Typography.rowTitle)
                 .foregroundStyle(.inkSoft)
                 .lineLimit(1)
             HStack(spacing: 0) {
@@ -91,7 +91,7 @@ struct ReturnStatsHeader: View {
                 Text(verbatim: "\(lossDays)")
                     .foregroundStyle(Token.fall)
             }
-            .font(.body.weight(.semibold).monospacedDigit())
+            .font(Typography.rowTitle.weight(.medium).monospacedDigit())
             .lineLimit(1)
         }
         // 先给横条留出位置，再把它盖在这一栏的底边：盖层不占布局，这一栏的宽仍由两行文字里更宽的那行定，横条也就跟着一样长。

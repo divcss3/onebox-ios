@@ -119,7 +119,7 @@ private struct ReturnChartPanel: View {
     var body: some View {
         if points.isEmpty {
             Text(FundReturnMessages.noData)
-                .font(.subheadline)
+                .font(Typography.rowTitle)
                 .foregroundStyle(.inkSoft)
                 .frame(maxWidth: .infinity, minHeight: 120)
                 .accessibilityIdentifier("fund.returns.empty")

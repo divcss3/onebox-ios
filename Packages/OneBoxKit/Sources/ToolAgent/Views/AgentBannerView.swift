@@ -32,7 +32,7 @@ struct AgentBannerView: View {
 
     private var icon: some View {
         Image(systemName: "exclamationmark.triangle.fill")
-            .font(.title3)
+            .font(Typography.icon)
             .foregroundStyle(.warning)
             .accessibilityHidden(true)
     }

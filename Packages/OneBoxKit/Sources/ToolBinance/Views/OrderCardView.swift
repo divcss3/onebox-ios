@@ -84,7 +84,7 @@ struct OrderCardView: View {
             }
             Spacer(minLength: Spacing.sm)
             Text(BinancePresentation.orderTime(order.time))
-                .font(Typography.caption)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
         }
     }
@@ -149,13 +149,13 @@ private struct OrderCardMetrics: View {
         } label: {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 HStack(spacing: Spacing.xs) {
-                    Text(title).font(Typography.caption).foregroundStyle(.inkSoft)
+                    Text(title).font(Typography.rowDetail).foregroundStyle(.inkSoft)
                     Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.semibold))
+                        .font(Typography.caption.weight(.medium))
                         .foregroundStyle(.inkSoft)
                 }
                 Text(value)
-                    .font(Typography.rowDetail.weight(.semibold))
+                    .font(Typography.rowTitle.weight(.medium))
                     .foregroundStyle(accent ? Token.link : Token.ink)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -169,9 +169,9 @@ private struct OrderCardMetrics: View {
 
     private func metric(_ title: String, _ value: String, accent: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(title).font(Typography.caption).foregroundStyle(.inkSoft)
+            Text(title).font(Typography.rowDetail).foregroundStyle(.inkSoft)
             Text(value)
-                .font(Typography.rowDetail.weight(.semibold))
+                .font(Typography.rowTitle.weight(.medium))
                 .foregroundStyle(accent ? Token.link : Token.ink)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

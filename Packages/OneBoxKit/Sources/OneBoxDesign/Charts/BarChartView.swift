@@ -65,7 +65,7 @@ public struct BarChartView: View {
             // 横轴的字由覆盖层按每根柱子的实际位置自己摆；这里的标签只用来给覆盖层的字留出一行高度。
             AxisMarks(values: ticks.map(String.init)) { _ in
                 AxisValueLabel(horizontalSpacing: 0, verticalSpacing: Self.axisGap) {
-                    Text(verbatim: " ").font(.caption2).frame(height: axisBand)
+                    Text(verbatim: " ").font(Typography.caption).frame(height: axisBand)
                 }
             }
         }
@@ -75,7 +75,7 @@ public struct BarChartView: View {
                 if let number = value.as(Double.self) {
                     AxisValueLabel {
                         Text(axisLabel(number))
-                            .font(.caption2)
+                            .font(Typography.caption)
                             .foregroundStyle(.inkSoft)
                     }
                 }

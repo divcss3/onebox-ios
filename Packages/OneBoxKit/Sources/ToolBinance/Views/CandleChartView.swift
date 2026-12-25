@@ -49,7 +49,7 @@ struct CandleChartView: View {
             // 横轴的字由覆盖层按每一格的实际位置自己摆；这里的标签只用来给覆盖层的字留出一行高度。
             AxisMarks(values: ticks.map { Double($0) + 0.5 }) { _ in
                 AxisValueLabel(horizontalSpacing: 0, verticalSpacing: Self.axisGap) {
-                    Text(verbatim: " ").font(.caption2).frame(height: axisBand)
+                    Text(verbatim: " ").font(Typography.caption).frame(height: axisBand)
                 }
             }
         }
@@ -60,7 +60,7 @@ struct CandleChartView: View {
                 if let price = mark.as(Double.self) {
                     AxisValueLabel {
                         Text(verbatim: BinanceKlineFormat.axisPrice(price))
-                            .font(.caption2)
+                            .font(Typography.caption)
                             .monospacedDigit()
                             .foregroundStyle(.inkSoft)
                     }

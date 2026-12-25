@@ -62,7 +62,7 @@ struct SubscriptionSectionView: View {
     private func errorRow(_ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
             Image(systemName: "xmark.octagon.fill")
-                .font(.title3)
+                .font(Typography.icon)
                 .foregroundStyle(.danger)
                 .accessibilityHidden(true)
             Text(text)

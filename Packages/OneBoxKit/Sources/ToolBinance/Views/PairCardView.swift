@@ -40,10 +40,10 @@ struct PairCardView: View {
     private var identity: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(BinanceFormat.pairName(pair.symbol))
-                .font(.title3.weight(.bold))
+                .font(Typography.cardTitle)
                 .foregroundStyle(.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("binance.pair.\(pair.symbol).symbol")
             if !sessionText.isEmpty {
@@ -66,10 +66,10 @@ struct PairCardView: View {
     private var quoteColumn: some View {
         VStack(alignment: .trailing, spacing: Spacing.xs) {
             Text(verbatim: quote.priceText)
-                .font(Typography.figure.weight(.bold))
+                .font(Typography.figure)
                 .foregroundStyle(quote.tone.color)
                 .lineLimit(1)
-                .minimumScaleFactor(0.5)
+                .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .accessibilityIdentifier("binance.pair.\(pair.symbol).price")
             Text(verbatim: quote.changeText)

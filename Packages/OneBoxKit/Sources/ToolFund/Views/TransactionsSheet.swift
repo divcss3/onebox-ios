@@ -86,11 +86,11 @@ struct TransactionsSheet: View {
     private func row(_ transaction: FundTransaction) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(verbatim: FundManagePresentation.transactionTitle(transaction))
-                .font(.subheadline.monospacedDigit())
+                .font(Typography.rowTitle.monospacedDigit())
                 .foregroundStyle(.ink)
             if let detail = FundManagePresentation.transactionDetail(transaction) {
                 Text(verbatim: detail)
-                    .font(.subheadline.monospacedDigit())
+                    .font(Typography.rowTitle.monospacedDigit())
                     .foregroundStyle(.inkSoft)
             }
         }

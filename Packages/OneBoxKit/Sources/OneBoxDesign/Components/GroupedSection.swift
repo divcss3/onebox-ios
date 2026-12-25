@@ -154,7 +154,7 @@ public struct GroupedRow<Accessory: View>: View {
     @ViewBuilder private var icon: some View {
         if let systemImage {
             Image(systemName: systemImage)
-                .font(.title3)
+                .font(Typography.icon)
                 .foregroundStyle(iconTint)
                 .frame(width: iconWidth)
                 .accessibilityHidden(true)
@@ -195,7 +195,7 @@ public struct GroupedRow<Accessory: View>: View {
             accessory
             if showsChevron {
                 Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                    .font(Typography.note.weight(.medium))
                     .foregroundStyle(.inkMuted)
                     .accessibilityHidden(true)
             }
@@ -280,7 +280,7 @@ public struct GroupedButtonRow: View {
             HStack(spacing: Spacing.md) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.title3)
+                        .font(Typography.icon)
                         .frame(width: iconWidth)
                         .accessibilityHidden(true)
                 }

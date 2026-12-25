@@ -85,7 +85,7 @@ struct FormNote: View {
 
     var body: some View {
         Text(text)
-            .font(.subheadline)
+            .font(Typography.rowTitle)
             .foregroundStyle(.inkSoft)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

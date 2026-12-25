@@ -104,7 +104,7 @@ struct PlacesVideoPlayer: View {
             VStack(spacing: Spacing.md) {
                 ProgressView().controlSize(.large)
                 Text(PlacesCopy.videoLoading)
-                    .font(.subheadline)
+                    .font(Typography.rowTitle)
                     .foregroundStyle(.inkSoft)
             }
             .accessibilityElement(children: .combine)
@@ -126,7 +126,7 @@ struct PlacesVideoPlayer: View {
 
     private var closeButton: some View {
         Button(action: onClose) {
-            Image(systemName: "xmark").font(.title3.weight(.semibold))
+            Image(systemName: "xmark").font(Typography.icon)
         }
         .buttonStyle(.floating)
         .accessibilityLabel(PlacesCopy.closePlayer)
@@ -145,7 +145,7 @@ private struct PlayerControls: View {
                 player.toggle()
             } label: {
                 Image(systemName: player.playing ? "pause.fill" : "play.fill")
-                    .font(.title3)
+                    .font(Typography.icon)
                     .frame(width: 24, height: 24)
             }
             .buttonStyle(.plain)
@@ -208,7 +208,7 @@ private struct PlayerScrubber: View {
                 Text(PlacesFormat.playbackTime(player.length))
                     .accessibilityIdentifier("places.player.length")
             }
-            .font(.caption.monospacedDigit())
+            .font(Typography.caption.monospacedDigit())
             .foregroundStyle(.inkSoft)
             .padding(.bottom, Spacing.xs)
         }

@@ -112,7 +112,7 @@ private struct MoreToolRow: View {
                 .multilineTextAlignment(.leading)
             Spacer(minLength: Spacing.sm)
             Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
+                .font(Typography.note.weight(.medium))
                 .foregroundStyle(.inkMuted)
                 .accessibilityHidden(true)
         }

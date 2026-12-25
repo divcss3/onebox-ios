@@ -34,7 +34,7 @@ struct AgentItemView: View, Equatable {
             AgentPlanBox(id: id, text: text)
         case .notice(let id, let text):
             Text(text)
-                .font(.subheadline)
+                .font(Typography.rowTitle)
                 .foregroundStyle(.inkSoft)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -52,7 +52,7 @@ private struct AgentUserMessage: View {
         HStack(spacing: 0) {
             Spacer(minLength: 40)
             Text(text)
-                .font(.body)
+                .font(Typography.rowTitle)
                 .foregroundStyle(.ink)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -169,7 +169,7 @@ private struct AgentToolCallRow: View {
                     AgentMessages.toolCall(call.name) + (meta.isEmpty ? "" : " · \(meta)"), call.name))
             if let error = call.error {
                 Text(error)
-                    .font(.subheadline)
+                    .font(Typography.rowTitle)
                     .foregroundStyle(.danger)
                     .padding(.leading, 24)
             }
@@ -187,12 +187,12 @@ private struct AgentNoteRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: systemImage)
-                .font(.footnote)
+                .font(Typography.note)
                 .foregroundStyle(.inkSoft)
                 .frame(width: 16)
                 .accessibilityHidden(true)
             Text(text)
-                .font(.subheadline)
+                .font(Typography.rowTitle)
                 .foregroundStyle(.inkSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -207,7 +207,7 @@ private struct AgentPlanBox: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(AgentMessages.plan)
-                .font(.subheadline.weight(.semibold))
+                .font(Typography.cardTitle)
                 .foregroundStyle(.ink)
                 .accessibilityAddTraits(.isHeader)
             MarkdownView(source: text)

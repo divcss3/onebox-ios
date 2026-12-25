@@ -78,7 +78,7 @@ struct BinanceKlineOverlay: View {
     private func axisTick(_ index: Int, in plot: CGRect, isFirst: Bool, isLast: Bool) -> some View {
         let alignment: Alignment = isFirst ? .topLeading : (isLast ? .topTrailing : .top)
         return Text(verbatim: frame.labels[index])
-            .font(.caption2)
+            .font(Typography.caption)
             .foregroundStyle(.inkSoft)
             .lineLimit(1)
             .fixedSize()
@@ -129,7 +129,7 @@ struct BinanceKlineOverlay: View {
 
     private func crosshairLabel(_ text: String) -> some View {
         Text(verbatim: text)
-            .font(.caption2.weight(.semibold).monospacedDigit())
+            .font(Typography.caption.weight(.medium).monospacedDigit())
             .foregroundStyle(Token.surface)
             .lineLimit(1)
             .padding(.horizontal, 5)

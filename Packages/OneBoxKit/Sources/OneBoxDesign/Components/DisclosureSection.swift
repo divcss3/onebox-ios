@@ -51,7 +51,7 @@ public struct DisclosureSection<Label: View, Content: View>: View {
                     label(isExpanded)
                     Spacer(minLength: Spacing.sm)
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(Typography.note.weight(.medium))
                         .foregroundStyle(.inkMuted)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .accessibilityHidden(true)

@@ -12,20 +12,20 @@ struct ExifCard: View {
         let resolution = PlacesFormat.resolutionLine(exif)
         VStack(alignment: .leading, spacing: Spacing.lg) {
             row(
-                exif.camera.isEmpty ? PlacesCopy.unknownCamera : exif.camera, font: .headline, tag: exif.format,
-                textID: "places.exif.camera", tagID: "places.exif.format")
+                exif.camera.isEmpty ? PlacesCopy.unknownCamera : exif.camera, font: Typography.cardTitle,
+                tag: exif.format, textID: "places.exif.camera", tagID: "places.exif.format")
             if lens != nil || resolution != nil {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     if let lens {
                         Text(lens)
-                            .font(.subheadline)
+                            .font(Typography.rowTitle)
                             .foregroundStyle(.ink)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("places.exif.lens")
                     }
                     if let resolution {
                         Text(resolution)
-                            .font(.footnote.monospacedDigit())
+                            .font(Typography.note.monospacedDigit())
                             .foregroundStyle(.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("places.exif.resolution")
@@ -86,7 +86,7 @@ private struct ExifTag: View {
 
     var body: some View {
         Text(text)
-            .font(.caption.weight(.semibold))
+            .font(Typography.caption.weight(.medium))
             .foregroundStyle(.inkSoft)
             .padding(.horizontal, Spacing.md)
             .padding(.vertical, Spacing.xs)
@@ -101,12 +101,12 @@ private struct ExifParameterView: View {
     var body: some View {
         HStack(spacing: 3) {
             if let symbol = parameter.systemImage {
-                Image(systemName: symbol).font(.caption2).accessibilityHidden(true)
+                Image(systemName: symbol).font(Typography.caption).accessibilityHidden(true)
             }
             Text(parameter.text)
-                .font(.footnote.weight(.medium).monospacedDigit())
+                .font(Typography.note.weight(.medium).monospacedDigit())
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.85)
         }
         .foregroundStyle(.ink)
     }

@@ -35,14 +35,14 @@ struct BinanceBannerView: View {
 
     private var icon: some View {
         Image(systemName: "exclamationmark.triangle.fill")
-            .font(.title3)
+            .font(Typography.icon)
             .foregroundStyle(.danger)
             .accessibilityHidden(true)
     }
 
     private var titleText: some View {
         Text(title)
-            .font(.body.weight(.medium))
+            .font(Typography.rowTitle.weight(.medium))
             .foregroundStyle(.ink)
             .accessibilityIdentifier("\(identifier).title")
     }

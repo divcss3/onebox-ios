@@ -24,21 +24,21 @@ struct AgentStepCard<Content: View>: View {
         DisclosureSection(identifier: identifier) { _ in
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(title)
-                    .font(.subheadline.weight(.medium))
+                    .font(Typography.rowTitle.weight(.medium))
                     .foregroundStyle(.ink)
                     .lineLimit(1)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !meta.isEmpty {
                     Text(meta)
-                        .font(.footnote)
+                        .font(Typography.note)
                         .foregroundStyle(.inkSoft)
                         .accessibilityIdentifier("\(identifier).meta")
                 }
             }
         } content: {
             VStack(alignment: .leading, spacing: 8) { content }
-                .font(.subheadline)
+                .font(Typography.rowTitle)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, 12)
         }
@@ -67,7 +67,7 @@ struct AgentTextBox: View {
     var body: some View {
         ScrollView(.vertical) {
             Text(content)
-                .font(.footnote.monospaced())
+                .font(Typography.note.monospaced())
                 .foregroundStyle(.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12)

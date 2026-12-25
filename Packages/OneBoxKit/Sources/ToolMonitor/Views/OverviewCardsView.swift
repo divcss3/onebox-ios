@@ -137,27 +137,42 @@ private struct CardHeader: View {
     var warning = false
 
     var body: some View {
-        HStack(alignment: .center, spacing: Spacing.xs) {
-            Image(systemName: symbol)
-                .font(Typography.caption.weight(.semibold))
-                .accessibilityHidden(true)
-            Text(title)
-                .font(Typography.caption.weight(.semibold))
-                .lineLimit(1)
-            Spacer(minLength: Spacing.xs)
-            if let pill {
-                Text(pill)
-                    .font(Typography.caption.weight(.semibold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.horizontal, Spacing.xs)
-                    .padding(.vertical, 2)
-                    .background(warning ? Token.warning.opacity(0.12) : Token.shade.opacity(0.05), in: Capsule())
-                    .foregroundStyle(warning ? Token.warning : Token.ink)
+        // 宽胶囊（磁盘的「已用 / 总量」）在一行放不下时挪到第二行，不截断也不把字缩小。
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: Spacing.xs) {
+                titleRow
+                Spacer(minLength: Spacing.xs)
+                if let pill { pillView(pill) }
+            }
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                titleRow
+                if let pill { pillView(pill) }
             }
         }
         .foregroundStyle(.inkSoft)
+    }
+
+    private var titleRow: some View {
+        HStack(alignment: .center, spacing: Spacing.xs) {
+            Image(systemName: symbol)
+                .font(Typography.cardTitle)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(Typography.cardTitle)
+                .lineLimit(1)
+        }
+    }
+
+    private func pillView(_ pill: String) -> some View {
+        Text(pill)
+            .font(Typography.caption.weight(.medium))
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, Spacing.xs)
+            .padding(.vertical, 2)
+            .background(warning ? Token.warning.opacity(0.12) : Token.shade.opacity(0.05), in: Capsule())
+            .foregroundStyle(warning ? Token.warning : Token.ink)
     }
 }
 
@@ -171,7 +186,7 @@ private struct CpuCardContent: View {
                 .font(Typography.figure)
                 .foregroundStyle(.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.85)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 UsageBarView(percent: card.usage, label: MonitorMessages.cpuUsage)
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
@@ -179,11 +194,11 @@ private struct CpuCardContent: View {
                     Spacer(minLength: Spacing.xs)
                     Text(card.load)
                 }
-                .font(Typography.caption)
+                .font(Typography.rowDetail)
                 .monospacedDigit()
                 .foregroundStyle(.inkSoft)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.85)
             }
         }
     }
@@ -201,7 +216,7 @@ private struct MemoryCardContent: View {
                 .font(Typography.figure)
                 .foregroundStyle(.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.85)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 bar
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
@@ -209,11 +224,11 @@ private struct MemoryCardContent: View {
                     Spacer(minLength: Spacing.xs)
                     Text(MonitorMessages.swapRatio(card.swap))
                 }
-                .font(Typography.caption)
+                .font(Typography.rowDetail)
                 .monospacedDigit()
                 .foregroundStyle(.inkSoft)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.85)
             }
         }
     }
@@ -248,15 +263,15 @@ private struct NetworkCardContent: View {
                 Text("↑ \(card.up)")
                     .foregroundStyle(Token.success)
             }
-            .font(Typography.rowDetail.weight(.semibold).monospacedDigit())
+            .font(Typography.rowTitle.weight(.medium).monospacedDigit())
             .lineLimit(1)
-            .minimumScaleFactor(0.65)
+            .minimumScaleFactor(0.85)
             Text(MonitorMessages.totalTraffic(card.total))
-                .font(Typography.caption)
+                .font(Typography.rowDetail)
                 .monospacedDigit()
                 .foregroundStyle(.inkSoft)
                 .lineLimit(1)
-                .minimumScaleFactor(0.65)
+                .minimumScaleFactor(0.85)
         }
     }
 }
@@ -272,7 +287,7 @@ private struct DiskCardContent: View {
                     .font(Typography.figure)
                     .foregroundStyle(.ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.85)
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     UsageBarView(
                         percent: partition.percent, label: MonitorMessages.usageOf(partition.mount))
@@ -281,18 +296,18 @@ private struct DiskCardContent: View {
                         Spacer(minLength: Spacing.xs)
                         Text(card.iops)
                     }
-                    .font(Typography.caption)
+                    .font(Typography.rowDetail)
                     .monospacedDigit()
                     .foregroundStyle(.inkSoft)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.65)
+                    .minimumScaleFactor(0.85)
                 }
             } else {
                 Text(Format.noFigure)
                     .font(Typography.figure)
                     .foregroundStyle(.ink)
                 Text(MonitorMessages.noPartitions)
-                    .font(Typography.caption)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
                     .lineLimit(2)
             }

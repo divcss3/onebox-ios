@@ -198,7 +198,7 @@ private struct SystemLogLineView: View {
     var body: some View {
         let line = SystemLogsPresentation.line(entry)
         Text(line)
-            .font(Typography.caption.monospaced())
+            .font(Typography.note.monospaced())
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, alignment: .leading)
             .textSelection(.enabled)

@@ -77,7 +77,7 @@ public struct TimeAxisOverlay: View {
         let alignment: Alignment =
             edge && index == ticks.first ? .topLeading : (edge && index == ticks.last ? .topTrailing : .top)
         return Text(labels[index])
-            .font(.caption2)
+            .font(Typography.caption)
             .foregroundStyle(.inkSoft)
             .lineLimit(1)
             .fixedSize()

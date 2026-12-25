@@ -188,7 +188,7 @@ private struct BinancePage: View {
                         "\(totalUnrealized < 0 ? BinanceMessages.floatingLoss : BinanceMessages.floatingProfit) "
                         + BinanceFormat.dollar(totalUnrealized)
                 )
-                .font(Typography.rowDetail.weight(.semibold))
+                .font(Typography.rowTitle.weight(.medium))
                 .foregroundStyle(BinanceFormat.tone(totalUnrealized).color)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)

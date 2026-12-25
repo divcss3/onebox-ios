@@ -203,13 +203,13 @@ struct TrendSectionView: View {
                 Circle().fill(color).frame(width: 8, height: 8).accessibilityHidden(true)
                 Text(label)
             }
-            .font(Typography.caption)
+            .font(Typography.rowDetail)
             Text(value)
-                .font(Typography.note.weight(.semibold))
+                .font(Typography.rowDetail.weight(.medium))
                 .monospacedDigit()
                 .foregroundStyle(.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.85)
         }
         .padding(.vertical, Spacing.sm)
         .frame(maxWidth: .infinity)

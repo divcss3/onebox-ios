@@ -46,7 +46,7 @@ private struct IndexBadgeView: View {
         Button {
         } label: {
             Text(verbatim: text)
-                .font(.caption.weight(.semibold).monospacedDigit())
+                .font(Typography.caption.weight(.medium).monospacedDigit())
                 .lineLimit(1)
                 .fixedSize()
                 .frame(minWidth: 20)

@@ -18,7 +18,7 @@ struct ChartLegendView: View {
                     Text(item.label)
                         .foregroundStyle(.inkSoft)
                     Text(item.value)
-                        .font(Typography.note.weight(.semibold))
+                        .font(Typography.rowDetail.weight(.medium))
                         .monospacedDigit()
                         .foregroundStyle(.ink)
                 }

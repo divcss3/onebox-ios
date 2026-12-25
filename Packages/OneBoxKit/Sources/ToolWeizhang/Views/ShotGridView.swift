@@ -53,7 +53,7 @@ struct ShotGridView: View {
                         .font(Typography.rowDetail)
                         .foregroundStyle(.inkSoft)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.5)
+                        .minimumScaleFactor(0.85)
                         .padding(.horizontal, Spacing.xs)
                 }
                 .overlay {

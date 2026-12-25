@@ -99,7 +99,7 @@ public struct LineChartView: View {
             // 居中与首尾内收都不生效，最后两个时刻还会互相压住。这里的标签只用来给覆盖层的字留出一行高度。
             AxisMarks(values: ticks) { _ in
                 AxisValueLabel(horizontalSpacing: 0, verticalSpacing: Self.axisGap) {
-                    Text(verbatim: " ").font(.caption2).frame(height: axisBand)
+                    Text(verbatim: " ").font(Typography.caption).frame(height: axisBand)
                 }
             }
         }
@@ -109,7 +109,7 @@ public struct LineChartView: View {
                 if let number = value.as(Double.self) {
                     AxisValueLabel {
                         Text(axisLabel(number))
-                            .font(.caption2)
+                            .font(Typography.caption)
                             .foregroundStyle(.inkSoft)
                     }
                 }
@@ -119,7 +119,7 @@ public struct LineChartView: View {
                     if let number = value.as(Double.self) {
                         AxisValueLabel {
                             Text(rightAxisLabel(number, rightAxis: rightAxis))
-                                .font(.caption2)
+                                .font(Typography.caption)
                                 .foregroundStyle(.inkSoft)
                         }
                     }
@@ -197,7 +197,7 @@ public struct ChartPlaceholder: View {
 
     public var body: some View {
         Text(text)
-            .font(.subheadline)
+            .font(Typography.rowTitle)
             .foregroundStyle(.inkSoft)
             .frame(maxWidth: .infinity, minHeight: plotHeight, maxHeight: plotHeight)
             .accessibilityIdentifier(identifier)

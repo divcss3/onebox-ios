@@ -92,7 +92,7 @@ private struct MachinePillView: View {
                         .accessibilityHidden(true)
                     HStack(spacing: 0) {
                         Text(snapshot.host.hostname)
-                            .font(Typography.note.weight(.semibold))
+                            .font(Typography.rowTitle.weight(.medium))
                             .foregroundStyle(.ink)
                         Text(
                             MonitorMessages.pillRest(
@@ -105,7 +105,7 @@ private struct MachinePillView: View {
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right")
-                        .font(Typography.caption.weight(.semibold))
+                        .font(Typography.caption.weight(.medium))
                         .foregroundStyle(.inkMuted)
                         .accessibilityHidden(true)
                 }
@@ -138,7 +138,7 @@ private struct LiveBadgeView: View {
                 .frame(width: 6, height: 6)
                 .accessibilityHidden(true)
             Text(MonitorMessages.liveBadge)
-                .font(Typography.caption.weight(.medium))
+                .font(Typography.rowDetail.weight(.medium))
                 .foregroundStyle(Token.success)
         }
         .opacity(isLive ? 1 : 0.5)

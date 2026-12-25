@@ -148,7 +148,7 @@ private struct AgentPage: View {
                 withAnimation(Motion.snappy) { position.scrollTo(edge: .bottom) }
             } label: {
                 Image(systemName: "arrow.down")
-                    .font(.body.weight(.semibold))
+                    .font(Typography.cardTitle)
             }
             .buttonStyle(.floating)
             .accessibilityLabel(AgentMessages.scrollToBottom)

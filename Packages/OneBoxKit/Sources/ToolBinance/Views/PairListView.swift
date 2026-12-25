@@ -60,7 +60,7 @@ struct PairListView: View {
                 if !orderError.isEmpty {
                     divider
                     Text(orderError)
-                        .font(Typography.caption)
+                        .font(Typography.rowDetail)
                         .foregroundStyle(.danger)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, Spacing.lg)
@@ -94,7 +94,7 @@ struct PairListView: View {
                 Image(systemName: expanded ? "chevron.up" : "chevron.down")
                     .accessibilityHidden(true)
             }
-            .font(Typography.rowDetail.weight(.semibold))
+            .font(Typography.rowTitle.weight(.medium))
             .foregroundStyle(Token.accent)
             .frame(maxWidth: .infinity)
             .frame(height: 52)

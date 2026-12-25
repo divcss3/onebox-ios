@@ -79,7 +79,7 @@ struct AgentComposerView: View {
                     .font(Typography.rowDetail)
                     .foregroundStyle(.ink)
                 Text(model.allowWrite ? AgentMessages.allowWriteOn : AgentMessages.allowWriteOff)
-                    .font(Typography.caption)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(model.allowWrite ? Token.warning : Token.inkSoft)
                     .accessibilityIdentifier("agent.composer.access")
             }
@@ -163,7 +163,7 @@ private struct ComposerCircleButton: View {
     private var button: some View {
         Button(action: action) {
             Image(systemName: isLoading ? "progress.indicator" : systemImage)
-                .font(.body.weight(.semibold))
+                .font(Typography.cardTitle)
                 .symbolEffect(.variableColor.iterative, isActive: isLoading && !reduceMotion)
         }
     }

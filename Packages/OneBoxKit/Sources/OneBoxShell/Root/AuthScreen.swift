@@ -38,12 +38,12 @@ struct AuthHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.largeTitle.weight(.semibold))
+                .font(Typography.display)
                 .foregroundStyle(.ink)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("\(identifier).title")
             Text(message)
-                .font(.body)
+                .font(Typography.rowTitle)
                 .foregroundStyle(.inkSoft)
                 .accessibilityIdentifier("\(identifier).message")
         }

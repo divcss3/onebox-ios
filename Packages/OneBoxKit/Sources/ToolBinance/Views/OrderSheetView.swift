@@ -75,7 +75,7 @@ struct OrderSheetView: View {
                     OneBoxCard { KlineSectionView(chart: chart, cross: cross) }
                     if writesBlocked {
                         Text(blockReason)
-                            .font(Typography.caption)
+                            .font(Typography.rowDetail)
                             .foregroundStyle(.inkSoft)
                     }
                     orderFields
@@ -156,15 +156,15 @@ struct OrderSheetView: View {
             Text(BinanceMessages.perpetual(BinanceFormat.pairName(pair.symbol)))
                 .font(Typography.title)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.85)
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                 Text(verbatim: quote.priceText)
                     .font(Typography.figure)
                     .foregroundStyle(quote.tone.color)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.85)
                 Text(verbatim: quote.changeText)
-                    .font(Typography.caption)
+                    .font(Typography.rowDetail)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, Spacing.sm)

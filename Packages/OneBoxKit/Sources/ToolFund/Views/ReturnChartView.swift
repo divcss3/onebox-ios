@@ -72,7 +72,7 @@ struct ReturnChartView: View {
             // 横轴的字由下面的覆盖层按刻度的实际位置自己摆（原因见 `LineChartView`）；这里的标签只给它们留出一行高度。
             AxisMarks(values: ticks.map(Double.init)) { _ in
                 AxisValueLabel(horizontalSpacing: 0, verticalSpacing: Self.axisGap) {
-                    Text(verbatim: " ").font(.caption2).frame(height: axisBand)
+                    Text(verbatim: " ").font(Typography.caption).frame(height: axisBand)
                 }
             }
         }
@@ -115,9 +115,9 @@ struct ReturnChartView: View {
             Text(verbatim: FundFormat.money(readout.value, sign: true))
                 .foregroundStyle(FundFormat.tone(readout.value).onInkStyle)
         }
-        .font(.caption.weight(.semibold).monospacedDigit())
+        .font(Typography.caption.weight(.medium).monospacedDigit())
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .minimumScaleFactor(0.85)
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, 2)
         .background(Token.ink, in: .capsule)
@@ -184,7 +184,7 @@ struct ReturnChartView: View {
                     overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
                 ) {
                     Text(verbatim: FundFormat.money(value, sign: true))
-                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .font(Typography.caption.weight(.medium).monospacedDigit())
                         .foregroundStyle(color)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)

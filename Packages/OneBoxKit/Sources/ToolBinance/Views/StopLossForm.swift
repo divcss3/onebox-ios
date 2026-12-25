@@ -80,7 +80,7 @@ struct StopLossForm: View {
             )
             .disabled(busy)
             Text(BinanceMessages.stopLossHint)
-                .font(Typography.caption)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
             if !draft.failure.isEmpty {
                 Text(draft.failure)

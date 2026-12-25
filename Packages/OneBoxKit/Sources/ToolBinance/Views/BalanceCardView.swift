@@ -16,7 +16,7 @@ struct BalanceCardView: View {
             VStack(alignment: .leading, spacing: Spacing.sm) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                     Text(BinanceMessages.totalBalance)
-                        .font(Typography.caption)
+                        .font(Typography.rowDetail)
                         .foregroundStyle(.inkSoft)
                     Spacer(minLength: Spacing.sm)
                     if let balance {
@@ -24,7 +24,7 @@ struct BalanceCardView: View {
                             .font(Typography.figure)
                             .foregroundStyle(.ink)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.5)
+                            .minimumScaleFactor(0.85)
                             .accessibilityIdentifier("binance.balance.total")
                     } else {
                         Text(verbatim: Format.noFigure)
@@ -37,7 +37,7 @@ struct BalanceCardView: View {
                 .onTapGesture { expanded.toggle() }
                 if !error.isEmpty {
                     Text(error)
-                        .font(Typography.caption)
+                        .font(Typography.rowDetail)
                         .foregroundStyle(.danger)
                         .accessibilityIdentifier("binance.balance.error")
                 }
@@ -47,7 +47,7 @@ struct BalanceCardView: View {
                             .padding(.top, Spacing.xs)
                     } else if showsStats {
                         Text(BinanceStatsMessages.pending)
-                            .font(Typography.caption)
+                            .font(Typography.rowDetail)
                             .foregroundStyle(.inkSoft)
                             .padding(.top, Spacing.sm)
                             .accessibilityIdentifier("binance.stats.pending")
@@ -89,7 +89,7 @@ private struct BalanceStatsView: View {
                         .font(Typography.figure)
                         .foregroundStyle(today.tone.color)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(0.85)
                 }
                 .contentShape(Rectangle())
             }
@@ -113,13 +113,13 @@ private struct BalanceStatsView: View {
                     } label: {
                         VStack(spacing: Spacing.xs) {
                             Text(tile.label)
-                                .font(Typography.caption)
+                                .font(Typography.rowDetail)
                                 .foregroundStyle(.inkSoft)
                             Text(verbatim: showPercent ? tile.ratio : tile.amount)
-                                .font(Typography.rowDetail.weight(.semibold))
+                                .font(Typography.rowTitle.weight(.medium))
                                 .foregroundStyle(tile.tone.color)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.55)
+                                .minimumScaleFactor(0.85)
                         }
                         .frame(maxWidth: .infinity)
                         .contentShape(Rectangle())

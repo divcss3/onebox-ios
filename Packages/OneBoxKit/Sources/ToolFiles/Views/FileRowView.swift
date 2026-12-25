@@ -81,7 +81,7 @@ struct FileRowView: View {
     /// icon 是类型图标块：符号只是辅助辨认，不靠颜色。
     private var icon: some View {
         Image(systemName: FileSymbol.name(for: file.contentType))
-            .font(.title3)
+            .font(Typography.icon)
             .foregroundStyle(Token.accent)
             .frame(width: Self.tileSize, height: Self.tileSize)
             .background(Token.accent.opacity(0.12), in: .rect(cornerRadius: Radius.thumb))

@@ -83,7 +83,7 @@ struct LogLineView: View {
     var body: some View {
         let line = RewardsHistory.logLine(entry)
         Text(line)
-            .font(Typography.caption.monospaced())
+            .font(Typography.note.monospaced())
             .foregroundStyle(RewardsHistory.logTone(entry.level).textColor)
             .frame(maxWidth: .infinity, alignment: .leading)
             .textSelection(.enabled)

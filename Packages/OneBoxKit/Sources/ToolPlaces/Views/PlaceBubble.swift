@@ -39,7 +39,7 @@ struct PlaceBubble: View {
     @ViewBuilder private var countLabel: some View {
         if let text = PlacesFormat.bubbleCount(count) {
             Text(text)
-                .font(.footnote.weight(.semibold).monospacedDigit())
+                .font(Typography.note.weight(.medium).monospacedDigit())
                 .foregroundStyle(.shade)
                 .padding(.leading, Spacing.sm)
                 .padding(.bottom, Spacing.xs)

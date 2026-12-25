@@ -62,7 +62,7 @@ struct PositionCardView: View {
                 .accessibilityIdentifier("binance.position.\(idKey).gauge")
             if writesBlocked {
                 Text(blockReason)
-                    .font(Typography.caption)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
             }
         }
@@ -104,14 +104,14 @@ struct PositionCardView: View {
                     .font(Typography.cardTitle)
                     .foregroundStyle(.ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.85)
             }
             Spacer(minLength: Spacing.sm)
             Text(BinanceFormat.dollar(position.unrealized))
                 .font(Typography.figure)
                 .foregroundStyle(BinanceFormat.tone(position.unrealized).color)
                 .lineLimit(1)
-                .minimumScaleFactor(0.5)
+                .minimumScaleFactor(0.85)
                 .layoutPriority(1)
                 .accessibilityIdentifier("binance.position.\(idKey).pnl")
         }
@@ -186,14 +186,14 @@ struct PositionCardView: View {
         } label: {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 HStack(spacing: Spacing.xs) {
-                    Text(BinanceMessages.stopLossLabel).font(Typography.caption).foregroundStyle(.inkSoft)
+                    Text(BinanceMessages.stopLossLabel).font(Typography.rowDetail).foregroundStyle(.inkSoft)
                     Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.semibold))
+                        .font(Typography.caption.weight(.medium))
                         .foregroundStyle(.inkSoft)
                         .rotationEffect(.degrees(active ? 180 : 0))
                 }
                 Text(value)
-                    .font(Typography.rowDetail.weight(.semibold))
+                    .font(Typography.rowTitle.weight(.medium))
                     .foregroundStyle(Token.link)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -216,14 +216,14 @@ struct PositionCardView: View {
         } label: {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 HStack(spacing: Spacing.xs) {
-                    Text(BinanceMessages.orderPrice).font(Typography.caption).foregroundStyle(.inkSoft)
+                    Text(BinanceMessages.orderPrice).font(Typography.rowDetail).foregroundStyle(.inkSoft)
                     Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.semibold))
+                        .font(Typography.caption.weight(.medium))
                         .foregroundStyle(.inkSoft)
                         .rotationEffect(.degrees(active ? 180 : 0))
                 }
                 Text(value)
-                    .font(Typography.rowDetail.weight(.semibold))
+                    .font(Typography.rowTitle.weight(.medium))
                     .foregroundStyle(Token.link)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -240,10 +240,10 @@ struct PositionCardView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(title)
-                .font(Typography.caption)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
             Text(value)
-                .font(Typography.rowDetail.weight(.semibold))
+                .font(Typography.rowTitle.weight(.medium))
                 .foregroundStyle(tone?.color ?? (accent ? Token.link : Token.ink))
                 .accessibilityIdentifier(identifier ?? "")
         }
@@ -262,7 +262,7 @@ private struct PositionSideBadge: View {
 
     var body: some View {
         Text(verbatim: BinancePresentation.positionBadge(side))
-            .font(.subheadline.weight(.bold))
+            .font(Typography.caption.weight(.semibold))
             .foregroundStyle(Token.onSolid)
             .lineLimit(1)
             .fixedSize()

@@ -156,7 +156,7 @@ struct PlacesMapPage: View {
 
     private func bannerText(_ text: String, id: String) -> some View {
         Text(text)
-            .font(.subheadline)
+            .font(Typography.rowTitle)
             .foregroundStyle(.ink)
             .multilineTextAlignment(.center)
             .padding(.horizontal, Spacing.lg)
@@ -180,7 +180,7 @@ struct PlacesMapPage: View {
             dismiss()
         } label: {
             Image(systemName: "chevron.left")
-                .font(.title3.weight(.semibold))
+                .font(Typography.icon)
                 .frame(width: 20, height: 20)
         }
         .buttonStyle(.floating)
@@ -192,7 +192,7 @@ struct PlacesMapPage: View {
     private var locateButton: some View {
         Button(action: locate) {
             Image(systemName: model.location != nil ? "location.fill" : "location")
-                .font(.title3)
+                .font(Typography.icon)
                 .symbolEffect(.pulse, isActive: model.isLocating)
         }
         .buttonStyle(.floating)

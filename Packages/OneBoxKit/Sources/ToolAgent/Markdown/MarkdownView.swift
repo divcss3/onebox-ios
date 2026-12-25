@@ -38,7 +38,6 @@ struct MarkdownBlockView: View, Equatable {
         case .heading(let level, let inlines):
             Text(MarkdownText.attributed(inlines))
                 .font(Self.headingFont(level))
-                .fontWeight(.semibold)
                 .foregroundStyle(.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
@@ -55,12 +54,12 @@ struct MarkdownBlockView: View, Equatable {
         }
     }
 
-    /// 标题只有三档：一级最大，二级次之，三级往后与正文同大、靠粗体区分——Web 也是这样。
+    /// 标题只有三档：一级和二级用两档标题 Token，三级往后与正文同大、靠半粗区分——Web 也是这样。
     private static func headingFont(_ level: Int) -> Font {
         switch level {
-        case 1: .title3
-        case 2: .headline
-        default: .body
+        case 1: Typography.title
+        case 2: Typography.cardTitle
+        default: Typography.rowTitle.weight(.semibold)
         }
     }
 }
@@ -70,7 +69,7 @@ private struct MarkdownParagraph: View {
 
     var body: some View {
         Text(MarkdownText.attributed(inlines))
-            .font(.body)
+            .font(Typography.rowTitle)
             .lineSpacing(4)
             .foregroundStyle(.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -85,7 +84,7 @@ private struct MarkdownCodeBlock: View {
     var body: some View {
         ScrollView(.horizontal) {
             Text(code)
-                .font(.footnote.monospaced())
+                .font(Typography.note.monospaced())
                 .foregroundStyle(.ink)
                 .fixedSize(horizontal: true, vertical: true)
                 .padding(12)
@@ -121,7 +120,7 @@ private struct MarkdownList: View {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(marker(at: index))
-                        .font(.body)
+                        .font(Typography.rowTitle)
                         .monospacedDigit()
                         .foregroundStyle(.inkSoft)
                         .frame(minWidth: 20, alignment: .trailing)
@@ -182,8 +181,8 @@ private struct MarkdownTableView: View {
         let horizontal = alignment(column)
         let frameAlignment = Alignment(horizontal: horizontal, vertical: .center)
         return Text(MarkdownText.attributed(inlines))
-            .font(.subheadline)
-            .fontWeight(isHeader ? .semibold : .regular)
+            .font(Typography.rowTitle)
+            .fontWeight(isHeader ? .medium : .regular)
             .foregroundStyle(.ink)
             .multilineTextAlignment(textAlignment(column))
             .frame(maxWidth: Self.columnCap, alignment: frameAlignment)

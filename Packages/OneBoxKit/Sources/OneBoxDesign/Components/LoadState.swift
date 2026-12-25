@@ -79,7 +79,7 @@ public struct StaleNote: View {
     public var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
             Image(systemName: systemImage)
-                .font(.title3)
+                .font(Typography.icon)
                 .foregroundStyle(.warning)
                 .accessibilityHidden(true)
             Text(text)

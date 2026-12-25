@@ -202,7 +202,7 @@ private struct AgentThreadRow: View {
             Spacer(minLength: Spacing.sm)
             if isSelected {
                 Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
+                    .font(Typography.cardTitle)
                     .foregroundStyle(Token.accent)
                     .accessibilityHidden(true)
             }
@@ -221,7 +221,7 @@ struct RunningDot: View {
 
     var body: some View {
         Image(systemName: "circle.fill")
-            .font(.caption2)
+            .font(Typography.caption)
             .foregroundStyle(Token.accent)
             .symbolEffect(.pulse, isActive: !reduceMotion)
             .accessibilityHidden(true)

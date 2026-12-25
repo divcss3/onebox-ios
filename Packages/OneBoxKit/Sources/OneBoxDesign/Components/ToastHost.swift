@@ -74,7 +74,7 @@ private struct ToastRow: View {
     var body: some View {
         HStack(spacing: Spacing.md) {
             Image(systemName: symbol)
-                .font(.title3)
+                .font(Typography.icon)
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
             Text(toast.message)
@@ -85,7 +85,7 @@ private struct ToastRow: View {
                 .accessibilityLabel("\(kindLabel)：\(toast.message)")
             Button(action: dismiss) {
                 Image(systemName: "xmark")
-                    .font(.footnote.weight(.semibold))
+                    .font(Typography.note.weight(.medium))
                     .foregroundStyle(.inkSoft)
                     .frame(width: Metrics.minTapTarget, height: Metrics.minTapTarget)
                     .contentShape(Rectangle())

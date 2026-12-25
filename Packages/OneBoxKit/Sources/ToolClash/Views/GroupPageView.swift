@@ -163,7 +163,7 @@ struct NodeRowView: View {
                 ProgressView()
             } else if isCurrent {
                 Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
+                    .font(Typography.cardTitle)
                     .foregroundStyle(Token.accent)
             }
         }

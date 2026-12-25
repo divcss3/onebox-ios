@@ -69,7 +69,7 @@ struct ReturnChartOverlay: View {
 
     private func tickText(_ text: String) -> some View {
         Text(text)
-            .font(.caption2)
+            .font(Typography.caption)
             .foregroundStyle(.inkSoft)
             .fixedSize()
             .allowsHitTesting(false)
@@ -98,7 +98,7 @@ struct ReturnChartOverlay: View {
         let alignment: Alignment =
             edge && index == ticks.first ? .topLeading : (edge && index == ticks.last ? .topTrailing : .top)
         return Text(verbatim: labels[index])
-            .font(.caption2)
+            .font(Typography.caption)
             .foregroundStyle(.inkSoft)
             .lineLimit(1)
             .fixedSize()

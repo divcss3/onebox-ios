@@ -31,7 +31,7 @@ struct PlaceGridPage: View {
             ScrollView {
                 if items.isEmpty {
                     Text(group.kind == .favorites ? PlacesCopy.noFavorites : PlacesCopy.noItems)
-                        .font(.subheadline)
+                        .font(Typography.rowTitle)
                         .foregroundStyle(.inkSoft)
                         .frame(maxWidth: .infinity)
                         .padding(.top, Spacing.xxl * 3)
@@ -170,7 +170,7 @@ struct MediaCell: View {
             .overlay(alignment: .bottomTrailing) {
                 if let seconds {
                     Text(PlacesFormat.duration(seconds))
-                        .font(.caption.weight(.medium).monospacedDigit())
+                        .font(Typography.caption.weight(.medium).monospacedDigit())
                         .foregroundStyle(.shade)
                         .padding(.horizontal, 6)
                         .padding(.bottom, showsRanges ? 4 + Self.rangeBarHeight : 4)

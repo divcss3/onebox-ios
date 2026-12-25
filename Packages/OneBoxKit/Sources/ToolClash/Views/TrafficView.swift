@@ -43,7 +43,7 @@ private struct StatTileView: View {
                     .font(Typography.figure)
                     .foregroundStyle(.ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.85)
                     .accessibilityIdentifier("clash.stat.\(stat.id).value")
                 Text(stat.note)
                     .font(Typography.caption)

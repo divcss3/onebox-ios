@@ -48,7 +48,7 @@ struct LoginView: View {
             AuthHeader(title: "登录", message: "用邮箱验证码登录。", identifier: "login")
             if let host = auth.server?.host {
                 Label(host, systemImage: "server.rack")
-                    .font(.subheadline)
+                    .font(Typography.rowTitle)
                     .foregroundStyle(.inkSoft)
                     .accessibilityIdentifier("login.host")
             }

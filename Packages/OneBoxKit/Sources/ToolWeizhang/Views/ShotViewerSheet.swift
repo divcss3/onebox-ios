@@ -87,7 +87,7 @@ struct ShotViewerSheet: View {
             .font(Typography.rowDetail)
             .foregroundStyle(.inkSoft)
         Text(result.plate)
-            .font(.title2.weight(.semibold))
+            .font(Typography.title)
             .monospacedDigit()
             .foregroundStyle(.ink)
         if !typeLabel.isEmpty {

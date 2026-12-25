@@ -230,13 +230,13 @@ public struct OneBoxTextField<Suffix: View>: View {
             HStack(spacing: 0) {
                 if let prefix {
                     Text(verbatim: prefix)
-                        .font(.body)
+                        .font(Typography.rowTitle)
                         .foregroundStyle(.ink)
                         .padding(.leading, Spacing.md)
                         .accessibilityHidden(true)
                 }
                 TextField(placeholder, text: $draft)
-                    .font(mono ? .body.monospaced() : .body)
+                    .font(mono ? Typography.rowTitle.monospaced() : Typography.rowTitle)
                     .foregroundStyle(.ink)
                     .keyboardType(keyboard)
                     .textContentType(contentType)
@@ -360,7 +360,7 @@ public struct OneBoxTextArea<Suffix: View>: View {
     public var body: some View {
         FieldChrome(label: label, hint: hint, error: error, identifier: identifier, isFocused: isFocused) {
             TextField(placeholder, text: $draft, axis: .vertical)
-                .font(mono ? .body.monospaced() : .body)
+                .font(mono ? Typography.rowTitle.monospaced() : Typography.rowTitle)
                 .foregroundStyle(.ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

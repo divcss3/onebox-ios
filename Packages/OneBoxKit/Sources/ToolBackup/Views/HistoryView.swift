@@ -30,7 +30,7 @@ struct RunRowView: View {
 
     private var startedAt: some View {
         Text(Format.dateTime(run.startedAt))
-            .font(Typography.rowTitle.weight(.semibold))
+            .font(Typography.cardTitle)
             .foregroundStyle(.ink)
     }
 

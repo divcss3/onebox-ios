@@ -34,7 +34,7 @@ struct PlacesSearchBar: View {
             // 输入框是这次状态变化才出现的，等它进了视图树再要焦点。
             Task { focused.wrappedValue = true }
         } label: {
-            Image(systemName: "magnifyingglass").font(.title3)
+            Image(systemName: "magnifyingglass").font(Typography.icon)
         }
         .buttonStyle(.floating)
         .glassEffectID("search", in: glass)
@@ -81,7 +81,7 @@ struct PlacesSearchBar: View {
             focused.wrappedValue = false
             expanded = false
         } label: {
-            Image(systemName: "xmark").font(.title3)
+            Image(systemName: "xmark").font(Typography.icon)
         }
         .buttonStyle(.floating)
         .glassEffectID("close", in: glass)

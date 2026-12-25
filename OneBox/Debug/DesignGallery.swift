@@ -26,7 +26,7 @@
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xl) {
                     Text("设计系统")
-                        .font(.largeTitle.bold())
+                        .font(Typography.display)
                         .foregroundStyle(.ink)
                         .accessibilityAddTraits(.isHeader)
                     colors
@@ -42,7 +42,7 @@
                     toastSection
                     glass
                     Text("— 完 —")
-                        .font(.footnote)
+                        .font(Typography.note)
                         .foregroundStyle(.inkMuted)
                         .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("gallery.end")
@@ -303,7 +303,7 @@
                         .frame(width: 96, height: 96)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                     Text("左：取到的图；右：取失败的占位")
-                        .font(.footnote)
+                        .font(Typography.note)
                         .foregroundStyle(.inkSoft)
                 }
             }
@@ -338,7 +338,7 @@
                         endPoint: .bottomTrailing)
                     VStack(spacing: 16) {
                         Text("浮在页面之上的面板")
-                            .font(.subheadline)
+                            .font(Typography.rowTitle)
                             .foregroundStyle(.ink)
                             .padding(16)
                             .glassPanel()
@@ -384,7 +384,7 @@
                             .strokeBorder(Token.line, lineWidth: 1)
                     }
                 Text(name)
-                    .font(.caption)
+                    .font(Typography.caption)
                     .foregroundStyle(.inkSoft)
             }
             .accessibilityElement(children: .combine)

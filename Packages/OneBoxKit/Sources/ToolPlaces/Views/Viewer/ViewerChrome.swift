@@ -26,10 +26,10 @@ struct ViewerTopBar: View {
             }
             Button(action: onInfo) {
                 VStack(spacing: 1) {
-                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(time).font(.caption).foregroundStyle(.inkSoft).lineLimit(1)
+                    Text(title).font(Typography.cardTitle).lineLimit(1)
+                    Text(time).font(Typography.caption).foregroundStyle(.inkSoft).lineLimit(1)
                 }
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.85)
                 .padding(.horizontal, Spacing.xl)
                 .padding(.vertical, Spacing.sm)
             }
@@ -72,7 +72,7 @@ private struct ViewerCircleGlyph: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.title3.weight(.semibold))
+            .font(Typography.icon)
             .frame(width: box, height: box)
     }
 }

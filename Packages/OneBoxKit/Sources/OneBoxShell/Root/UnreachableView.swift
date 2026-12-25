@@ -16,7 +16,7 @@ struct UnreachableView: View {
                 AuthHeader(title: "连不上服务器", message: message, identifier: "unreachable")
                 if let host {
                     Label(host, systemImage: "server.rack")
-                        .font(.subheadline)
+                        .font(Typography.rowTitle)
                         .foregroundStyle(.inkSoft)
                         .accessibilityIdentifier("unreachable.host")
                 }

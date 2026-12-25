@@ -67,7 +67,7 @@ struct ProfitCalendarView: View {
                 enabled: calendar.canGoPrevious(firstDate: history.firstDate), identifier: "fund.calendar.previous"
             ) { calendar.previous(firstDate: history.firstDate) }
             Text(stepperTitle)
-                .font(.headline.weight(.semibold).monospacedDigit())
+                .font(Typography.cardTitle.monospacedDigit())
                 .foregroundStyle(.ink)
                 // 标题不折行：折了行 `ViewThatFits` 就以为并排放得下，实际是把「2026」与「-12」拆成两行。
                 .fixedSize()
@@ -92,7 +92,7 @@ struct ProfitCalendarView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.subheadline.weight(.semibold))
+                .font(Typography.cardTitle)
                 .frame(width: stepCircle, height: stepCircle)
                 .background(enabled ? Token.shade.opacity(0.06) : Color.clear, in: .circle)
                 // 灰圆只画 stepCircle 那么大，点击范围仍不小于 44 pt：圆与标题之间留得出空隙，不会压住年份的数字。
@@ -137,7 +137,7 @@ private struct MonthGrid: View {
             GridRow {
                 ForEach(FundReturnMessages.weekdays, id: \.self) { name in
                     Text(name)
-                        .font(.caption)
+                        .font(Typography.note)
                         .foregroundStyle(.inkSoft)
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(true)
@@ -179,7 +179,7 @@ private struct MonthCellView: View {
             Button(action: action) {
                 VStack(spacing: 2) {
                     Text(verbatim: "\(cell.day)")
-                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .font(Typography.note.weight(.medium).monospacedDigit())
                         .foregroundStyle(dayNumberColor)
                     content
                 }
@@ -206,20 +206,20 @@ private struct MonthCellView: View {
         switch cell.kind {
         case .rest:
             Text(FundReturnMessages.restMark)
-                .font(.caption)
+                .font(Typography.note)
                 .foregroundStyle(.inkMuted)
         case .dash:
             Text(FundReturnMessages.pendingMark)
-                .font(.caption)
+                .font(Typography.note)
                 .foregroundStyle(.inkMuted)
         case .pl:
             if let daily = cell.daily {
                 Text(verbatim: FundFormat.abbreviatedCalendarPl(daily))
-                    .font(.caption.weight(.medium).monospacedDigit())
+                    .font(Typography.note.weight(.medium).monospacedDigit())
                     .foregroundStyle(FundFormat.calendarTone(daily).style)
                     // 数字长的（+1,222.2）缩小一点，放不下也不折行。
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.85)
             }
         case .pad, .blank:
             EmptyView()
@@ -296,14 +296,14 @@ private struct YearCellView: View {
         Button(action: action) {
             VStack(spacing: 2) {
                 Text(FundReturnMessages.monthName(cell.month))
-                    .font(.caption)
+                    .font(Typography.note)
                     .foregroundStyle(.inkSoft)
                 if let total = cell.total {
                     Text(verbatim: FundFormat.calendarPl(total))
-                        .font(.subheadline.weight(.medium).monospacedDigit())
+                        .font(Typography.rowTitle.weight(.medium).monospacedDigit())
                         .foregroundStyle(FundFormat.calendarTone(total).style)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(0.85)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: height)

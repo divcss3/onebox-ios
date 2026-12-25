@@ -77,7 +77,7 @@ struct ModifyOrderSheet: View {
                             verbatim: draft.last.map { BinanceFormat.price($0, decimals: draft.order.priceDecimals) }
                                 ?? Format.noFigure
                         )
-                        .font(Typography.rowDetail.weight(.semibold))
+                        .font(Typography.rowTitle.weight(.medium))
                         .monospacedDigit()
                         .foregroundStyle(.ink)
                         .accessibilityIdentifier("binance.modify.last")

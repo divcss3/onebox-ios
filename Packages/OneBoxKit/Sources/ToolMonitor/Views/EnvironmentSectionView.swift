@@ -150,22 +150,22 @@ private struct SummaryCell: View {
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .font(Typography.caption)
+                    .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.85)
             }
             Text(value)
-                .font(Typography.note.weight(.semibold))
+                .font(Typography.figure)
                 .monospacedDigit()
                 .foregroundStyle(.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.65)
+                .minimumScaleFactor(0.85)
             Text(sub)
-                .font(Typography.caption)
+                .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
                 .lineLimit(1)
-                .minimumScaleFactor(0.65)
+                .minimumScaleFactor(0.85)
         }
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.md)
@@ -199,7 +199,7 @@ private struct EnvironmentPowerTabView: View {
                     Circle().fill(Token.accent).frame(width: 8, height: 8).accessibilityHidden(true)
                     Text(MonitorMessages.envRealtimePower).foregroundStyle(.inkSoft)
                     Text(shownPower)
-                        .font(Typography.note.weight(.semibold))
+                        .font(Typography.rowTitle.weight(.medium))
                         .monospacedDigit()
                         .foregroundStyle(.ink)
                 }
@@ -349,7 +349,7 @@ private struct EnvironmentEnergyTabView: View {
             _ = meter.stepMonth(delta)
         } label: {
             Image(systemName: symbol)
-                .font(Typography.rowDetail.weight(.semibold))
+                .font(Typography.rowTitle.weight(.medium))
                 .frame(width: Metrics.minTapTarget, height: Metrics.minTapTarget)
                 .contentShape(Rectangle())
         }

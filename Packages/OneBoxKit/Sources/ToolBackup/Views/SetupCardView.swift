@@ -92,10 +92,10 @@ struct SetupCardView: View {
             VStack(alignment: .leading, spacing: Spacing.sm) {
                 // 授权码要一眼读完、对着另一台设备敲：宁可缩小字号也不换行，拦腰折断的码没法抄。
                 Text(code)
-                    .font(.largeTitle.monospaced().weight(.semibold))
+                    .font(Typography.display.monospaced())
                     .foregroundStyle(.ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.4)
+                    .minimumScaleFactor(0.85)
                     .textSelection(.enabled)
                     .accessibilityLabel("授权码")
                     .accessibilityValue(code)
@@ -136,7 +136,7 @@ private struct StepRow<Content: View>: View {
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.md) {
             Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                .font(.title3)
+                .font(Typography.icon)
                 .foregroundStyle(done ? Color.success : Color.inkMuted)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xs) {

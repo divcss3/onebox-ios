@@ -29,7 +29,7 @@ struct PlacesTopActions: View {
                             Image(systemName: "square.grid.2x2")
                             Text(PlacesCopy.viewAll).lineLimit(1)
                         }
-                        .font(.subheadline.weight(.semibold))
+                        .font(Typography.cardTitle)
                         .padding(.horizontal, Spacing.md)
                         .frame(minHeight: Metrics.minTapTarget)
                     }
@@ -44,7 +44,7 @@ struct PlacesTopActions: View {
                     open(.group(favorites))
                 } label: {
                     Image(systemName: "heart")
-                        .font(.title3)
+                        .font(Typography.icon)
                         .frame(width: Metrics.minTapTarget, height: Metrics.minTapTarget)
                 }
                 .buttonStyle(.plain)

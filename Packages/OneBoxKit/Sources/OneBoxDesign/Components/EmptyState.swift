@@ -23,7 +23,7 @@ public struct EmptyState: View {
     public var body: some View {
         VStack(spacing: Spacing.md) {
             Image(systemName: systemImage)
-                .font(.largeTitle)
+                .font(Typography.largeIcon)
                 .imageScale(.large)
                 .foregroundStyle(.inkMuted)
                 .accessibilityHidden(true)

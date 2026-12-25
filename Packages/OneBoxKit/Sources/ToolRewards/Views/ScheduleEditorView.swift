@@ -156,7 +156,7 @@ private struct HourSelect: View {
                         .foregroundStyle(.ink)
                     Spacer(minLength: Spacing.sm)
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.footnote)
+                        .font(Typography.note)
                         .foregroundStyle(.inkMuted)
                         .accessibilityHidden(true)
                 }

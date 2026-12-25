@@ -13,10 +13,10 @@ struct FundRangeChipRow: View {
                     selection = range
                 } label: {
                     Text(range.title)
-                        .font(.caption.weight(selected ? .semibold : .regular))
+                        .font(Typography.caption.weight(selected ? .medium : .regular))
                         .foregroundStyle(selected ? Token.ink : Token.inkSoft)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Spacing.sm)
                         .background(selected ? Token.shade.opacity(0.08) : Color.clear, in: .capsule)
