@@ -1,16 +1,19 @@
 import OneBoxDesign
 import SwiftUI
 
-/// OrderCardView 是一张委托卡：折叠时显示合约、标签、时间与委托进度条，点卡片展开详情，
-/// 详情里放委托价格数量（普通限价单可点开修改）与撤单按钮。
+/// OrderCardView 是一张委托卡：合约、标签、撤单按钮、委托进度与两列读数常显；
+/// 普通限价单点委托价格或数量在该卡内展开改单表单，再点收起。
 struct OrderCardView: View {
     let order: BinanceOrder
     let writesBlocked: Bool
     let busy: BinanceBusy?
-    let detailsOpen: Bool
-    let onToggleDetails: () -> Void
+    let activeForm: BinanceOrderEditField?
+    let modifyDraft: ModifyOrderDraft?
     let onCancel: () -> Void
-    let onEdit: (BinanceOrderEditField) -> Void
+    let onToggleForm: (BinanceOrderEditField) -> Void
+    let onSubmit: () -> Void
+
+    static func formAnchorID(_ id: String) -> String { "binance.order.\(id).formAnchor" }
 
     private var tagTone: BinanceTone {
         order.side == .buy ? .rise : .fall
@@ -18,57 +21,37 @@ struct OrderCardView: View {
 
     private var gauge: BinanceGauge { BinanceGauge.make(order: order) }
 
-    private var toggleActionName: String {
-        detailsOpen ? BinanceMessages.collapseDetails : BinanceMessages.expandDetails
-    }
-
     var body: some View {
         OneBoxCard(padded: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                summary
-                if detailsOpen {
-                    details
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                header
+                GaugeBarView(gauge: gauge, label: BinanceMessages.orderGaugeLabel)
+                    .accessibilityIdentifier("binance.order.\(order.id).gauge")
+                OrderCardMetrics(
+                    order: order, editable: BinanceOrderEdit.isEditable(order),
+                    canEdit: !writesBlocked && busy == nil,
+                    activeField: activeForm, onToggle: onToggleForm)
+                if activeForm != nil, let modifyDraft {
+                    Rectangle()
+                        .fill(Token.shade.opacity(0.08))
+                        .frame(height: 1)
+                    ModifyOrderForm(
+                        draft: modifyDraft, busy: busy == .modify, writesBlocked: writesBlocked,
+                        onSubmit: onSubmit
+                    )
+                    .id(Self.formAnchorID(order.id))
                 }
             }
+            .padding(Spacing.lg)
         }
         // 卡片要是一个容器：不然这个标识会落到每个没有自己标识的子元素上，卡片里的按钮就按不到了。
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("binance.order.\(order.id)")
-        .accessibilityAction(named: Text(toggleActionName)) { onToggleDetails() }
     }
 
-    /// summary 是折叠时看到的整块：合约、标签、时间与进度条，点它展开或收起详情。
-    private var summary: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            header
-            GaugeBarView(gauge: gauge, label: BinanceMessages.orderGaugeLabel)
-                .accessibilityIdentifier("binance.order.\(order.id).gauge")
-        }
-        .padding(Spacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .onTapGesture { onToggleDetails() }
-    }
-
-    /// details 是展开后的委托价格、数量（普通限价单可点开修改）与撤单按钮。
-    private var details: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            OrderCardMetrics(
-                order: order, editable: BinanceOrderEdit.isEditable(order),
-                canEdit: !writesBlocked && busy == nil, onEdit: onEdit)
-            OneBoxButton(BinanceMessages.cancelOrder, variant: .secondary, isLoading: busy == .cancel) {
-                onCancel()
-            }
-            .disabled(writesBlocked || busy != nil)
-            .accessibilityIdentifier("binance.order.\(order.id).cancel")
-        }
-        .padding(.horizontal, Spacing.lg)
-        .padding(.bottom, Spacing.lg)
-    }
-
-    /// header 是合约、标签与时间一行。
+    /// header 是合约、标签与右上角的撤单按钮一行。
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+        HStack(alignment: .center, spacing: Spacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                 Text(BinanceFormat.pairName(order.symbol))
                     .font(Typography.cardTitle)
@@ -83,19 +66,25 @@ struct OrderCardView: View {
                     .clipShape(Capsule())
             }
             Spacer(minLength: Spacing.sm)
-            Text(BinancePresentation.orderTime(order.time))
-                .font(Typography.rowDetail)
-                .foregroundStyle(.inkSoft)
+            OneBoxButton(
+                BinanceMessages.cancelOrder, variant: .secondary, size: .small,
+                isLoading: busy == .cancel
+            ) {
+                onCancel()
+            }
+            .disabled(writesBlocked || busy != nil)
+            .accessibilityIdentifier("binance.order.\(order.id).cancel")
         }
     }
 }
 
-/// OrderCardMetrics 是展开后的两列读数区；普通限价单的价格与数量可点开修改。
+/// OrderCardMetrics 是两列读数区；普通限价单的价格与数量可点开或收起内联改单表单。
 private struct OrderCardMetrics: View {
     let order: BinanceOrder
     let editable: Bool
     let canEdit: Bool
-    let onEdit: (BinanceOrderEditField) -> Void
+    let activeField: BinanceOrderEditField?
+    let onToggle: (BinanceOrderEditField) -> Void
 
     var body: some View {
         metricsGrid
@@ -115,56 +104,49 @@ private struct OrderCardMetrics: View {
     }
 
     @ViewBuilder private var priceMetric: some View {
-        if editable {
-            editMetric(
-                BinanceMessages.orderPrice, BinanceFormat.price(order.price, decimals: order.priceDecimals),
-                accent: true, id: "binance.order.\(order.id).editPrice", field: .price)
-        } else {
-            metric(
-                BinanceMessages.orderPrice,
-                BinanceFormat.price(order.price, decimals: order.priceDecimals), accent: true)
-        }
+        metric(
+            BinanceMessages.orderPrice, BinanceFormat.price(order.price, decimals: order.priceDecimals),
+            field: .price, identifier: "binance.order.\(order.id).editPrice", accent: true)
     }
 
     @ViewBuilder private var qtyMetric: some View {
-        if editable {
-            editMetric(
-                BinanceMessages.orderQty,
-                BinancePresentation.orderQtyText(
-                    qty: order.qty, filled: order.filled, decimals: order.qtyDecimals),
-                accent: false, id: "binance.order.\(order.id).editQty", field: .qty)
-        } else {
-            metric(
-                BinanceMessages.orderQty,
-                BinancePresentation.orderQtyText(
-                    qty: order.qty, filled: order.filled, decimals: order.qtyDecimals))
-        }
+        metric(
+            BinanceMessages.orderQty,
+            BinancePresentation.orderQtyText(qty: order.qty, filled: order.filled, decimals: order.qtyDecimals),
+            field: .qty, identifier: "binance.order.\(order.id).editQty", accent: false)
     }
 
-    private func editMetric(
-        _ title: String, _ value: String, accent: Bool, id: String, field: BinanceOrderEditField
+    @ViewBuilder private func metric(
+        _ title: String, _ value: String, field: BinanceOrderEditField, identifier: String, accent: Bool
     ) -> some View {
-        Button {
-            onEdit(field)
-        } label: {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                HStack(spacing: Spacing.xs) {
-                    Text(title).font(Typography.rowDetail).foregroundStyle(.inkSoft)
-                    Image(systemName: "chevron.down")
-                        .font(Typography.caption.weight(.medium))
-                        .foregroundStyle(.inkSoft)
+        if editable {
+            let active = activeField == field
+            let enabled = active || canEdit
+            Button {
+                onToggle(field)
+            } label: {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    HStack(spacing: Spacing.xs) {
+                        Text(title).font(Typography.rowDetail).foregroundStyle(.inkSoft)
+                        Image(systemName: "chevron.down")
+                            .font(Typography.caption.weight(.medium))
+                            .foregroundStyle(.inkSoft)
+                            .rotationEffect(.degrees(active ? 180 : 0))
+                    }
+                    Text(value)
+                        .font(Typography.rowTitle.weight(.medium))
+                        .foregroundStyle(accent ? Token.link : Token.ink)
                 }
-                Text(value)
-                    .font(Typography.rowTitle.weight(.medium))
-                    .foregroundStyle(accent ? Token.link : Token.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .disabled(!enabled)
+            .opacity(enabled ? 1 : 0.6)
+            .accessibilityIdentifier(identifier)
+        } else {
+            metric(title, value, accent: accent)
         }
-        .buttonStyle(.plain)
-        .disabled(!canEdit)
-        .opacity(canEdit ? 1 : 0.6)
-        .accessibilityIdentifier(id)
     }
 
     private func metric(_ title: String, _ value: String, accent: Bool = false) -> some View {

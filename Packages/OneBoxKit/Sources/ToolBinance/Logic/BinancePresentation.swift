@@ -25,26 +25,6 @@ public enum BinancePresentation {
         side == .long ? BinanceMessages.longBadge : BinanceMessages.shortBadge
     }
 
-    public static func orderTime(_ millis: Int64) -> String {
-        let ms = Double(millis)
-        let seconds = ms / 1000
-        let date = Date(timeIntervalSince1970: seconds)
-        let calendar = Calendar(identifier: .gregorian)
-        var beijing = calendar
-        beijing.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
-        let today = beijing.startOfDay(for: Date())
-        let day = beijing.startOfDay(for: date)
-        let time = DateFormatter()
-        time.locale = Locale(identifier: "zh_CN")
-        time.timeZone = beijing.timeZone
-        if day == today {
-            time.dateFormat = "HH:mm:ss"
-        } else {
-            time.dateFormat = "MM-dd HH:mm:ss"
-        }
-        return time.string(from: date)
-    }
-
     public static func orderQtyText(qty: Double, filled: Double, decimals: Int) -> String {
         if filled > 0, filled < qty {
             return "\(BinanceFormat.qty(filled, decimals: decimals))/\(BinanceFormat.qty(qty, decimals: decimals))"

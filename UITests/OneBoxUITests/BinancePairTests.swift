@@ -176,6 +176,25 @@ final class BinancePairTests: XCTestCase {
     }
 
     @MainActor
+    func testTapChartOpensOrderSheet() {
+        let app = launchTool("binance", .light)
+        let chart = item("binance.pair.QQQUSDT.offset", in: app)
+        XCTAssertTrue(chart.waitForExistence(timeout: 12))
+        tapWhenSettled(chart)
+        XCTAssertTrue(app.textFields["binance.order.qty"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["买入做多 (Maker)"].exists)
+    }
+
+    @MainActor
+    func testTapSessionTagOpensEditor() {
+        let app = launchTool("binance", .light)
+        let tag = item("binance.pair.QQQUSDT.session", in: app)
+        XCTAssertTrue(tag.waitForExistence(timeout: 12))
+        tapWhenSettled(tag)
+        XCTAssertTrue(item("binance.pair.editor.sheet.edit", in: app).waitForExistence(timeout: 8))
+    }
+
+    @MainActor
     func testEditPairFromCard() {
         let app = launchTool("binance", .light)
         tapPairToEdit(app, "QQQUSDT")

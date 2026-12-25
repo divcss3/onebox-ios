@@ -24,13 +24,11 @@ public struct BinanceRootView: View {
 private enum BinanceSheet: Identifiable {
     case pair(PairEditorDraft)
     case order(OrderDraft)
-    case modify(ModifyOrderDraft)
 
     var id: String {
         switch self {
         case .pair(let draft): "pair-\(draft.id)"
         case .order(let draft): "order-\(draft.id.uuidString)"
-        case .modify(let draft): "modify-\(draft.id)"
         }
     }
 }
@@ -44,11 +42,12 @@ private struct BinancePage: View {
     @State private var spark: BinanceSparkModel
     @State private var sheet: BinanceSheet?
     @State private var expandedPositions: Set<String> = []
-    @State private var expandedOrders: Set<String> = []
     @State private var pairDragging = false
     @State private var activeForms: [String: BinancePositionForm] = [:]
     @State private var manualCloseDrafts: [String: ManualCloseDraft] = [:]
     @State private var stopLossDrafts: [String: StopLossDraft] = [:]
+    @State private var activeOrderForms: [String: BinanceOrderEditField] = [:]
+    @State private var modifyDrafts: [String: ModifyOrderDraft] = [:]
     @State private var closeStep = TwoStepController()
     @State private var closePositionID: String?
 
@@ -124,12 +123,12 @@ private struct BinancePage: View {
         .onChange(of: model.writesBlocked) { _, blocked in
             if blocked { cancelCloseArm() }
         }
-        .onChange(of: model.selectedTab) { _, _ in clearPositionForms() }
-        .onChange(of: model.positions) { _, positions in syncPositionDrafts(positions) }
-        .onChange(of: model.orders) { _, orders in
-            syncModifyDraft(orders)
-            syncExpandedOrders(orders)
+        .onChange(of: model.selectedTab) { _, _ in
+            clearPositionForms()
+            clearOrderForms()
         }
+        .onChange(of: model.positions) { _, positions in syncPositionDrafts(positions) }
+        .onChange(of: model.orders) { _, orders in syncOrderForms(orders) }
         .sheet(item: $sheet) { present in
             switch present {
             case .pair(let draft):
@@ -144,11 +143,6 @@ private struct BinancePage: View {
                     busy: model.busy, chart: chart, cross: cross, onDismiss: { sheet = nil },
                     onBuy: { Task { await order(draft, side: .long) } },
                     onSell: { Task { await order(draft, side: .short) } })
-            case .modify(let draft):
-                ModifyOrderSheet(
-                    draft: draft, busy: model.busy == .modify,
-                    onCancel: { sheet = nil },
-                    onSubmit: { Task { await submitModify(draft) } })
             }
         }
     }
@@ -223,15 +217,18 @@ private struct BinancePage: View {
                     ForEach(model.orders) { order in
                         OrderCardView(
                             order: order, writesBlocked: model.writesBlocked, busy: model.busy,
-                            detailsOpen: expandedOrders.contains(order.id),
-                            onToggleDetails: { toggleOrderDetails(order.id) },
+                            activeForm: activeOrderForms[order.id],
+                            modifyDraft: modifyDrafts[order.id],
                             onCancel: {
                                 Task {
                                     await model.cancel(
                                         BinanceCancelRequest(symbol: order.symbol, id: order.id))
                                 }
                             },
-                            onEdit: { field in openModify(order, field: field) })
+                            onToggleForm: { field in
+                                toggleOrderForm(order, field: field, proxy: proxy)
+                            },
+                            onSubmit: { Task { await submitOrderForm(order.id) } })
                     }
                 }
             }
@@ -388,34 +385,48 @@ private struct BinancePage: View {
         }
     }
 
-    private func syncExpandedOrders(_ orders: [BinanceOrder]) {
-        let ids = Set(orders.map(\.id))
-        let kept = Set(expandedOrders.filter { ids.contains($0) })
-        if kept != expandedOrders {
-            expandedOrders = kept
+    private func toggleOrderForm(
+        _ order: BinanceOrder, field: BinanceOrderEditField, proxy: ScrollViewProxy
+    ) {
+        let id = order.id
+        if activeOrderForms[id] == field {
+            closeOrderForm(id)
+            return
         }
-    }
-
-    private func toggleOrderDetails(_ id: String) {
-        if expandedOrders.contains(id) {
-            expandedOrders.remove(id)
-        } else {
-            expandedOrders.insert(id)
-        }
-    }
-
-    private func syncModifyDraft(_ orders: [BinanceOrder]) {
-        guard let current = sheet, case .modify(let draft) = current else { return }
-        guard let order = orders.first(where: { $0.id == draft.order.id }) else { return }
-        draft.update(last: order.last)
-    }
-
-    private func openModify(_ order: BinanceOrder, field: BinanceOrderEditField) {
+        activeOrderForms[id] = field
         let maxQty: Double? =
             BinanceOrderEdit.closes(order)
             ? (model.positions.first { $0.symbol == order.symbol && $0.side == order.positionSide }?.qty ?? 0)
             : nil
-        sheet = .modify(ModifyOrderDraft(order: order, field: field, maxQty: maxQty))
+        modifyDrafts[id] = ModifyOrderDraft(order: order, field: field, maxQty: maxQty)
+        let anchor = OrderCardView.formAnchorID(id)
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50))
+            withAnimation(reduceMotion ? nil : Motion.snappy) {
+                proxy.scrollTo(anchor, anchor: .center)
+            }
+        }
+    }
+
+    private func closeOrderForm(_ id: String) {
+        activeOrderForms[id] = nil
+        modifyDrafts[id] = nil
+    }
+
+    private func clearOrderForms() {
+        activeOrderForms = [:]
+        modifyDrafts = [:]
+    }
+
+    private func syncOrderForms(_ orders: [BinanceOrder]) {
+        let ids = Set(orders.map(\.id))
+        let stale = modifyDrafts.keys.filter { !ids.contains($0) }
+        for id in stale {
+            closeOrderForm(id)
+        }
+        for order in orders {
+            modifyDrafts[order.id]?.update(last: order.last)
+        }
     }
 
     private func submitManualClose(_ id: String) async {
@@ -436,13 +447,13 @@ private struct BinancePage: View {
         closePositionForm(id)
     }
 
-    private func submitModify(_ draft: ModifyOrderDraft) async {
-        guard let body = draft.body() else { return }
+    private func submitOrderForm(_ id: String) async {
+        guard let draft = modifyDrafts[id], let body = draft.body() else { return }
         if let err = await model.modify(body) {
             draft.failure = err
             return
         }
-        sheet = nil
+        closeOrderForm(id)
     }
 
     private func toggleDetails(_ id: String) {

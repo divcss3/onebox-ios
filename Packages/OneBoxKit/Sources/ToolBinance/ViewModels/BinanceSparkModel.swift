@@ -5,16 +5,16 @@ import OneBoxCore
 /// BinanceSparkModel 管交易对卡片上的小折线图数据：按交易对读 5 分钟 K 线，
 /// 页面可见时每 60 秒刷新一次；最新价不在这里轮询，由卡片把每 2 秒 `/state` 读到的最新价叠上去。
 /// 美股合约在标的交易时段内按当前交易时段读（从时段开盘起）并在换盘时清空旧曲线；
-/// 标的休市（NO_TRADING）时币安合约仍 24 小时交易，和其他合约一样读最近 288 个收盘价。
+/// 标的休市（NO_TRADING）时币安合约仍 24 小时交易，和其他合约一样读最近 144 个收盘价。
 /// 读失败保留上一次；新出现的交易对和换盘的交易对立刻补读，删掉的交易对丢掉旧数据。
 @MainActor @Observable
 public final class BinanceSparkModel {
     /// refreshInterval 是整段 K 线序列的刷新间隔：5 分钟取一个点，60 秒重读已够；最新价另有 2 秒叠加。
     public static let refreshInterval: Duration = .seconds(60)
     /// pointCount 与 Web 的 `SPARK_POINTS` 一致。
-    public static let pointCount = 288
+    public static let pointCount = 144
 
-    /// closes 按交易对存最近 288 个 5 分钟收盘价；还没读到就是没有这个键。
+    /// closes 按交易对存最近 144 个 5 分钟收盘价；还没读到就是没有这个键。
     public private(set) var closes: [String: [Double]] = [:]
     /// sessionSeries 按交易对存当前交易时段的序列；旧时段或读到新回答前的空档里没有这个键。
     private(set) var sessionSeries: [String: BinanceSpark.SessionBase] = [:]
@@ -76,7 +76,7 @@ public final class BinanceSparkModel {
         setSymbols(next.map(\.symbol), sessions: map)
     }
 
-    /// setSymbols 换交易对列表（不带交易时段，按 24 小时小图处理）。
+    /// setSymbols 换交易对列表（不带交易时段，按近 12 小时小图处理）。
     public func setSymbols(_ next: [String]) {
         setSymbols(next, sessions: [:])
     }

@@ -3,19 +3,19 @@ import Testing
 
 @testable import ToolBinance
 
-/// 交易对卡片上的小折线图口径与 Web 的 `sparkline.ts` 一致：最近 288 个 5 分钟收盘价，
+/// 交易对卡片上的小折线图口径与 Web 的 `sparkline.ts` 一致：最近 144 个 5 分钟收盘价，
 /// 最新价叠在最后一个点上，基准价是由最新价与 24 小时涨跌幅反推出来的 24 小时前价格。
 struct BinanceSparkTests {
     @Test func constantsMatchTheCardChart() {
-        #expect(BinanceSpark.pointCount == 288)
+        #expect(BinanceSpark.pointCount == 144)
         #expect(BinanceSpark.interval == .minutes5)
     }
 
-    @Test func closesKeepsOnlyTheLast288Closes() {
+    @Test func closesKeepsOnlyTheLast144Closes() {
         let list = (0..<320).map { candle($0, close: Double($0)) }
         let closes = BinanceSpark.closes(list)
-        #expect(closes.count == 288)
-        #expect(closes.first == 32)
+        #expect(closes.count == 144)
+        #expect(closes.first == 176)
         #expect(closes.last == 319)
     }
 
@@ -25,7 +25,7 @@ struct BinanceSparkTests {
         #expect(closes == [1, 2, 3])
 
         let long = (0..<320).map { Double($0) }
-        #expect(BinanceSpark.points(closes: long, last: nil) == Array(long.suffix(288)))
+        #expect(BinanceSpark.points(closes: long, last: nil) == Array(long.suffix(144)))
         #expect(BinanceSpark.points(closes: [1, 2, 3], last: .nan) == [1, 2, 3])
         #expect(BinanceSpark.points(closes: [], last: 5).isEmpty)
     }
