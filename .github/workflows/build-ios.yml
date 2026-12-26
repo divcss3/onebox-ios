@@ -1,14 +1,26 @@
 name: Build iOS
 
-# 这个公开仓库只放 iOS 客户端的快照；每次私有仓库同步过来都会推送一次，触发这里构建。
+# 这个公开仓库只放 iOS 客户端的快照；私有仓库同步过来、推送到 main 后触发这里。
+# 推送后先等私有仓库里本机 Mac 的 runner 构建同一个版本（它完成时会把 `Version: … | Builder: local-mac`
+# 写进 latest Release 的说明）；本机没开机、休眠、断网或构建失败时，等不到就由这里的 macOS 机器兜底。
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      skip_local_wait:
+        description: 不等待本机构建，直接用 GitHub 构建
+        type: boolean
+        default: false
 
 # 构建步骤只用只读令牌；发布 Release 才需要写权限。
 permissions:
   contents: read
+
+# 同一个仓库只留最新一次：连着推几次时旧提交不再浪费构建，也不会晚到覆盖 latest。
+concurrency:
+  group: build-ios-release
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -22,13 +34,47 @@ jobs:
           # 构建不需要推回仓库，别把令牌留在 .git/config 里。
           persist-credentials: false
 
+      - name: Read Version
+        id: version
+        run: |
+          MARKETING="$(sed -n 's/^MARKETING_VERSION = //p' Config/Base.xcconfig)"
+          BUILD="$(sed -n 's/^CURRENT_PROJECT_VERSION = //p' Config/Base.xcconfig)"
+          echo "value=V${MARKETING}.${BUILD}" >> "$GITHUB_OUTPUT"
+
+      # 本机 Mac 在线时大约两分钟内会更新 latest Release；最多等 WAIT_SECONDS 秒（默认 180）。
+      - name: Prefer Local Mac Build
+        id: local
+        if: github.event_name == 'push' || inputs.skip_local_wait != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
+          WAIT_SECONDS: ${{ vars.IOS_LOCAL_WAIT_SECONDS || 180 }}
+        run: |
+          deadline=$(( $(date +%s) + WAIT_SECONDS ))
+          while true; do
+            BODY="$(gh release view latest --repo "$GITHUB_REPOSITORY" --json body -q .body 2>/dev/null || true)"
+            if printf '%s\n' "$BODY" | grep -Fq "Version: ${VERSION} "; then
+              echo "本机已构建 ${VERSION}，跳过 GitHub 构建"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "等待 ${WAIT_SECONDS} 秒后仍未看到本机构建 ${VERSION}，由 GitHub 构建"
+              echo "skip=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 10
+          done
+
       - name: Generate Project
+        if: steps.local.outputs.skip != 'true'
         run: |
           xcodebuild -version
           brew install xcodegen
           xcodegen generate
 
       - name: Build & Package Unsigned IPA
+        if: steps.local.outputs.skip != 'true'
         run: |
           xcodebuild build \
             -project OneBox.xcodeproj \
@@ -46,11 +92,13 @@ jobs:
           ls -lh OneBox-unsigned.ipa
 
       - name: Publish IPA to Releases
+        if: steps.local.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
         run: |
           TAG="latest"
-          NOTE="Commit: ${GITHUB_SHA::7} | Time: $(date -u '+%Y-%m-%d %H:%M UTC')"
+          NOTE="Version: ${VERSION} | Commit: ${GITHUB_SHA::7} | Builder: github-actions | Time: $(date -u '+%Y-%m-%d %H:%M UTC')"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" OneBox-unsigned.ipa --clobber
             gh release edit "$TAG" --notes "$NOTE"
