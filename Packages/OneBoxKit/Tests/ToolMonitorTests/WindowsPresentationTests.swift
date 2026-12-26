@@ -190,15 +190,43 @@ struct WindowsPresentationTests {
         #expect(WindowsPowerPresentation.label(.wake) == "开机 / 唤醒 Windows")
         #expect(WindowsPowerPresentation.label(.reboot) == "重启 Windows")
         #expect(WindowsPowerPresentation.label(.shutdown) == "关闭 Windows")
+        #expect(WindowsPowerPresentation.label(.sleep) == "睡眠 Windows")
         #expect(WindowsPowerPresentation.hint(.wake).contains("网络唤醒包"))
         #expect(WindowsPowerPresentation.hint(.reboot).contains("没保存的内容可能丢失"))
         #expect(WindowsPowerPresentation.hint(.shutdown).contains("关机后这里只能再发网络唤醒包"))
+        #expect(WindowsPowerPresentation.hint(.sleep).contains("进入睡眠"))
         #expect(WindowsPowerPresentation.sent(.wake) == "已发出网络唤醒包，Windows 上线后这里会自动显示在线")
         #expect(WindowsPowerPresentation.sent(.reboot) == "已发出重启请求，Windows 下次上报时会收到并执行")
         #expect(WindowsPowerPresentation.sent(.shutdown) == "已发出关机请求，Windows 下次上报时会收到并执行")
+        #expect(WindowsPowerPresentation.sent(.sleep) == "已发出睡眠请求，Windows 下次上报时会收到并执行")
         #expect(WindowsPowerPresentation.confirmAlertTitle(.wake) == "唤醒 Windows？")
         #expect(WindowsPowerPresentation.confirmAlertTitle(.reboot) == "重启 Windows？")
         #expect(WindowsPowerPresentation.confirmAlertTitle(.shutdown) == "关闭 Windows？")
+        #expect(WindowsPowerPresentation.confirmAlertTitle(.sleep) == "睡眠 Windows？")
+    }
+
+    @Test("macOS 卡片的状态文字、语气与按钮文案逐字取自 Web；系统确认框标题是 iOS 独有")
+    func macosPresentation() {
+        #expect(MacosPresentation.statusText(nil) == "正在加载…")
+        #expect(MacosPresentation.statusText(makeWindowsStatus(online: false)) == "Windows 不在线")
+        #expect(MacosPresentation.statusText(makeWindowsStatus(macosOnline: nil)) == "探测中…")
+        #expect(MacosPresentation.statusText(makeWindowsStatus(macosOnline: true)) == "在线")
+        #expect(MacosPresentation.statusText(makeWindowsStatus(macosOnline: false)) == "离线")
+        #expect(MacosPresentation.statusTone(nil) == .idle)
+        #expect(MacosPresentation.statusTone(makeWindowsStatus(online: false)) == .idle)
+        #expect(MacosPresentation.statusTone(makeWindowsStatus(macosOnline: nil)) == .warn)
+        #expect(MacosPresentation.statusTone(makeWindowsStatus(macosOnline: true)) == .ok)
+        #expect(MacosPresentation.statusTone(makeWindowsStatus(macosOnline: false)) == .idle)
+        #expect(MacosPresentation.canManage(nil) == false)
+        #expect(MacosPresentation.canManage(makeWindowsStatus(online: false)) == false)
+        #expect(MacosPresentation.canManage(makeWindowsStatus(online: true)) == true)
+        #expect(MacosPresentation.label(.start) == "启动 macOS")
+        #expect(MacosPresentation.label(.stop) == "关机 macOS")
+        #expect(MacosPresentation.sent(.start) == "已发出启动 macOS 的请求，Windows 下次上报时会收到并执行")
+        #expect(MacosPresentation.sent(.stop) == "已发出关机 macOS 的请求，Windows 下次上报时会收到并执行")
+        #expect(MacosPresentation.confirmAlertTitle(.start) == "启动 macOS？")
+        #expect(MacosPresentation.confirmAlertTitle(.stop) == "关机 macOS？")
+        #expect(MacosPresentation.pendingText(nil) == nil)
     }
 
     @Test("弹层说明、MAC、待领命令与开关机分支")
@@ -224,6 +252,22 @@ struct WindowsPresentationTests {
             command: WindowsPowerCommand(
                 id: "id", action: .reboot, state: .pending, requestedAt: 1, deliveredAt: nil))
         #expect(WindowsPowerPresentation.pendingText(pendingReboot) == "上一条重启请求还在等待 Windows 接收（最多 30 秒）。")
+
+        let pendingSleep = makeWindowsStatus(
+            command: WindowsPowerCommand(
+                id: "id", action: .sleep, state: .pending, requestedAt: 1, deliveredAt: nil))
+        #expect(WindowsPowerPresentation.pendingText(pendingSleep) == "上一条睡眠请求还在等待 Windows 接收（最多 30 秒）。")
+
+        let pendingMacosStart = makeWindowsStatus(
+            command: WindowsPowerCommand(
+                id: "id", action: .macosStart, state: .pending, requestedAt: 1, deliveredAt: nil))
+        #expect(WindowsPowerPresentation.pendingText(pendingMacosStart) == "上一条启动 macOS 的请求还在等待 Windows 接收（最多 30 秒）。")
+        #expect(MacosPresentation.pendingText(pendingMacosStart) == "上一条启动 macOS 的请求还在等待 Windows 接收（最多 30 秒）。")
+
+        let pendingMacosStop = makeWindowsStatus(
+            command: WindowsPowerCommand(
+                id: "id", action: .macosStop, state: .pending, requestedAt: 1, deliveredAt: nil))
+        #expect(WindowsPowerPresentation.pendingText(pendingMacosStop) == "上一条关机 macOS 的请求还在等待 Windows 接收（最多 30 秒）。")
 
         let delivered = makeWindowsStatus(
             command: WindowsPowerCommand(

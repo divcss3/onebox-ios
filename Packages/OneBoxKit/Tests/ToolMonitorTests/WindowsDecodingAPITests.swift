@@ -21,6 +21,7 @@ struct WindowsDecodingTests {
         #expect(status.lastSeen == 1_796_695_200)
         #expect(status.agentVersion == "0.1.0")
         #expect(status.mac == "AA:BB:CC:DD:EE:FF")
+        #expect(status.macosOnline == true)
         #expect(status.command == nil)
         #expect(status.channel == makeWindowsChannel())
         let snapshot = try #require(status.snapshot)
@@ -50,6 +51,7 @@ struct WindowsDecodingTests {
         #expect(status.snapshot == nil)
         #expect(status.agentVersion.isEmpty)
         #expect(status.mac.isEmpty)
+        #expect(status.macosOnline == nil)
         #expect(!status.channel.listening)
         #expect(status.channel.keySet)
     }
@@ -89,13 +91,45 @@ struct WindowsDecodingTests {
         }
     }
 
+    @Test("睡眠、macOS 启停命令与已递出的命令都能解出来")
+    func newCommandActions() throws {
+        let sleep = try JSONDecoder().decode(
+            WindowsPowerCommand.self,
+            from: Data(#"{"id":"a","action":"sleep","state":"pending","requested_at":100}"#.utf8))
+        #expect(sleep.action == .sleep)
+        let start = try JSONDecoder().decode(
+            WindowsPowerCommand.self,
+            from: Data(#"{"id":"b","action":"macos-start","state":"pending","requested_at":100}"#.utf8))
+        #expect(start.action == .macosStart)
+        let stop = try JSONDecoder().decode(
+            WindowsPowerCommand.self,
+            from: Data(
+                #"{"id":"c","action":"macos-stop","state":"delivered","requested_at":100,"delivered_at":101}"#.utf8))
+        #expect(stop.action == .macosStop)
+        #expect(stop.deliveredAt == 101)
+    }
+
     @Test("不认识的命令动作解不出来：不替服务器编一个")
     func unknownCommandActionFails() {
         #expect(throws: DecodingError.self) {
             try JSONDecoder().decode(
                 WindowsPowerCommand.self,
-                from: Data(#"{"id":"a","action":"sleep","state":"pending","requested_at":100}"#.utf8))
+                from: Data(#"{"id":"a","action":"explode","state":"pending","requested_at":100}"#.utf8))
         }
+    }
+
+    @Test("macOS 探测结果缺失或为 null 时解成 nil，真假仍分得清")
+    func macosOnlineMissingOrNull() throws {
+        let base =
+            #"{"online":true,"name":"主力机","last_seen":0,"agent_version":"","mac":"","command":null,"channel":{"listening":false,"address":"","listen_error":"","key_set":false},"snapshot":null"#
+        let missing = try JSONDecoder().decode(WindowsStatus.self, from: Data((base + "}").utf8))
+        #expect(missing.macosOnline == nil)
+        let null = try JSONDecoder().decode(WindowsStatus.self, from: Data((base + #","macos_online":null}"#).utf8))
+        #expect(null.macosOnline == nil)
+        let online = try JSONDecoder().decode(WindowsStatus.self, from: Data((base + #","macos_online":true}"#).utf8))
+        #expect(online.macosOnline == true)
+        let offline = try JSONDecoder().decode(WindowsStatus.self, from: Data((base + #","macos_online":false}"#).utf8))
+        #expect(offline.macosOnline == false)
     }
 }
 
@@ -148,6 +182,22 @@ struct WindowsAPITests {
         let sent = try #require(h.transport.lastRequest)
         #expect(sent.method == "POST")
         #expect(sent.path == "/api/monitor/windows/power")
+        let body = try #require(sent.body)
+        #expect(try JSONSerialization.jsonObject(with: body) as? [String: String] == ["action": action.rawValue])
+    }
+
+    @Test("macOS 启动与关机走 POST /api/monitor/windows/macos，请求体是 {action}", arguments: WindowsMacosAction.allCases)
+    func postsWindowsMacos(action: WindowsMacosAction) async throws {
+        let h = APIHarness()
+        h.transport.stub(
+            "POST", "/api/monitor/windows/macos",
+            .ok(["action": .string(action.rawValue), "id": "0123456789abcdef"]))
+        let reply = try await LiveMonitorAPI(client: h.api).windowsMacos(action)
+        #expect(reply.action == action)
+        #expect(reply.id == "0123456789abcdef")
+        let sent = try #require(h.transport.lastRequest)
+        #expect(sent.method == "POST")
+        #expect(sent.path == "/api/monitor/windows/macos")
         let body = try #require(sent.body)
         #expect(try JSONSerialization.jsonObject(with: body) as? [String: String] == ["action": action.rawValue])
     }

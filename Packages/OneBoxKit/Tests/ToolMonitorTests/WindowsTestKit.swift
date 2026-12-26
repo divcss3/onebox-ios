@@ -46,17 +46,17 @@ func makeWindowsChannel(
 
 func makeWindowsStatus(
     online: Bool = true, name: String = "主力机", lastSeen: Int = 1_700_000_000, agentVersion: String = "0.1.0",
-    mac: String = "AA:BB:CC:DD:EE:FF", command: WindowsPowerCommand? = nil,
+    mac: String = "AA:BB:CC:DD:EE:FF", macosOnline: Bool? = true, command: WindowsPowerCommand? = nil,
     channel: WindowsChannel = makeWindowsChannel(), snapshot: Snapshot? = sampleWindowsSnapshot
 ) -> WindowsStatus {
     WindowsStatus(
-        online: online, name: name, lastSeen: lastSeen, agentVersion: agentVersion, mac: mac, command: command,
-        channel: channel, snapshot: snapshot)
+        online: online, name: name, lastSeen: lastSeen, agentVersion: agentVersion, mac: mac,
+        macosOnline: macosOnline, command: command, channel: channel, snapshot: snapshot)
 }
 
-/// ScriptedWindowsAPI 是按剧本回答的 Windows 假接口：读取与电源请求各自能停在半路，并记下调用。
+/// ScriptedWindowsAPI 是按剧本回答的 Windows 假接口：读取与电源、macOS 请求各自能停在半路，并记下调用。
 @MainActor
-final class ScriptedWindowsAPI: WindowsAPI, WindowsPowerAPI {
+final class ScriptedWindowsAPI: WindowsAPI, WindowsPowerAPI, WindowsMacosAPI {
     struct HistoryRequest: Equatable {
         let range: HistoryRange
         let since: Int?
@@ -70,14 +70,19 @@ final class ScriptedWindowsAPI: WindowsAPI, WindowsPowerAPI {
         .success(
             WindowsPowerAccepted(action: action, id: action == .wake ? nil : "0123456789abcdef"))
     }
+    var macosAnswer: (WindowsMacosAction) -> Result<WindowsMacosAccepted, ApiError> = { action in
+        .success(WindowsMacosAccepted(action: action, id: "0123456789abcdef"))
+    }
 
     let holdStatus = Hold()
     let holdHistory = Hold()
     let holdPower = Hold()
+    let holdMacos = Hold()
 
     private(set) var statusCalls = 0
     private(set) var historyRequests: [HistoryRequest] = []
     private(set) var powerRequests: [WindowsPowerAction] = []
+    private(set) var macosRequests: [WindowsMacosAction] = []
 
     func windowsSnapshot() async throws -> WindowsStatus {
         statusCalls += 1
@@ -97,6 +102,13 @@ final class ScriptedWindowsAPI: WindowsAPI, WindowsPowerAPI {
         powerRequests.append(action)
         let answer = powerAnswer(action)
         await holdPower.wait()
+        return try answer.get()
+    }
+
+    func windowsMacos(_ action: WindowsMacosAction) async throws -> WindowsMacosAccepted {
+        macosRequests.append(action)
+        let answer = macosAnswer(action)
+        await holdMacos.wait()
         return try answer.get()
     }
 }

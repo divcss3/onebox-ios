@@ -71,9 +71,10 @@ public enum WindowsMessages {
 
     public static let powerTitle = "Windows 电源管理"
     public static let powerButtonLabel = "Windows 电源操作"
-    public static let powerButtonHint = "唤醒、重启或关闭 Windows"
+    public static let powerButtonHint = "唤醒、重启、睡眠或关闭 Windows"
     public static let powerCancel = "取消"
     public static let powerReboot = "重启 Windows"
+    public static let powerSleep = "睡眠 Windows"
     public static let powerShutdown = "关闭 Windows"
     public static let powerWake = "开机 / 唤醒 Windows"
 
@@ -83,12 +84,15 @@ public enum WindowsMessages {
         "Windows 会立即重启，没保存的内容可能丢失；重启期间页面会先显示离线，程序启动后自动恢复。"
     public static let shutdownHint =
         "Windows 会立即关机，没保存的内容可能丢失；关机后这里只能再发网络唤醒包让它开机。"
+    public static let sleepHint =
+        "Windows 会进入睡眠，正在跑的任务会暂停；之后可以在这里发网络唤醒包，或在电脑旁按电源键唤醒。"
     public static let noMac =
         "还没有拿到这台 Windows 有线网卡的 MAC 地址：先让 Windows 程序成功上报一次，或在「系统管理 → Windows 主机」里填写，才能网络唤醒。"
 
     public static let wakeSent = "已发出网络唤醒包，Windows 上线后这里会自动显示在线"
     public static let rebootSent = "已发出重启请求，Windows 下次上报时会收到并执行"
     public static let shutdownSent = "已发出关机请求，Windows 下次上报时会收到并执行"
+    public static let sleepSent = "已发出睡眠请求，Windows 下次上报时会收到并执行"
 
     public static func confirming(_ hostname: String) -> String { "\(hostname) · 请确认操作" }
     public static func offlineDescription(_ hostname: String) -> String { "\(hostname) · 当前不在线" }
@@ -98,6 +102,15 @@ public enum WindowsMessages {
     public static func pendingShutdown() -> String {
         "上一条关机请求还在等待 Windows 接收（最多 30 秒）。"
     }
+    public static func pendingSleep() -> String {
+        "上一条睡眠请求还在等待 Windows 接收（最多 30 秒）。"
+    }
+    public static func pendingMacosStart() -> String {
+        "上一条启动 macOS 的请求还在等待 Windows 接收（最多 30 秒）。"
+    }
+    public static func pendingMacosStop() -> String {
+        "上一条关机 macOS 的请求还在等待 Windows 接收（最多 30 秒）。"
+    }
 
     /// iOS 独有：系统确认弹窗的标题（Web 在「Windows 电源管理」弹窗里点按钮即发）。
     public static let rebootConfirmTitle = "重启 Windows？"
@@ -105,4 +118,6 @@ public enum WindowsMessages {
     public static let shutdownConfirmTitle = "关闭 Windows？"
     /// iOS 独有：系统确认弹窗的标题（Web 在「Windows 电源管理」弹窗里点按钮即发）。
     public static let wakeConfirmTitle = "唤醒 Windows？"
+    /// iOS 独有：系统确认弹窗的标题（Web 在「Windows 电源管理」弹窗里点按钮即发）。
+    public static let sleepConfirmTitle = "睡眠 Windows？"
 }

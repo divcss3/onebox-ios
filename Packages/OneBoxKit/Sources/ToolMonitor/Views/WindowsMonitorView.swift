@@ -6,6 +6,7 @@ import SwiftUI
 /// 电源在导航栏右侧；读不到的读数会保留最后一份并变淡，从没上报过时写引导。
 struct WindowsMonitorContent: View {
     let model: WindowsViewModel
+    let macosModel: MacosViewModel
     let meterAPI: any MeterAPI
     let caseAPI: any CaseAPI
     @State private var metric: MetricId = .cpu
@@ -18,6 +19,8 @@ struct WindowsMonitorContent: View {
             let online = status?.online == true && snapshot != nil
             let pill = WindowsPresentation.pill(status)
             let tone = WindowsPresentation.pillTone(status, everConnected: model.everConnected)
+
+            MacosManagerView(status: status, model: macosModel)
 
             if status != nil {
                 if snapshot != nil {

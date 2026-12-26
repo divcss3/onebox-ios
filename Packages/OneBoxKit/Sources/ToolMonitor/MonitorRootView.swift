@@ -33,6 +33,7 @@ private struct MonitorPage: View {
     @State private var powerModel: PowerViewModel
     @State private var windowsModel: WindowsViewModel
     @State private var windowsPower: WindowsPowerViewModel
+    @State private var macosModel: MacosViewModel
     @State private var host: MonitorHost = .linux
     /// pageRunning 记下页面现在是否看得见（当前标签、前台）；看不见时两个主机都暂停轮询。
     @State private var pageRunning = false
@@ -48,6 +49,7 @@ private struct MonitorPage: View {
         _powerModel = State(initialValue: PowerViewModel(api: api, context: context))
         _windowsModel = State(initialValue: WindowsViewModel(api: api))
         _windowsPower = State(initialValue: WindowsPowerViewModel(api: api, context: context))
+        _macosModel = State(initialValue: MacosViewModel(api: api, context: context))
         caseAPI = api
         meterAPI = LiveMeterAPI(client: context.api)
         self.context = context
@@ -104,7 +106,8 @@ private struct MonitorPage: View {
                     EnvironmentSectionView(meterAPI: meterAPI, caseAPI: caseAPI)
                 }
             } else {
-                WindowsMonitorContent(model: windowsModel, meterAPI: meterAPI, caseAPI: caseAPI)
+                WindowsMonitorContent(
+                    model: windowsModel, macosModel: macosModel, meterAPI: meterAPI, caseAPI: caseAPI)
             }
         }
         .sheet(isPresented: $specsOpen) {

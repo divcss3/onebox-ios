@@ -68,6 +68,15 @@ private struct WindowsPowerSheet: View {
                             .accessibilityIdentifier("monitor.windows.power.reboot")
 
                             OneBoxButton(
+                                WindowsMessages.powerSleep, variant: .secondary,
+                                isLoading: model.sending == .sleep, fullWidth: true
+                            ) {
+                                model.choose(.sleep)
+                            }
+                            .disabled(sending || pending)
+                            .accessibilityIdentifier("monitor.windows.power.sleep")
+
+                            OneBoxButton(
                                 WindowsMessages.powerShutdown, variant: .danger,
                                 isLoading: model.sending == .shutdown, fullWidth: true
                             ) {
@@ -130,7 +139,7 @@ private struct WindowsPowerSheet: View {
             Button(WindowsMessages.powerCancel, role: .cancel) {}
             Button(
                 WindowsPowerPresentation.label(action),
-                role: action == .wake ? nil : .destructive
+                role: action == .wake || action == .sleep ? nil : .destructive
             ) {
                 Task {
                     if await model.confirm(action) { dismiss() }

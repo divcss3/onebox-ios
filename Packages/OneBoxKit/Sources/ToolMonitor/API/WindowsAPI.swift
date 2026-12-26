@@ -11,9 +11,14 @@ public protocol WindowsAPI: Sendable {
     func windowsHistory(range: HistoryRange, since: Int?) async throws -> History
 }
 
-/// WindowsPowerAPI 是 Windows 的电源请求：唤醒、关机或重启。不静默：被拒绝的原因（不在线、没有 MAC）直接给用户看。
+/// WindowsPowerAPI 是 Windows 的电源请求：唤醒、关机、重启或睡眠。不静默：被拒绝的原因（不在线、没有 MAC）直接给用户看。
 public protocol WindowsPowerAPI: Sendable {
     func windowsPower(_ action: WindowsPowerAction) async throws -> WindowsPowerAccepted
+}
+
+/// WindowsMacosAPI 是 Windows 主机上 macOS 虚拟机的启停请求。不静默：被拒绝的原因直接给用户看。
+public protocol WindowsMacosAPI: Sendable {
+    func windowsMacos(_ action: WindowsMacosAction) async throws -> WindowsMacosAccepted
 }
 
 extension LiveMonitorAPI: WindowsAPI {
@@ -36,5 +41,16 @@ extension LiveMonitorAPI: WindowsPowerAPI {
     public func windowsPower(_ action: WindowsPowerAction) async throws -> WindowsPowerAccepted {
         try await client.post(
             "/monitor/windows/power", body: try .json(Body(action: action.rawValue)))
+    }
+}
+
+extension LiveMonitorAPI: WindowsMacosAPI {
+    private struct MacosBody: Encodable {
+        let action: String
+    }
+
+    public func windowsMacos(_ action: WindowsMacosAction) async throws -> WindowsMacosAccepted {
+        try await client.post(
+            "/monitor/windows/macos", body: try .json(MacosBody(action: action.rawValue)))
     }
 }

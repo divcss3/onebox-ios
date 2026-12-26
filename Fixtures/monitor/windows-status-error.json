@@ -1,1 +1,1 @@
-{"code":0,"message":"ok","data":{"online":false,"name":"主力机","last_seen":0,"agent_version":"","mac":"","command":null,"channel":{"listening":false,"address":"0.0.0.0:18097","listen_error":"无法监听 0.0.0.0:18097：端口被占用","key_set":true},"snapshot":null}}
+{"code":0,"message":"ok","data":{"online":false,"name":"主力机","last_seen":0,"agent_version":"","mac":"","macos_online":null,"command":null,"channel":{"listening":false,"address":"0.0.0.0:18097","listen_error":"无法监听 0.0.0.0:18097：端口被占用","key_set":true},"snapshot":null}}

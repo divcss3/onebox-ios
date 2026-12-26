@@ -112,6 +112,7 @@ public enum WindowsPowerPresentation {
         case .wake: WindowsMessages.powerWake
         case .reboot: WindowsMessages.powerReboot
         case .shutdown: WindowsMessages.powerShutdown
+        case .sleep: WindowsMessages.powerSleep
         }
     }
 
@@ -120,6 +121,7 @@ public enum WindowsPowerPresentation {
         case .wake: WindowsMessages.wakeHint
         case .reboot: WindowsMessages.rebootHint
         case .shutdown: WindowsMessages.shutdownHint
+        case .sleep: WindowsMessages.sleepHint
         }
     }
 
@@ -129,6 +131,7 @@ public enum WindowsPowerPresentation {
         case .wake: WindowsMessages.wakeSent
         case .reboot: WindowsMessages.rebootSent
         case .shutdown: WindowsMessages.shutdownSent
+        case .sleep: WindowsMessages.sleepSent
         }
     }
 
@@ -138,6 +141,7 @@ public enum WindowsPowerPresentation {
         case .wake: WindowsMessages.wakeConfirmTitle
         case .reboot: WindowsMessages.rebootConfirmTitle
         case .shutdown: WindowsMessages.shutdownConfirmTitle
+        case .sleep: WindowsMessages.sleepConfirmTitle
         }
     }
 
@@ -160,6 +164,12 @@ public enum WindowsPowerPresentation {
     /// pendingText 说明上一条命令还在队列里等 Windows 接收；没有待领命令时是 nil。
     public static func pendingText(_ status: WindowsStatus?) -> String? {
         guard let command = status?.command, command.state == .pending else { return nil }
-        return command.action == .shutdown ? WindowsMessages.pendingShutdown() : WindowsMessages.pendingReboot()
+        switch command.action {
+        case .shutdown: return WindowsMessages.pendingShutdown()
+        case .reboot: return WindowsMessages.pendingReboot()
+        case .sleep: return WindowsMessages.pendingSleep()
+        case .macosStart: return WindowsMessages.pendingMacosStart()
+        case .macosStop: return WindowsMessages.pendingMacosStop()
+        }
     }
 }

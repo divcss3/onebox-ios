@@ -790,6 +790,11 @@ final class MonitorTests: XCTestCase {
         switchToWindows(in: app)
         let pill = item("monitor.machine", in: app)
         XCTAssertTrue(pill.waitForExistence(timeout: 12))
+        let macosStatus = item("monitor.macos.status", in: app)
+        XCTAssertTrue(macosStatus.waitForExistence(timeout: 12))
+        XCTAssertEqual(macosStatus.label, "在线")
+        XCTAssertEqual(app.buttons["monitor.macos.start"].label, "启动 macOS")
+        XCTAssertEqual(app.buttons["monitor.macos.stop"].label, "关机 macOS")
         XCTAssertEqual(
             pill.label, "Windows 规格：DEV-PC · 在线 7 小时 22 分钟 · Windows 11 Pro 23H2",
             "Windows 状态胶囊写明主机名、在线时长与系统")
@@ -869,6 +874,9 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(offline.exists)
         XCTAssertTrue(offline.label.contains("Windows 当前离线"), offline.label)
         XCTAssertTrue(offline.label.contains("2 分钟 5 秒前最后一次上报的数据"), offline.label)
+        XCTAssertEqual(item("monitor.macos.status", in: app).label, "Windows 不在线")
+        XCTAssertFalse(app.buttons["monitor.macos.start"].isEnabled, "Windows 不在线时不能启动 macOS")
+        XCTAssertFalse(app.buttons["monitor.macos.stop"].isEnabled, "Windows 不在线时不能关机 macOS")
         XCTAssertTrue(item("monitor.card.cpu", in: app).exists, "离线时仍保留最后一份读数")
         XCTAssertEqual(item("monitor.windows.lastReading", in: app).label, "最后读数")
         XCTAssertFalse(item("monitor.liveBadge", in: app).exists, "离线时不写实时更新")
@@ -944,6 +952,7 @@ final class MonitorTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Windows 电源管理"].waitForExistence(timeout: 5))
         XCTAssertEqual(item("monitor.windows.power.description", in: app).label, "DEV-PC · 请确认操作")
         XCTAssertTrue(app.buttons["重启 Windows"].exists)
+        XCTAssertTrue(app.buttons["睡眠 Windows"].exists)
         XCTAssertTrue(app.buttons["关闭 Windows"].exists)
         XCTAssertFalse(app.buttons["开机 / 唤醒 Windows"].exists)
         attachScreenshot("monitor-windows-power-sheet-light-standard")
@@ -963,6 +972,122 @@ final class MonitorTests: XCTestCase {
         XCTAssertFalse(item("toast.error", in: app).exists)
         XCTAssertTrue(waitForDisappearance(of: app.navigationBars["Windows 电源管理"]), "收下后弹层收起")
         attachScreenshot("monitor-windows-power-sent-light-standard")
+    }
+
+    @MainActor
+    func testWindowsPowerSleepAsksForConfirmationAndConfirms() {
+        let app = launch(.light)
+        switchToWindows(in: app)
+        tapWhenSettled(windowsPowerButton(in: app))
+        XCTAssertTrue(app.navigationBars["Windows 电源管理"].waitForExistence(timeout: 5))
+        let sleep = app.buttons["睡眠 Windows"]
+        XCTAssertTrue(sleep.exists)
+        XCTAssertFalse(item("toast.success", in: app).exists, "打开弹层还没发请求")
+
+        tapWhenSettled(sleep)
+        let box = alert(app)
+        XCTAssertTrue(box.staticTexts["睡眠 Windows？"].waitForExistence(timeout: 5))
+        XCTAssertFalse(item("toast.success", in: app).exists, "还没在系统弹窗里确认，不发请求")
+        tapWhenSettled(box.buttons["睡眠 Windows"])
+        XCTAssertTrue(
+            waitForToast("success", containing: "已发出睡眠请求，Windows 下次上报时会收到并执行", in: app))
+        XCTAssertFalse(item("toast.error", in: app).exists)
+        XCTAssertTrue(waitForDisappearance(of: app.navigationBars["Windows 电源管理"]), "收下后弹层收起")
+        attachScreenshot("monitor-windows-power-sleep-sent-light-standard")
+    }
+
+    @MainActor
+    func testWindowsMacosManagerShowsOnlineStatusAndStopsAfterConfirmation() {
+        let app = launch(.light)
+        switchToWindows(in: app)
+        let status = item("monitor.macos.status", in: app)
+        XCTAssertTrue(status.waitForExistence(timeout: 12))
+        XCTAssertEqual(status.label, "在线")
+        let start = app.buttons["monitor.macos.start"]
+        let stop = app.buttons["monitor.macos.stop"]
+        XCTAssertTrue(start.exists)
+        XCTAssertTrue(stop.exists)
+        XCTAssertTrue(start.isEnabled)
+        XCTAssertTrue(stop.isEnabled)
+        attachScreenshot("monitor-windows-macos-online-light-standard")
+
+        tapWhenSettled(stop)
+        let box = alert(app)
+        XCTAssertTrue(box.staticTexts["关机 macOS？"].waitForExistence(timeout: 5))
+        XCTAssertFalse(item("toast.success", in: app).exists, "还没确认，不发请求")
+        tapWhenSettled(box.buttons["取消"])
+        XCTAssertFalse(box.exists)
+        XCTAssertFalse(item("toast.success", in: app).exists, "取消了就没有发过请求")
+
+        tapWhenSettled(stop)
+        XCTAssertTrue(alert(app).staticTexts["关机 macOS？"].waitForExistence(timeout: 5))
+        tapWhenSettled(alert(app).buttons["关机 macOS"])
+        XCTAssertTrue(
+            waitForToast("success", containing: "已发出关机 macOS 的请求，Windows 下次上报时会收到并执行", in: app))
+        XCTAssertFalse(item("toast.error", in: app).exists)
+    }
+
+    @MainActor
+    func testWindowsMacosOfflineStillAllowsStopAndStartsAfterConfirmation() {
+        let app = launch(.light, scenario: "windows-macos-offline")
+        switchToWindows(in: app)
+        let status = item("monitor.macos.status", in: app)
+        XCTAssertTrue(status.waitForExistence(timeout: 12))
+        XCTAssertEqual(status.label, "离线")
+        let start = app.buttons["monitor.macos.start"]
+        let stop = app.buttons["monitor.macos.stop"]
+        XCTAssertTrue(start.isEnabled, "虚拟机卡死时 SSH 探测不到，但仍可以从这里关机")
+        XCTAssertTrue(stop.isEnabled)
+        attachScreenshot("monitor-windows-macos-offline-light-standard")
+
+        tapWhenSettled(stop)
+        let stopBox = alert(app)
+        XCTAssertTrue(stopBox.staticTexts["关机 macOS？"].waitForExistence(timeout: 5))
+        tapWhenSettled(stopBox.buttons["关机 macOS"])
+        XCTAssertTrue(
+            waitForToast("success", containing: "已发出关机 macOS 的请求，Windows 下次上报时会收到并执行", in: app))
+
+        tapWhenSettled(start)
+        let startBox = alert(app)
+        XCTAssertTrue(startBox.staticTexts["启动 macOS？"].waitForExistence(timeout: 5))
+        tapWhenSettled(startBox.buttons["启动 macOS"])
+        XCTAssertTrue(
+            waitForToast("success", containing: "已发出启动 macOS 的请求，Windows 下次上报时会收到并执行", in: app))
+    }
+
+    @MainActor
+    func testWindowsMacosProbingAndPendingStates() {
+        let probing = launch(.light, scenario: "windows-macos-probing")
+        switchToWindows(in: probing)
+        let probingStatus = item("monitor.macos.status", in: probing)
+        XCTAssertTrue(probingStatus.waitForExistence(timeout: 12))
+        XCTAssertEqual(probingStatus.label, "探测中…")
+        XCTAssertTrue(probing.buttons["monitor.macos.start"].isEnabled)
+
+        let pending = launch(.light, scenario: "windows-macos-pending")
+        switchToWindows(in: pending)
+        let pendingStatus = item("monitor.macos.status", in: pending)
+        XCTAssertTrue(pendingStatus.waitForExistence(timeout: 12))
+        XCTAssertEqual(pendingStatus.label, "离线")
+        let note = item("monitor.macos.pending", in: pending)
+        XCTAssertTrue(note.exists)
+        XCTAssertTrue(note.label.contains("上一条启动 macOS 的请求还在等待 Windows 接收（最多 30 秒）"), note.label)
+        XCTAssertFalse(pending.buttons["monitor.macos.start"].isEnabled)
+        XCTAssertFalse(pending.buttons["monitor.macos.stop"].isEnabled)
+        attachScreenshot("monitor-windows-macos-pending-light-standard")
+    }
+
+    @MainActor
+    func testWindowsMacosRefusedShowsTheServersWords() {
+        let app = launch(.light, scenario: "windows-macos-refused")
+        switchToWindows(in: app)
+        XCTAssertTrue(item("monitor.macos.status", in: app).waitForExistence(timeout: 12))
+        tapWhenSettled(app.buttons["monitor.macos.start"])
+        let box = alert(app)
+        XCTAssertTrue(box.staticTexts["启动 macOS？"].waitForExistence(timeout: 5))
+        tapWhenSettled(box.buttons["启动 macOS"])
+        XCTAssertTrue(waitForToast("error", containing: "Windows 不在线，无法管理 macOS", in: app))
+        XCTAssertFalse(item("toast.success", in: app).exists, "被拒绝了不能同时说成功")
     }
 
     @MainActor
