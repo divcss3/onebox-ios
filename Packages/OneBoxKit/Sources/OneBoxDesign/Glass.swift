@@ -41,6 +41,8 @@ public struct FloatingButtonStyle: ButtonStyle {
             .foregroundStyle(.ink)
             .padding(12)
             .frame(minWidth: Metrics.minTapTarget, minHeight: Metrics.minTapTarget)
+            // iOS 26 上玻璃按钮的可点与无障碍框只按图标算；要有内容形状才盖住整枚 44 点的圆钮。
+            .contentShape(Circle())
             .glassEffect(.regular.interactive(), in: .circle)
     }
 }

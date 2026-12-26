@@ -32,11 +32,12 @@ struct PlacesTopActions: View {
                         .font(Typography.cardTitle)
                         .padding(.horizontal, Spacing.md)
                         .frame(minHeight: Metrics.minTapTarget)
+                        // 玻璃挂在标签上：iOS 26 上挂在按钮外面的玻璃会把按钮的可点与无障碍框缩成文字本身。
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .glassEffectID("viewAll", in: glass)
+                        .glassEffectUnion(id: "actions", namespace: glass)
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .capsule)
-                    .glassEffectID("viewAll", in: glass)
-                    .glassEffectUnion(id: "actions", namespace: glass)
                     .accessibilityLabel(PlacesCopy.viewAllLabel(count: results.itemIDs.count))
                     .accessibilityIdentifier("places.viewAll")
                 }
@@ -45,9 +46,11 @@ struct PlacesTopActions: View {
                 } label: {
                     Image(systemName: "heart")
                         .font(Typography.icon)
-                        .frame(width: Metrics.minTapTarget, height: Metrics.minTapTarget)
                 }
+                // 尺寸与内容形状都设在按钮本身，iOS 26 上按钮的可点与无障碍框才覆盖整枚 44 点的圆钮。
+                .frame(width: Metrics.minTapTarget, height: Metrics.minTapTarget)
                 .buttonStyle(.plain)
+                .contentShape(Rectangle())
                 .glassEffect(.regular.interactive(), in: .capsule)
                 .glassEffectID("favorites", in: glass)
                 .glassEffectUnion(id: "actions", namespace: glass)
