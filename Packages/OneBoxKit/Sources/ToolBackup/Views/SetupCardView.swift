@@ -8,7 +8,7 @@ struct SetupCardView: View {
     let setup: BackupSetup
     let authorization: DeviceAuthorization?
     let busy: BackupViewModel.Action?
-    let onConnect: () -> Void
+    let onConnect: @MainActor @Sendable () -> Void
     let onCopyCode: (String) -> Void
 
     @Environment(\.openURL) private var openURL

@@ -16,8 +16,8 @@ struct PairCardView: View {
     let sparkSession: BinanceSpark.SessionBase?
     /// serverTime 是云服务的当前时刻（毫秒），用来把最新价摆在时段进度的当前位置。
     let serverTime: Int64
-    let onEdit: () -> Void
-    let onOrder: () -> Void
+    let onEdit: @MainActor @Sendable () -> Void
+    let onOrder: @MainActor @Sendable () -> Void
 
     private var quote: BinancePairQuote { BinancePresentation.pairQuote(pair) }
     private var sessionText: String { BinanceMessages.sessionLabel(pair.session?.type) }

@@ -10,8 +10,8 @@ struct ReportFormView: View {
     let meta: WeizhangMeta
     let toasts: ToastCenter
     /// onManageAddresses 与 onPickRemark 打开「常用违法地址」与「常用备注」的弹层。
-    let onManageAddresses: () -> Void
-    let onPickRemark: () -> Void
+    let onManageAddresses: @MainActor @Sendable () -> Void
+    let onPickRemark: @MainActor @Sendable () -> Void
 
     var body: some View {
         let errors = editor.visibleErrors

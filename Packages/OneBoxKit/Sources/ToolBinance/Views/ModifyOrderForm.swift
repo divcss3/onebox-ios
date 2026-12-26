@@ -62,7 +62,7 @@ struct ModifyOrderForm: View {
     @Bindable var draft: ModifyOrderDraft
     let busy: Bool
     let writesBlocked: Bool
-    let onSubmit: () -> Void
+    let onSubmit: @MainActor @Sendable () -> Void
 
     private var lastText: String {
         draft.last.map { BinanceFormat.price($0, decimals: draft.order.priceDecimals) } ?? Format.noFigure

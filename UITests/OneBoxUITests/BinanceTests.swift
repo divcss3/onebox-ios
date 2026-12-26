@@ -70,6 +70,7 @@ final class BinanceTests: XCTestCase {
         launchTool("binance", appearance, scenario: scenario)
     }
 
+    @MainActor
     private func item(_ id: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[id]
     }

@@ -7,8 +7,8 @@ struct ReportEditView: View {
     @Bindable var model: ReportEditModel
     let meta: WeizhangMeta
     let map: MapPickerModel
-    let onManageAddresses: () -> Void
-    let onPickRemark: () -> Void
+    let onManageAddresses: @MainActor @Sendable () -> Void
+    let onPickRemark: @MainActor @Sendable () -> Void
 
     @Environment(\.dismiss) private var dismiss
 

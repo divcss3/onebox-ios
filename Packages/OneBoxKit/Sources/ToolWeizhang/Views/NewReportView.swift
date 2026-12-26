@@ -9,8 +9,8 @@ struct NewReportView: View {
     let map: MapPickerModel
     let meta: WeizhangMeta
     let toasts: ToastCenter
-    let onManageAddresses: () -> Void
-    let onPickRemark: () -> Void
+    let onManageAddresses: @MainActor @Sendable () -> Void
+    let onPickRemark: @MainActor @Sendable () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {

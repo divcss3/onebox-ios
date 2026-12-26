@@ -67,10 +67,12 @@ struct ConnectView: View {
         model.mode == .link ? "改为手动填写服务器地址与口令" : "改为粘贴敲门链接"
     }
 
-    private func binding(_ keyPath: KeyPath<ConnectModel, String>, _ update: @escaping (String) -> Void) -> Binding<
+    private func binding(
+        _ keyPath: KeyPath<ConnectModel, String>, _ update: @escaping @MainActor @Sendable (String) -> Void
+    ) -> Binding<
         String
     > {
-        Binding(get: { model[keyPath: keyPath] }, set: update)
+        Binding(get: { model[keyPath: keyPath] }, set: { update($0) })
     }
 
     private func connect() {

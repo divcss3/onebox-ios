@@ -57,14 +57,14 @@ struct LoginView: View {
 
     private var emailField: some View {
         OneBoxTextField(
-            "邮箱", text: Binding(get: { model.email }, set: model.updateEmail), placeholder: "you@example.com",
+            "邮箱", text: Binding(get: { model.email }, set: { model.updateEmail($0) }), placeholder: "you@example.com",
             error: model.emailError, keyboard: .emailAddress, contentType: .emailAddress, submitLabel: .next,
             identifier: "login.email", focus: focus(.email), onSubmit: submit)
     }
 
     private var codeField: some View {
         OneBoxTextField(
-            "验证码", text: Binding(get: { model.code }, set: model.updateCode),
+            "验证码", text: Binding(get: { model.code }, set: { model.updateCode($0) }),
             placeholder: "\(LoginRules.codeLength) 位数字", hint: model.codeHint, error: model.codeError,
             keyboard: .numberPad, contentType: .oneTimeCode, submitLabel: .go, maxLength: LoginRules.codeLength,
             identifier: "login.code", focus: focus(.code), onSubmit: submit

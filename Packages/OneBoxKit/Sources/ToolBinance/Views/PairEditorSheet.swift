@@ -82,9 +82,9 @@ final class PairEditorDraft: Identifiable {
 struct PairEditorSheet: View {
     @Bindable var draft: PairEditorDraft
     let busy: Bool
-    let onCancel: () -> Void
-    let onSave: () -> Void
-    let onDelete: () -> Void
+    let onCancel: @MainActor @Sendable () -> Void
+    let onSave: @MainActor @Sendable () -> Void
+    let onDelete: @MainActor @Sendable () -> Void
 
     var body: some View {
         NavigationStack {

@@ -16,8 +16,8 @@ import { computeVersionFromRepo } from './version.mjs'
 
 /** 部署目标是 iOS 26.0，低于它的模拟器装不上 App。 */
 export const MIN_IOS = 26
-/** 液态玻璃等 API 是按 Xcode 27 的 SDK 对着签名验证过的。 */
-const MIN_XCODE = 27
+/** 液态玻璃等 API 在 iOS 26 的 SDK 就有；Intel 机型最高只能用 Xcode 26.6。 */
+const MIN_XCODE = 26
 const SCHEME = 'OneBox'
 const PROJECT = 'OneBox.xcodeproj'
 // 有多个产品的包，SwiftPM 会自动生成一个 `<包名>-Package` 方案，包含全部目标与测试目标。

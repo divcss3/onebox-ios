@@ -77,11 +77,11 @@ struct ReturnChartOverlay: View {
 
     /// extremaDots 是最高点与最低点的圆点（`ReturnChartView` 里画的 6 pt 小圆）在覆盖层里的中心。
     private func extremaDots(in plot: CGRect) -> [(x: Double, y: Double)] {
-        FundChartMath.extremaIndices(of: values).compactMap { index in
+        FundChartMath.extremaIndices(of: values).compactMap { index -> (x: Double, y: Double)? in
             guard let x = proxy.position(forX: Double(index)), let y = proxy.position(forY: values[index]) else {
                 return nil
             }
-            return (x: plot.minX + x, y: y)
+            return (x: Double(plot.minX + x), y: Double(y))
         }
     }
 

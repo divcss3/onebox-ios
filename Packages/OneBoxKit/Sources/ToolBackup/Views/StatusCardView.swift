@@ -7,9 +7,9 @@ struct StatusCardView: View {
     let status: BackupStatus
     let busy: BackupViewModel.Action?
     let canRun: Bool
-    let onRun: () -> Void
+    let onRun: @MainActor @Sendable () -> Void
     /// onAskDisconnect 只是请求确认：真正断开要等页面上的确认框点了「断开连接」。
-    let onAskDisconnect: () -> Void
+    let onAskDisconnect: @MainActor @Sendable () -> Void
 
     @ScaledMetric(relativeTo: .title2) private var dotSize = 10.0
 

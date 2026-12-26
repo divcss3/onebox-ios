@@ -11,10 +11,10 @@ struct PairListView: View {
     let serverTime: Int64
     let orderError: String
     @Binding var dragging: Bool
-    let onEdit: (BinancePair) -> Void
-    let onOrder: (BinancePair) -> Void
-    let onReorder: ([String]) -> Void
-    let onClearOrderError: () -> Void
+    let onEdit: @MainActor @Sendable (BinancePair) -> Void
+    let onOrder: @MainActor @Sendable (BinancePair) -> Void
+    let onReorder: @MainActor @Sendable ([String]) -> Void
+    let onClearOrderError: @MainActor @Sendable () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale

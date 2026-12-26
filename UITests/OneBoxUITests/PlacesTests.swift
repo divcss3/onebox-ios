@@ -1052,9 +1052,11 @@ final class PlacesTests: XCTestCase {
         return app
     }
 
+    @MainActor
     private func root(_ app: XCUIApplication) -> XCUIElement { app.descendants(matching: .any)["tool.places.root"] }
 
     /// loadingPlaceholder 是读取中的骨架；它的标识符既可能是页面上设的，也可能是骨架自己的，两个都认。
+    @MainActor
     private func loadingPlaceholder(_ app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier == 'places.loading' OR identifier == 'loadState.loading'")

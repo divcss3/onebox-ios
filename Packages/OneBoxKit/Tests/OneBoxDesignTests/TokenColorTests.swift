@@ -6,6 +6,7 @@ import UIKit
 
 /// Token 的取值有没有抄对由 `scripts/ios-tokens.test.mjs` 守着；这里守的是另一半：
 /// 同一个 Token 在浅色、深色与「增强对比度」下是不是真的取到了对应的那个值。
+@MainActor
 struct TokenColorTests {
     /// 用字符串写色值：「界面代码不许写十六进制字面量」的守卫连测试代码也管，而这里恰恰要核对具体的值。
     private func hex(_ text: String) -> UInt32 {

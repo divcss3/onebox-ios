@@ -1,4 +1,3 @@
-import Synchronization
 import Testing
 
 @testable import OneBoxTestSupport
@@ -22,19 +21,19 @@ struct ManualClockTests {
     @Test("按期限先后叫醒，不按挂上的先后")
     func wakesInDeadlineOrder() async {
         let clock = ManualClock()
-        let order = Mutex<[Int]>([])
+        let order = Collector<Int>()
         let sleepers = [5, 3, 8].map { seconds in
             Task {
                 try await clock.sleep(for: .seconds(seconds))
-                order.withLock { $0.append(seconds) }
+                order.append(seconds)
             }
         }
         #expect(await clock.waitForSleepers(3))
 
         await clock.advance(by: .seconds(8))
 
-        #expect(await eventually { order.withLock { $0.count } == 3 })
-        #expect(order.withLock { $0 } == [3, 5, 8])
+        #expect(await eventually { order.count == 3 })
+        #expect(order.values == [3, 5, 8])
         for sleeper in sleepers { _ = try? await sleeper.value }
     }
 
@@ -88,18 +87,18 @@ struct ManualClockTests {
     @Test("睡醒后再睡，新的期限从醒来的那一刻算起")
     func aSleeperThatSleepsAgainCountsFromWhereItWoke() async {
         let clock = ManualClock()
-        let rounds = Mutex(0)
+        let rounds = CallCounter()
         let loop = Task {
             for _ in 0..<3 {
                 try await clock.sleep(for: .seconds(1))
-                rounds.withLock { $0 += 1 }
+                rounds.increment()
             }
         }
 
         for expected in 1...3 {
             #expect(await clock.waitForSleepers(1))
             await clock.advance(by: .seconds(1))
-            #expect(await eventually { rounds.withLock { $0 } == expected })
+            #expect(await eventually { rounds.count == expected })
         }
         _ = try? await loop.value
     }

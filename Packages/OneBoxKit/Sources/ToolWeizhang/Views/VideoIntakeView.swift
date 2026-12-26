@@ -147,7 +147,7 @@ struct VideoIntakeView: View {
     }
 
     /// failure 是失败的原因加一个「重试」。
-    private func failure(_ message: String, id: String, retry: @escaping () -> Void) -> some View {
+    private func failure(_ message: String, id: String, retry: @escaping @MainActor @Sendable () -> Void) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(message)
                 .font(Typography.rowDetail)

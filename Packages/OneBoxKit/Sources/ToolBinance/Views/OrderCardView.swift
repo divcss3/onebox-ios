@@ -10,9 +10,9 @@ struct OrderCardView: View {
     let busy: BinanceBusy?
     let activeForm: BinanceOrderEditField?
     let modifyDraft: ModifyOrderDraft?
-    let onCancel: () -> Void
-    let onToggleForm: (BinanceOrderEditField) -> Void
-    let onSubmit: () -> Void
+    let onCancel: @MainActor @Sendable () -> Void
+    let onToggleForm: @MainActor @Sendable (BinanceOrderEditField) -> Void
+    let onSubmit: @MainActor @Sendable () -> Void
 
     static func formAnchorID(_ id: String) -> String { "binance.order.\(id).formAnchor" }
 
@@ -103,7 +103,7 @@ private struct OrderCardMetrics: View {
     let editable: Bool
     let canEdit: Bool
     let activeField: BinanceOrderEditField?
-    let onToggle: (BinanceOrderEditField) -> Void
+    let onToggle: @MainActor @Sendable (BinanceOrderEditField) -> Void
 
     var body: some View {
         metricsGrid

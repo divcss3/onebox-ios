@@ -64,7 +64,7 @@ struct StopLossForm: View {
     @Bindable var draft: StopLossDraft
     let busy: Bool
     let writesBlocked: Bool
-    let onSubmit: () -> Void
+    let onSubmit: @MainActor @Sendable () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {

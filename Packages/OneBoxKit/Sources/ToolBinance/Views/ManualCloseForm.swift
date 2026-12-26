@@ -60,7 +60,7 @@ struct ManualCloseForm: View {
     @Bindable var draft: ManualCloseDraft
     let busy: Bool
     let writesBlocked: Bool
-    let onSubmit: () -> Void
+    let onSubmit: @MainActor @Sendable () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {

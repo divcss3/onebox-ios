@@ -7,7 +7,7 @@ import SwiftUI
 struct RecordListView: View {
     let model: RecordListModel
     /// openProfile 是点「去填写」：打开举报人资料。
-    let openProfile: () -> Void
+    let openProfile: @MainActor @Sendable () -> Void
 
     var body: some View {
         // 外层不要再套标识符：它会把里面总数、刷新、列表、提示的标识符都改成同一个名字，界面测试就找不到它们。

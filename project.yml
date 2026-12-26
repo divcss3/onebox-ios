@@ -15,12 +15,20 @@ configFiles:
 
 settings:
   base:
+    # Xcode 26.6 不会自动把 PRODUCT_NAME 默认成目标名，缺了产物会变成 ".app"。
+    PRODUCT_NAME: "$(TARGET_NAME)"
     SWIFT_VERSION: "6"
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     # 只做 iPhone；iPad 以兼容模式运行。
     TARGETED_DEVICE_FAMILY: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
+  configs:
+    # Xcode 27 在 Debug 构建里默认定义 DEBUG、打开 ENABLE_TESTABILITY，Xcode 26 不打开；App 壳里的 #if DEBUG
+    # （夹具与调试路由）与宿主测试的 `@testable import OneBox` 都要求它们。
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG $(inherited)"
+      ENABLE_TESTABILITY: YES
 
 packages:
   OneBoxKit:
@@ -131,8 +139,13 @@ targets:
       - target: OneBox
       - package: OneBoxKit
         product: OneBoxCore
+      # Xcode 26.6 不会把 App 目标的包依赖头文件路径带给测试目标；导入 OneBox 会牵出 ToolAgent 里的 Markdown 与它的 C 模块。
+      - package: OneBoxKit
+        product: ToolAgent
     settings:
       base:
+        # Xcode 26 不会凭 TEST_HOST 自动把测试包链到宿主 App 上，缺了 BUNDLE_LOADER 链接时找不到 OneBox 里的符号。
+        BUNDLE_LOADER: "$(TEST_HOST)"
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: dev.onebox.app.hostedtests
 

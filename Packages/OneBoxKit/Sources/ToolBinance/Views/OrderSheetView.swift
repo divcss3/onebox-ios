@@ -50,9 +50,9 @@ struct OrderSheetView: View {
     let busy: BinanceBusy?
     let chart: BinanceChartModel
     let cross: BinanceCrossModel
-    let onDismiss: () -> Void
-    let onBuy: () -> Void
-    let onSell: () -> Void
+    let onDismiss: @MainActor @Sendable () -> Void
+    let onBuy: @MainActor @Sendable () -> Void
+    let onSell: @MainActor @Sendable () -> Void
 
     private var pair: BinancePair {
         model.pairs.first { $0.symbol == draft.pair.symbol } ?? draft.pair

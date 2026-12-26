@@ -25,13 +25,13 @@ struct PositionCardView: View {
     let activeForm: BinancePositionForm?
     let manualDraft: ManualCloseDraft?
     let stopLossDraft: StopLossDraft?
-    let onToggleDetails: () -> Void
+    let onToggleDetails: @MainActor @Sendable () -> Void
     let detailsOpen: Bool
-    let onCloseTap: () -> Void
-    let onCloseConfirm: () -> Void
-    let onToggleForm: (BinancePositionForm) -> Void
-    let onSubmitManualClose: () -> Void
-    let onSubmitStopLoss: () -> Void
+    let onCloseTap: @MainActor @Sendable () -> Void
+    let onCloseConfirm: @MainActor @Sendable () -> Void
+    let onToggleForm: @MainActor @Sendable (BinancePositionForm) -> Void
+    let onSubmitManualClose: @MainActor @Sendable () -> Void
+    let onSubmitStopLoss: @MainActor @Sendable () -> Void
 
     private var gauge: BinanceGauge { BinanceGauge.make(position: position) }
     private var idKey: String { position.id }
