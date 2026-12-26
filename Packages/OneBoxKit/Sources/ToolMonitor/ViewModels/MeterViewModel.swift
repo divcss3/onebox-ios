@@ -41,6 +41,8 @@ public final class MeterViewModel {
     public private(set) var bars: Bars?
 
     let api: any MeterAPI
+    /// device 决定读 Linux 还是 Windows 的插座；统计彼此独立。
+    public let device: MeterDevice
     private let clock: any Clock<Duration>
     private let timeZone: TimeZone
     /// generation 每换一次口径或月份加一。请求在途时换了选择，它的答案就不能显示成现在这个选择的：
@@ -77,8 +79,12 @@ public final class MeterViewModel {
     @ObservationIgnored private var statusPolling: PollingLoop?
     @ObservationIgnored private var usagePolling: PollingLoop?
 
-    public init(api: any MeterAPI, clock: any Clock<Duration> = ContinuousClock(), timeZone: TimeZone = .current) {
+    public init(
+        api: any MeterAPI, device: MeterDevice = .linux, clock: any Clock<Duration> = ContinuousClock(),
+        timeZone: TimeZone = .current
+    ) {
         self.api = api
+        self.device = device
         self.clock = clock
         self.timeZone = timeZone
     }
@@ -170,7 +176,7 @@ public final class MeterViewModel {
 
     private func fetchStatus() async -> (any Error)? {
         do {
-            let answer = try await api.status()
+            let answer = try await api.status(device: device)
             // 轮询被停下后，在途的请求即使照常回来（传输层不一定因取消而抛错），答案也不再落到页面上。
             if Task.isCancelled { return nil }
             if status != answer { status = answer }
@@ -184,7 +190,7 @@ public final class MeterViewModel {
 
     private func fetchPower(since: Int?, base: [PowerPoint]) async -> (any Error)? {
         do {
-            let answer = try await api.power(since: since)
+            let answer = try await api.power(since: since, device: device)
             if Task.isCancelled { return nil }
             let end = answer.now - answer.now % Electricity.powerStep
             let merged = Electricity.mergePower(
@@ -272,7 +278,7 @@ public final class MeterViewModel {
             let wantedMonth = wantedBy == .day ? month : nil
             let answer: Usage
             do {
-                answer = try await api.usage(by: wantedBy, month: wantedMonth)
+                answer = try await api.usage(by: wantedBy, month: wantedMonth, device: device)
             } catch is CancellationError {
                 return
             } catch {

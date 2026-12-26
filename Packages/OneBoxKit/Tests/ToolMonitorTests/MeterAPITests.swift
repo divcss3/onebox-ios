@@ -27,7 +27,7 @@ struct CaseMeterAPITests {
         h.transport.stub(
             "GET", "/api/meter/status",
             .bytes(try Fixture.data("monitor/meter-status.json"), contentType: "application/json"))
-        let status = try await LiveMeterAPI(client: h.api).status()
+        let status = try await LiveMeterAPI(client: h.api).status(device: .linux)
         #expect(status.clients == 1)
         let sent = try #require(h.transport.lastRequest)
         #expect(sent.method == "GET")
@@ -39,7 +39,7 @@ struct CaseMeterAPITests {
     func readsAWholePowerCurve() async throws {
         let h = APIHarness()
         h.transport.stub("GET", "/api/meter/power", .ok(["step": 60, "now": 1000, "points": []]))
-        _ = try await LiveMeterAPI(client: h.api).power(since: nil)
+        _ = try await LiveMeterAPI(client: h.api).power(since: nil, device: .linux)
         let sent = try #require(h.transport.lastRequest)
         #expect(sent.path == "/api/meter/power")
         #expect(sent.query == nil)
@@ -49,7 +49,7 @@ struct CaseMeterAPITests {
     func readsAnIncrement() async throws {
         let h = APIHarness()
         h.transport.stub("GET", "/api/meter/power", .ok(["step": 60, "now": 2000, "points": []]))
-        _ = try await LiveMeterAPI(client: h.api).power(since: 1_796_695_140)
+        _ = try await LiveMeterAPI(client: h.api).power(since: 1_796_695_140, device: .linux)
         #expect(try #require(h.transport.lastRequest).query == "since=1796695140")
     }
 
@@ -62,10 +62,10 @@ struct CaseMeterAPITests {
                 "by": "day", "month": "2026-11", "from": "2026-01", "to": "2026-12", "today": "2026-12-08", "rows": [],
             ]))
         let api = LiveMeterAPI(client: h.api)
-        _ = try await api.usage(by: .day, month: nil)
+        _ = try await api.usage(by: .day, month: nil, device: .linux)
         #expect(try #require(h.transport.lastRequest).path == "/api/meter/usage")
         #expect(try #require(h.transport.lastRequest).query == "by=day")
-        _ = try await api.usage(by: .day, month: "2026-11")
+        _ = try await api.usage(by: .day, month: "2026-11", device: .linux)
         #expect(try #require(h.transport.lastRequest).query == "by=day&month=2026-11")
     }
 
@@ -76,10 +76,37 @@ struct CaseMeterAPITests {
             "GET", "/api/meter/usage",
             .ok(["by": "month", "month": "", "from": "2026-01", "to": "2026-12", "today": "2026-12-08", "rows": []]))
         let api = LiveMeterAPI(client: h.api)
-        _ = try await api.usage(by: .month, month: nil)
+        _ = try await api.usage(by: .month, month: nil, device: .linux)
         #expect(try #require(h.transport.lastRequest).query == "by=month")
-        _ = try await api.usage(by: .month, month: "2026-11")
+        _ = try await api.usage(by: .month, month: "2026-11", device: .linux)
         #expect(try #require(h.transport.lastRequest).query == "by=month")
+    }
+
+    @Test("Windows 插座带 device=windows，Linux 的地址保持原样")
+    func readsTheWindowsPlug() async throws {
+        let h = APIHarness()
+        h.transport.stub(
+            "GET", "/api/meter/status",
+            .bytes(try Fixture.data("monitor/meter-status.json"), contentType: "application/json"))
+        h.transport.stub("GET", "/api/meter/power", .ok(["step": 60, "now": 1000, "points": []]))
+        h.transport.stub(
+            "GET", "/api/meter/usage",
+            .ok([
+                "by": "day", "month": "2026-12", "from": "2026-01", "to": "2026-12", "today": "2026-12-08", "rows": [],
+            ]))
+        let api = LiveMeterAPI(client: h.api)
+        _ = try await api.status(device: .windows)
+        #expect(try #require(h.transport.lastRequest).query == "device=windows")
+        _ = try await api.power(since: nil, device: .windows)
+        #expect(try #require(h.transport.lastRequest).query == "device=windows")
+        _ = try await api.power(since: 1_796_695_140, device: .windows)
+        #expect(try #require(h.transport.lastRequest).query == "since=1796695140&device=windows")
+        _ = try await api.usage(by: .day, month: nil, device: .windows)
+        #expect(try #require(h.transport.lastRequest).query == "by=day&device=windows")
+        _ = try await api.usage(by: .day, month: "2026-12", device: .windows)
+        #expect(try #require(h.transport.lastRequest).query == "by=day&month=2026-12&device=windows")
+        _ = try await api.usage(by: .month, month: nil, device: .windows)
+        #expect(try #require(h.transport.lastRequest).query == "by=month&device=windows")
     }
 
     @Test("服务器拒绝时抛它的原话，由页面就地展示")
@@ -89,7 +116,7 @@ struct CaseMeterAPITests {
             "GET", "/api/meter/usage",
             .apiFailure(status: 400, message: "month 必须是 2026-01 到 2026-12 之间的月份，写成 YYYY-MM"))
         do {
-            _ = try await LiveMeterAPI(client: h.api).usage(by: .day, month: "2020-01")
+            _ = try await LiveMeterAPI(client: h.api).usage(by: .day, month: "2020-01", device: .linux)
             Issue.record("应当抛错")
         } catch let error as ApiError {
             #expect(error.status == 400)

@@ -20,11 +20,22 @@ public struct MonitorRootView: View {
     }
 }
 
-/// MonitorPage 是整页：顶部状态胶囊（点开服务器规格）、读取失败与过期提示，然后是核心状态、趋势详情与环境能耗；
-/// 电源在导航栏右侧。页面骨架只关心「读到过没有」、失败原因与选中的趋势指标；每秒一变的读数与曲线由各节自己读。
+/// MonitorHost 是监控页顶部的两个主机标签。
+enum MonitorHost: String, CaseIterable, Hashable {
+    case linux
+    case windows
+}
+
+/// MonitorPage 是整页：顶部主机标签、Linux 的状态胶囊（点开服务器规格）、读取失败与过期提示，然后是核心状态、趋势详情与环境能耗；
+/// Windows 的页面由 `WindowsMonitorContent` 自己摆。电源在导航栏右侧，随主机切换。
 private struct MonitorPage: View {
     @State private var model: MonitorViewModel
     @State private var powerModel: PowerViewModel
+    @State private var windowsModel: WindowsViewModel
+    @State private var windowsPower: WindowsPowerViewModel
+    @State private var host: MonitorHost = .linux
+    /// pageRunning 记下页面现在是否看得见（当前标签、前台）；看不见时两个主机都暂停轮询。
+    @State private var pageRunning = false
     @State private var metric: MetricId = .cpu
     @State private var specsOpen = false
     private let caseAPI: any CaseAPI
@@ -35,42 +46,109 @@ private struct MonitorPage: View {
         let api = LiveMonitorAPI(client: context.api)
         _model = State(initialValue: MonitorViewModel(api: api))
         _powerModel = State(initialValue: PowerViewModel(api: api, context: context))
+        _windowsModel = State(initialValue: WindowsViewModel(api: api))
+        _windowsPower = State(initialValue: WindowsPowerViewModel(api: api, context: context))
         caseAPI = api
         meterAPI = LiveMeterAPI(client: context.api)
         self.context = context
     }
 
+    private func hostTitle(_ value: MonitorHost) -> String {
+        switch value {
+        case .linux:
+            if let hostname = model.snapshot?.host.hostname {
+                WindowsMessages.linuxWithName(hostname)
+            } else {
+                WindowsMessages.linux
+            }
+        case .windows:
+            WindowsMessages.windows
+        }
+    }
+
+    private func activate(_ target: MonitorHost) {
+        switch target {
+        case .linux: model.activate()
+        case .windows: windowsModel.activate()
+        }
+    }
+
+    private func deactivate(_ target: MonitorHost) {
+        switch target {
+        case .linux: model.deactivate()
+        case .windows: windowsModel.deactivate()
+        }
+    }
+
     var body: some View {
         PageScaffold {
-            MachinePillView(model: model) { specsOpen = true }
-            FailureBannerView(model: model)
-            if !model.hasSnapshot, model.failure.isEmpty { MonitorPlaceholder() }
-            if model.hasSnapshot {
-                StaleNoteView(model: model)
-                VStack(alignment: .leading, spacing: Spacing.md) {
-                    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                        GroupedHeader(MonitorMessages.overviewTitle)
-                            .accessibilityIdentifier("monitor.overviewHeader")
-                        Spacer(minLength: Spacing.sm)
-                        LiveBadgeView(isLive: model.range == .live)
+            SegmentedChoice(
+                label: WindowsMessages.hostLabel, options: MonitorHost.allCases, selection: $host,
+                title: hostTitle, identifier: "monitor.host")
+            if host == .linux {
+                MachinePillView(model: model) { specsOpen = true }
+                FailureBannerView(model: model)
+                if !model.hasSnapshot, model.failure.isEmpty { MonitorPlaceholder() }
+                if model.hasSnapshot {
+                    StaleNoteView(model: model)
+                    VStack(alignment: .leading, spacing: Spacing.md) {
+                        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                            GroupedHeader(MonitorMessages.overviewTitle)
+                                .accessibilityIdentifier("monitor.overviewHeader")
+                            Spacer(minLength: Spacing.sm)
+                            LiveBadgeView(isLive: model.range == .live)
+                        }
+                        OverviewSectionView(snapshot: model.snapshot, metric: $metric)
                     }
-                    OverviewSectionView(model: model, metric: $metric)
+                    TrendSectionView(model: model, metric: $metric)
+                    EnvironmentSectionView(meterAPI: meterAPI, caseAPI: caseAPI)
                 }
-                TrendSectionView(model: model, metric: $metric)
-                EnvironmentSectionView(meterAPI: meterAPI, caseAPI: caseAPI)
+            } else {
+                WindowsMonitorContent(model: windowsModel, meterAPI: meterAPI, caseAPI: caseAPI)
             }
         }
         .sheet(isPresented: $specsOpen) {
-            ServerSpecsSheet(model: model)
+            SpecsSheetView(
+                title: MonitorMessages.specsTitle, rows: model.snapshot.map(MonitorPresentation.specs) ?? [],
+                identifierPrefix: "monitor.specs.row.")
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                PowerToolbarView(model: powerModel)
+                if host == .linux {
+                    PowerToolbarView(model: powerModel)
+                } else {
+                    WindowsPowerToolbarView(statusModel: windowsModel, model: windowsPower)
+                }
             }
         }
-        .refreshable { await model.refresh() }
-        // 只在看得见的时候干活：被别的标签盖住或 App 进了后台就歇着，回来补读一次；整个页面被换掉时视图模型随之释放，轮询跟着停。
-        .onToolRunning(start: { model.start() }, pause: { model.pause() }, resume: { model.resume() })
+        .refreshable {
+            if host == .linux {
+                await model.refresh()
+            } else {
+                await windowsModel.refresh()
+            }
+        }
+        // 只在看得见的时候干活：被别的标签盖住或 App 进了后台就歇着，回来补读一次；
+        // 切到另一个主机标签时暂停旧主机的轮询，切回来立刻补读。
+        .onToolRunning(
+            start: {
+                pageRunning = true
+                activate(host)
+            },
+            pause: {
+                pageRunning = false
+                deactivate(host)
+            },
+            resume: {
+                pageRunning = true
+                activate(host)
+            }
+        )
+        .onChange(of: host) { previous, next in
+            guard pageRunning else { return }
+            deactivate(previous)
+            activate(next)
+        }
     }
 }
 
@@ -128,7 +206,7 @@ private struct MachinePillView: View {
 }
 
 /// LiveBadgeView 是「核心状态」标题右边的实时标记：切到非实时范围时变淡。
-private struct LiveBadgeView: View {
+struct LiveBadgeView: View {
     let isLive: Bool
 
     var body: some View {
@@ -147,20 +225,18 @@ private struct LiveBadgeView: View {
     }
 }
 
-/// ServerSpecsSheet 是顶部状态胶囊点开的「服务器规格」弹层：七行读数的名称与值。
-private struct ServerSpecsSheet: View {
-    let model: MonitorViewModel
+/// SpecsSheetView 是顶部状态胶囊点开的规格弹层：Linux 是「服务器规格」七行，Windows 是「Windows 规格」八行。
+struct SpecsSheetView: View {
+    let title: String
+    let rows: [SpecRow]
+    let identifierPrefix: String
     @Environment(\.dismiss) private var dismiss
-
-    private var rows: [SpecRow] {
-        model.snapshot.map(MonitorPresentation.specs) ?? []
-    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
-                    if model.snapshot != nil {
+                    if !rows.isEmpty {
                         OneBoxCard {
                             VStack(spacing: 0) {
                                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
@@ -178,7 +254,7 @@ private struct ServerSpecsSheet: View {
                                     }
                                     .padding(.vertical, Spacing.sm)
                                     .accessibilityElement(children: .combine)
-                                    .accessibilityIdentifier("monitor.specs.row.\(row.id)")
+                                    .accessibilityIdentifier(identifierPrefix + row.id)
                                 }
                             }
                         }
@@ -187,7 +263,7 @@ private struct ServerSpecsSheet: View {
                 .padding(Spacing.lg)
             }
             .background(.canvas)
-            .navigationTitle(MonitorMessages.specsTitle)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

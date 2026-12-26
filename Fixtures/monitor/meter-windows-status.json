@@ -1,0 +1,1 @@
+{"code":0,"message":"ok","data":{"listening":true,"address":"0.0.0.0:1883","listen_error":"","clients":1,"reading":{"power":62.4,"voltage":228.1,"current":0.274,"energy":200.5,"age":2},"today":"2026-12-08","today_kwh":0.735,"month_kwh":8.421}}

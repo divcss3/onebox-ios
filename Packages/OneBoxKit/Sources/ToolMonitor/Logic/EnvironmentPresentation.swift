@@ -27,6 +27,15 @@ public struct EnvironmentSummary: Equatable, Sendable {
     public let humiditySub: String
 }
 
+/// WindowsMeterSummary 是 Windows 主机下三格摘要（实时功率、今日用电、本月用电）要写的字。
+public struct WindowsMeterSummary: Equatable, Sendable {
+    public let power: String
+    public let powerSub: String
+    public let powerTone: NoteTone
+    public let today: String
+    public let month: String
+}
+
 /// EnvironmentPresentation 把插座与机箱的读数整理成「环境与能耗」上要写的字，逐条对应 Web 的 `EnvironmentSection.vue`。
 public enum EnvironmentPresentation {
     public static func summary(status: MeterStatus?, caseReading: CaseReading?) -> EnvironmentSummary {
@@ -46,6 +55,18 @@ public enum EnvironmentPresentation {
             power: power, powerSub: MonitorMessages.envToday(today), powerTone: powerTone,
             temperature: temperature, temperatureSub: temperatureSub,
             humidity: humidity, humiditySub: humiditySub)
+    }
+
+    /// windowsSummary 是 Windows 主机的三格：实时功率（副标题今日用电）、今日用电与本月用电。
+    public static func windowsSummary(status: MeterStatus?) -> WindowsMeterSummary {
+        let reading = status?.reading
+        let power = reading.map { Electricity.formatWatts($0.power) } ?? Format.noFigure
+        let today = status.map { Electricity.formatKWh($0.todayKWh) } ?? Format.noFigure
+        let month = status.map { Electricity.formatKWh($0.monthKWh) } ?? Format.noFigure
+        let powerTone = status.map { Electricity.describeMeter($0).tone } ?? .idle
+        return WindowsMeterSummary(
+            power: power, powerSub: MonitorMessages.envToday(today), powerTone: powerTone, today: today,
+            month: month)
     }
 
     /// shownMeterNote 是摘要下面要写的一行插座状态：插座正常连着时数字本身就是答案，只有没开、断开或出错才补一行说明。

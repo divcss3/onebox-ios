@@ -2,11 +2,24 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
+/// TrendSource 是趋势区要从视图模型读的东西：Linux 与 Windows 的视图模型各有一份同样的曲线状态。
+@MainActor
+protocol TrendSource: AnyObject {
+    var snapshot: Snapshot? { get }
+    var hasHistory: Bool { get }
+    var range: HistoryRange { get }
+    var labels: [String] { get }
+    var trends: [TrendData] { get }
+    @discardableResult func select(_ next: HistoryRange) -> Task<Void, Never>
+}
+
+extension MonitorViewModel: TrendSource {}
+
 /// TrendSectionView 是「趋势详情」：一张卡里切换 CPU、内存、网络、磁盘，图例旁边是时间范围，
 /// 下面是随指标变化的补充（各核心、内存三段与交换区、累计流量、磁盘读写与分区）。
 /// 它自己读视图模型里的曲线与范围：读数每秒变而曲线只在横轴或点变了才重算，页面骨架重画时这一节不跟着重画。
 struct TrendSectionView: View {
-    let model: MonitorViewModel
+    let model: any TrendSource
     @Binding var metric: MetricId
     /// selectedLabel 是点中的那一格的时刻：图例的数值换成那一格的读数，再点同一处取消。
     /// 记时刻而不是格子的序号：实时图每秒向左滑一格，序号不变的话选中的点会悄悄换成另一个时刻。

@@ -3,6 +3,12 @@ import Foundation
 // 本文件是 `GET /api/meter/status`、`/power`、`/usage` 的线上形状，字段与 Web `meterTypes.ts`、后端 `meter/module.go`、`store.go` 逐项一致；
 // `CodingKeys` 都显式写出。电量由独立的 meter 工具提供，页面却长在服务器监控里：监控页是看这台机器的地方，插座量的正是它的功耗。
 
+/// MeterDevice 是统计的是哪一个插座：Linux 服务器插座或 Windows 主机插座，也是接口 `?device=` 的取值。
+public enum MeterDevice: String, Sendable, CaseIterable, Equatable {
+    case linux
+    case windows
+}
+
 /// MeterReading 是插座最近一次上报的读数；插座没报的量是 nil。
 public struct MeterReading: Decodable, Sendable, Equatable {
     /// power 是瓦。

@@ -2,26 +2,46 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// EnvironmentSectionView 是「环境与能耗」：三格摘要（实时功率与今日、机箱温湿度）常显，
-/// 有异常时下面写状态行与失败提示，再一张卡片在「功率 (12h) / 用电统计 / 机箱温湿度」之间切换。
+/// EnvironmentSectionView 是「环境与能耗」：三格摘要（Linux 是实时功率、机箱温湿度；Windows 是实时功率、今日用电、本月用电）常显，
+/// 有异常时下面写状态行与失败提示，再一张卡片在「功率 (12h) / 用电统计 / 机箱温湿度」之间切换（Windows 没有机箱温湿度）。
 /// 它出现时才开始轮询（页面切走或进后台就暂停），离开页面随之释放。
 struct EnvironmentSectionView: View {
     @State private var meter: MeterViewModel
     @State private var caseModel: CaseViewModel
     @State private var tab: EnvironmentTab = .power
+    let device: MeterDevice
 
-    init(meterAPI: any MeterAPI, caseAPI: any CaseAPI) {
-        _meter = State(initialValue: MeterViewModel(api: meterAPI))
+    init(meterAPI: any MeterAPI, caseAPI: any CaseAPI, device: MeterDevice = .linux) {
+        _meter = State(initialValue: MeterViewModel(api: meterAPI, device: device))
         _caseModel = State(initialValue: CaseViewModel(api: caseAPI))
+        self.device = device
+    }
+
+    private var isWindows: Bool { device == .windows }
+
+    /// shownTab 在 Windows 下不认机箱温湿度这一页：即便状态因视图复用停在它上面也回到功率。
+    private var shownTab: EnvironmentTab {
+        isWindows && tab == .temp ? .power : tab
+    }
+
+    private var tabs: [EnvironmentTab] {
+        isWindows ? [.power, .energy] : EnvironmentTab.allCases
+    }
+
+    private var tabBinding: Binding<EnvironmentTab> {
+        Binding(get: { shownTab }, set: { tab = $0 })
     }
 
     var body: some View {
-        let summary = EnvironmentPresentation.summary(
-            status: meter.status, caseReading: caseModel.latestReading)
         VStack(alignment: .leading, spacing: Spacing.md) {
             GroupedHeader(MonitorMessages.environmentTitle)
                 .accessibilityIdentifier("monitor.envHeader")
-            summaryCard(summary)
+            if isWindows {
+                windowsSummaryCard(EnvironmentPresentation.windowsSummary(status: meter.status))
+            } else {
+                summaryCard(
+                    EnvironmentPresentation.summary(status: meter.status, caseReading: caseModel.latestReading))
+            }
             notes
             failures
             tabCard
@@ -31,15 +51,15 @@ struct EnvironmentSectionView: View {
         .onToolRunning(
             start: {
                 meter.start()
-                caseModel.start()
+                if !isWindows { caseModel.start() }
             },
             pause: {
                 meter.pause()
-                caseModel.pause()
+                if !isWindows { caseModel.pause() }
             },
             resume: {
                 meter.resume()
-                caseModel.resume()
+                if !isWindows { caseModel.resume() }
             })
     }
 
@@ -63,6 +83,26 @@ struct EnvironmentSectionView: View {
         .accessibilityIdentifier("monitor.env.summaryCard")
     }
 
+    private func windowsSummaryCard(_ summary: WindowsMeterSummary) -> some View {
+        OneBoxCard(padded: false) {
+            HStack(alignment: .top, spacing: 0) {
+                SummaryCell(
+                    title: MonitorMessages.envRealtimePower, tone: summary.powerTone, value: summary.power,
+                    sub: summary.powerSub, identifier: "monitor.env.summary.power")
+                verticalDivider
+                SummaryCell(
+                    title: WindowsMessages.envTodayUsage, value: summary.today,
+                    sub: WindowsMessages.envTodayTotal, identifier: "monitor.env.summary.today")
+                verticalDivider
+                SummaryCell(
+                    title: WindowsMessages.envMonthUsage, value: summary.month,
+                    sub: WindowsMessages.envMonthTotal, identifier: "monitor.env.summary.month")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("monitor.env.summaryCard")
+    }
+
     private var verticalDivider: some View {
         Rectangle()
             .fill(Token.line)
@@ -72,7 +112,7 @@ struct EnvironmentSectionView: View {
     }
 
     @ViewBuilder private var notes: some View {
-        if let note = caseModel.note {
+        if !isWindows, let note = caseModel.note {
             StatusNoteView(note: note, identifier: "monitor.case.note")
         }
         if let note = EnvironmentPresentation.shownMeterNote(meter.status) {
@@ -91,7 +131,7 @@ struct EnvironmentSectionView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("monitor.meter.failure")
         }
-        if !caseModel.failure.isEmpty {
+        if !isWindows, !caseModel.failure.isEmpty {
             InlineAlert(
                 title: caseModel.hasHistory ? CaseMessages.refreshFailureTitle : CaseMessages.loadFailureTitle,
                 message: CaseMessages.retryNote(caseModel.failure)
@@ -107,15 +147,17 @@ struct EnvironmentSectionView: View {
         OneBoxCard {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 SegmentedChoice(
-                    label: MonitorMessages.envTabLabel, options: EnvironmentTab.allCases, selection: $tab,
+                    label: MonitorMessages.envTabLabel, options: tabs, selection: tabBinding,
                     title: \.label, identifier: "monitor.env.tab")
-                switch tab {
+                switch shownTab {
                 case .power:
                     EnvironmentPowerTabView(meter: meter)
                 case .energy:
                     EnvironmentEnergyTabView(meter: meter)
                 case .temp:
-                    EnvironmentTempTabView(model: caseModel)
+                    if !isWindows {
+                        EnvironmentTempTabView(model: caseModel)
+                    }
                 }
             }
         }

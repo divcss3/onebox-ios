@@ -5,11 +5,11 @@ import SwiftUI
 /// OverviewSectionView 是「核心状态」：CPU、内存、网络、磁盘四张可点的概览卡。
 /// 点哪张卡，下面的趋势就切到哪一项。自己读视图模型里的读数，这样每秒一次的刷新只重算这一节。
 struct OverviewSectionView: View {
-    let model: MonitorViewModel
+    let snapshot: Snapshot?
     @Binding var metric: MetricId
 
     var body: some View {
-        if let snapshot = model.snapshot {
+        if let snapshot {
             content(snapshot)
         }
     }

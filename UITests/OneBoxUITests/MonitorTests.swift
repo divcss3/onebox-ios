@@ -782,6 +782,274 @@ final class MonitorTests: XCTestCase {
         XCTAssertGreaterThan(before - chart.frame.midY, 50, "从图上快速上滑，页面要跟着滚动")
     }
 
+    // MARK: Windows 主机
+
+    @MainActor
+    func testWindowsHostShowsStatusOverviewTrendsAndPlug() {
+        let app = launch(.light)
+        switchToWindows(in: app)
+        let pill = item("monitor.machine", in: app)
+        XCTAssertTrue(pill.waitForExistence(timeout: 12))
+        XCTAssertEqual(
+            pill.label, "Windows 规格：DEV-PC · 在线 7 小时 22 分钟 · Windows 11 Pro 23H2",
+            "Windows 状态胶囊写明主机名、在线时长与系统")
+
+        let cpu = item("monitor.card.cpu", in: app)
+        XCTAssertTrue(cpu.label.contains("23.4%"))
+        XCTAssertTrue(cpu.label.contains("8C / 16T"))
+        XCTAssertTrue(cpu.label.contains("正常"))
+        XCTAssertFalse(cpu.label.contains("°C"), "Windows 读不到 CPU 温度，不画出温度胶囊")
+        let memory = item("monitor.card.memory", in: app)
+        XCTAssertTrue(memory.label.contains("37.5%"))
+        XCTAssertTrue(memory.label.contains("12.0 / 32.0 GB"))
+        XCTAssertTrue(memory.label.contains("缓存 4.0 GB"))
+        XCTAssertTrue(memory.label.contains("Swap 12.5%"))
+        let disk = item("monitor.card.disk", in: app)
+        XCTAssertEqual(disk.label, "磁盘，40.0%，分区 C:，32 IOPS")
+        attachScreenshot("monitor-windows-online-light-standard")
+
+        let chart = item("monitor.trend.chart", in: app)
+        reveal(chart, in: app)
+        XCTAssertTrue(chart.waitForExistence(timeout: 8))
+        XCTAssertTrue(chart.label.contains("CPU 使用率趋势（最近 5 分钟）"), chart.label)
+        attachScreenshot("monitor-windows-trends-light-standard")
+
+        let powerSummary = item("monitor.env.summary.power", in: app)
+        reveal(powerSummary, in: app)
+        XCTAssertTrue(powerSummary.label.contains("实时功率"))
+        XCTAssertTrue(powerSummary.label.contains("62.4 W"))
+        XCTAssertTrue(powerSummary.label.contains("今日 0.735 kWh"))
+        let todaySummary = item("monitor.env.summary.today", in: app)
+        XCTAssertTrue(todaySummary.label.contains("今日用电"))
+        XCTAssertTrue(todaySummary.label.contains("0.735 kWh"))
+        XCTAssertTrue(todaySummary.label.contains("今日累计"))
+        let monthSummary = item("monitor.env.summary.month", in: app)
+        XCTAssertTrue(monthSummary.label.contains("本月用电"))
+        XCTAssertTrue(monthSummary.label.contains("8.421 kWh"))
+        XCTAssertTrue(monthSummary.label.contains("本月累计"))
+        XCTAssertFalse(item("monitor.env.summary.temp", in: app).exists, "Windows 没有机箱温度")
+        XCTAssertFalse(item("monitor.env.summary.humidity", in: app).exists, "Windows 没有机箱湿度")
+        let tabs = app.segmentedControls["monitor.env.tab"]
+        reveal(tabs, in: app)
+        XCTAssertEqual(tabs.buttons.allElementsBoundByIndex.map(\.label), ["功率 (12h)", "用电统计"])
+        let live = item("monitor.env.power.live", in: app)
+        let peak = item("monitor.env.power.peak", in: app)
+        XCTAssertTrue(live.label.contains("62.4 W"))
+        XCTAssertTrue(peak.label.contains("峰值 70.0 W"), peak.label)
+        XCTAssertEqual(item("monitor.env.power.month", in: app).label, "本月 8.421 kWh")
+        attachScreenshot("monitor-windows-environment-light-standard")
+
+        openTab("用电统计", in: app)
+        let energy = item("monitor.env.energy.chart", in: app)
+        reveal(energy, in: app)
+        XCTAssertTrue(energy.waitForExistence(timeout: 8))
+        XCTAssertTrue(energy.label.contains("2026 年 12 月每天的用电量，合计 0.735 kWh"), energy.label)
+        XCTAssertEqual(item("monitor.env.energy.total", in: app).label, "合计 0.735 kWh")
+        attachScreenshot("monitor-windows-usage-light-standard")
+    }
+
+    @MainActor
+    func testWindowsHostDark() {
+        let app = launch(.dark)
+        switchToWindows(in: app)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        attachScreenshot("monitor-windows-online-dark-standard")
+        reveal(item("monitor.env.summaryCard", in: app), in: app)
+        attachScreenshot("monitor-windows-environment-dark-standard")
+    }
+
+    @MainActor
+    func testWindowsOfflineShowsLastDataAndKeepsPlugStatistics() {
+        let app = launch(.light, scenario: "windows-offline")
+        switchToWindows(in: app)
+        let pill = item("monitor.machine", in: app)
+        XCTAssertTrue(pill.waitForExistence(timeout: 12))
+        XCTAssertEqual(pill.label, "Windows 规格：DEV-PC · 离线 · 上次上报 2 分钟 5 秒前")
+        let offline = item("monitor.windows.offline", in: app)
+        XCTAssertTrue(offline.exists)
+        XCTAssertTrue(offline.label.contains("Windows 当前离线"), offline.label)
+        XCTAssertTrue(offline.label.contains("2 分钟 5 秒前最后一次上报的数据"), offline.label)
+        XCTAssertTrue(item("monitor.card.cpu", in: app).exists, "离线时仍保留最后一份读数")
+        XCTAssertEqual(item("monitor.windows.lastReading", in: app).label, "最后读数")
+        XCTAssertFalse(item("monitor.liveBadge", in: app).exists, "离线时不写实时更新")
+
+        let powerSummary = item("monitor.env.summary.power", in: app)
+        reveal(powerSummary, in: app)
+        XCTAssertTrue(powerSummary.label.contains("62.4 W"), "插座由插座自己上报，离线时照常显示")
+        XCTAssertTrue(app.segmentedControls["monitor.env.tab"].buttons["用电统计"].exists)
+        attachScreenshot("monitor-windows-offline-light-standard")
+    }
+
+    @MainActor
+    func testWindowsNeverReportedShowsGuideAndPlug() {
+        let app = launch(.light, scenario: "windows-never")
+        switchToWindows(in: app)
+        let statusPill = item("monitor.windows.status", in: app)
+        XCTAssertTrue(statusPill.waitForExistence(timeout: 12))
+        XCTAssertEqual(statusPill.label, "主力机 · 尚未连接")
+        let channel = item("monitor.windows.channel", in: app)
+        XCTAssertTrue(channel.exists)
+        XCTAssertTrue(channel.label.contains("还没有打开 Windows 上报端口"), channel.label)
+        XCTAssertTrue(channel.label.contains("系统管理 → Windows 主机"), channel.label)
+        let never = item("monitor.windows.never", in: app)
+        XCTAssertTrue(never.exists)
+        XCTAssertTrue(never.label.contains("还没有收到 Windows 上报"), never.label)
+        XCTAssertTrue(never.label.contains("在这台 Windows 上安装并启动 OneBox Windows 程序"), never.label)
+        XCTAssertFalse(item("monitor.overview", in: app).exists, "从没上报过时不摆出概览卡")
+        XCTAssertFalse(item("monitor.machine", in: app).exists, "没有读数时点不开规格")
+
+        let powerSummary = item("monitor.env.summary.power", in: app)
+        reveal(powerSummary, in: app)
+        XCTAssertTrue(powerSummary.label.contains("62.4 W"), "Windows 插座的电量仍可查看")
+        let tabs = app.segmentedControls["monitor.env.tab"]
+        XCTAssertEqual(tabs.buttons.allElementsBoundByIndex.map(\.label), ["功率 (12h)", "用电统计"])
+        attachScreenshot("monitor-windows-never-light-standard")
+    }
+
+    @MainActor
+    func testWindowsSpecsSheetShowsEveryRow() {
+        let app = launch(.light)
+        switchToWindows(in: app)
+        let machine = item("monitor.machine", in: app)
+        XCTAssertTrue(machine.waitForExistence(timeout: 12))
+        tapWhenSettled(machine)
+        XCTAssertTrue(app.navigationBars["Windows 规格"].waitForExistence(timeout: 5))
+        let rows: [(String, String)] = [
+            ("hostname", "DEV-PC"),
+            ("os", "Windows 11 Pro 23H2"),
+            ("kernel", "10.0.22631"),
+            ("cpu", "8 物理核心 / 16 逻辑核心"),
+            ("memory", "32.0 GB + 8.0 GB 虚拟内存"),
+            ("mount", "C: · 500.0 GB（已用 200.0 GB）"),
+            ("uptime", "7 小时 22 分钟"),
+            ("agent", "0.1.0"),
+        ]
+        for (id, value) in rows {
+            let row = item("monitor.specs.row.\(id)", in: app)
+            XCTAssertTrue(row.exists, "Windows 规格弹层里要有 \(id)")
+            XCTAssertTrue(row.label.contains(value), "\(id): \(row.label)")
+        }
+        attachScreenshot("monitor-windows-specs-light-standard")
+        tapWhenSettled(app.navigationBars["Windows 规格"].buttons["完成"])
+        XCTAssertFalse(app.navigationBars["Windows 规格"].exists)
+    }
+
+    @MainActor
+    func testWindowsPowerSheetAsksBeforeShutdown() {
+        let app = launch(.light)
+        switchToWindows(in: app)
+        let power = windowsPowerButton(in: app)
+        XCTAssertEqual(power.label, "Windows 电源操作")
+        tapWhenSettled(power)
+        XCTAssertTrue(app.navigationBars["Windows 电源管理"].waitForExistence(timeout: 5))
+        XCTAssertEqual(item("monitor.windows.power.description", in: app).label, "DEV-PC · 请确认操作")
+        XCTAssertTrue(app.buttons["重启 Windows"].exists)
+        XCTAssertTrue(app.buttons["关闭 Windows"].exists)
+        XCTAssertFalse(app.buttons["开机 / 唤醒 Windows"].exists)
+        attachScreenshot("monitor-windows-power-sheet-light-standard")
+
+        tapWhenSettled(app.buttons["关闭 Windows"])
+        let box = alert(app)
+        XCTAssertTrue(box.staticTexts["关闭 Windows？"].exists)
+        XCTAssertFalse(item("toast.success", in: app).exists, "还没在弹窗里确认，不发请求")
+        tapWhenSettled(box.buttons["取消"])
+        XCTAssertFalse(box.exists)
+        XCTAssertFalse(item("toast.success", in: app).exists, "取消了就没有发过请求")
+
+        tapWhenSettled(app.buttons["关闭 Windows"])
+        tapWhenSettled(alert(app).buttons["关闭 Windows"])
+        XCTAssertTrue(
+            waitForToast("success", containing: "已发出关机请求，Windows 下次上报时会收到并执行", in: app))
+        XCTAssertFalse(item("toast.error", in: app).exists)
+        XCTAssertTrue(waitForDisappearance(of: app.navigationBars["Windows 电源管理"]), "收下后弹层收起")
+        attachScreenshot("monitor-windows-power-sent-light-standard")
+    }
+
+    @MainActor
+    func testWindowsPowerOffersWakeWhenOffline() {
+        let app = launch(.light, scenario: "windows-offline")
+        switchToWindows(in: app)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        tapWhenSettled(windowsPowerButton(in: app))
+        XCTAssertTrue(app.navigationBars["Windows 电源管理"].waitForExistence(timeout: 5))
+        XCTAssertEqual(item("monitor.windows.power.description", in: app).label, "DEV-PC · 当前不在线")
+        XCTAssertFalse(app.buttons["重启 Windows"].exists)
+        XCTAssertFalse(app.buttons["关闭 Windows"].exists)
+        let wake = app.buttons["开机 / 唤醒 Windows"]
+        XCTAssertTrue(wake.exists)
+        XCTAssertTrue(wake.isEnabled)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "网络唤醒包")).firstMatch.exists)
+        attachScreenshot("monitor-windows-power-offline-light-standard")
+
+        tapWhenSettled(wake)
+        let box = alert(app)
+        XCTAssertTrue(box.staticTexts["唤醒 Windows？"].exists)
+        tapWhenSettled(box.buttons["开机 / 唤醒 Windows"])
+        XCTAssertTrue(
+            waitForToast("success", containing: "已发出网络唤醒包，Windows 上线后这里会自动显示在线", in: app))
+        XCTAssertTrue(waitForDisappearance(of: app.navigationBars["Windows 电源管理"]))
+    }
+
+    @MainActor
+    func testWindowsPowerWithoutMACDisablesWake() {
+        let app = launch(.light, scenario: "windows-never")
+        switchToWindows(in: app)
+        XCTAssertTrue(item("monitor.windows.status", in: app).waitForExistence(timeout: 12))
+        tapWhenSettled(windowsPowerButton(in: app))
+        XCTAssertTrue(app.navigationBars["Windows 电源管理"].waitForExistence(timeout: 5))
+        XCTAssertEqual(item("monitor.windows.power.description", in: app).label, "主力机 · 当前不在线")
+        let noMac = item("monitor.windows.power.noMac", in: app)
+        XCTAssertTrue(noMac.exists)
+        XCTAssertTrue(noMac.label.contains("MAC 地址"), noMac.label)
+        let wake = app.buttons["开机 / 唤醒 Windows"]
+        XCTAssertTrue(wake.exists)
+        XCTAssertFalse(wake.isEnabled, "没有 MAC 时唤醒按钮禁用")
+        attachScreenshot("monitor-windows-power-no-mac-light-standard")
+    }
+
+    @MainActor
+    func testWindowsPowerPendingShowsNoteAndBlocks() {
+        let app = launch(.light, scenario: "windows-pending")
+        switchToWindows(in: app)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        tapWhenSettled(windowsPowerButton(in: app))
+        XCTAssertTrue(app.navigationBars["Windows 电源管理"].waitForExistence(timeout: 5))
+        let pending = item("monitor.windows.power.pending", in: app)
+        XCTAssertTrue(pending.exists)
+        XCTAssertTrue(pending.label.contains("上一条关机请求还在等待 Windows 接收（最多 30 秒）"), pending.label)
+        XCTAssertFalse(app.buttons["重启 Windows"].isEnabled)
+        XCTAssertFalse(app.buttons["关闭 Windows"].isEnabled)
+        attachScreenshot("monitor-windows-power-pending-light-standard")
+    }
+
+    @MainActor
+    func testWindowsPowerRefusedShowsTheServersWords() {
+        let app = launch(.light, scenario: "windows-power-refused")
+        switchToWindows(in: app)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        tapWhenSettled(windowsPowerButton(in: app))
+        XCTAssertTrue(app.navigationBars["Windows 电源管理"].waitForExistence(timeout: 5))
+        tapWhenSettled(app.buttons["关闭 Windows"])
+        tapWhenSettled(alert(app).buttons["关闭 Windows"])
+        XCTAssertTrue(waitForToast("error", containing: "Windows 不在线，只能尝试网络唤醒", in: app))
+        XCTAssertFalse(item("toast.success", in: app).exists, "被拒绝了不能同时说成功")
+        XCTAssertTrue(app.navigationBars["Windows 电源管理"].exists, "被拒绝后弹层留着，可以再试")
+    }
+
+    @MainActor
+    func testSwitchingBackToLinuxKeepsLinuxAndResumes() {
+        let app = launch(.light)
+        switchToWindows(in: app)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        let host = app.segmentedControls["monitor.host"]
+        tapWhenSettled(host.buttons["Linux · box-demo"])
+        XCTAssertTrue(host.buttons["Linux · box-demo"].isSelected)
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12))
+        XCTAssertEqual(
+            item("monitor.machine", in: app).label, "服务器规格：box-demo · 在线 14 天 6 小时 · debian 12.7")
+        XCTAssertTrue(app.segmentedControls["monitor.env.tab"].buttons["机箱温湿度"].exists)
+    }
+
     // MARK: 辅助
 
     @MainActor
@@ -794,6 +1062,24 @@ final class MonitorTests: XCTestCase {
     @MainActor
     private func item(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[identifier]
+    }
+
+    /// switchToWindows 等 Linux 状态读出来之后，把顶部「监控的主机」切到 Windows。
+    @MainActor
+    private func switchToWindows(in app: XCUIApplication) {
+        let host = app.segmentedControls["monitor.host"]
+        XCTAssertTrue(host.waitForExistence(timeout: 12), "顶部有主机切换")
+        XCTAssertTrue(item("monitor.machine", in: app).waitForExistence(timeout: 12), "先等 Linux 状态读出来")
+        tapWhenSettled(host.buttons["Windows · 主力机"])
+        XCTAssertTrue(host.buttons["Windows · 主力机"].isSelected)
+    }
+
+    /// windowsPowerButton 是切到 Windows 后导航栏右侧的电源入口。
+    @MainActor
+    private func windowsPowerButton(in app: XCUIApplication) -> XCUIElement {
+        let button = app.navigationBars.firstMatch.buttons["monitor.windows.power"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "导航栏右侧要有 Windows 电源")
+        return button
     }
 
     /// openTab 把「环境与能耗」卡片里的标签切到指定的一页。

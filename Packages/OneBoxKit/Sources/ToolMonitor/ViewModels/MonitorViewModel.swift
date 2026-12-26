@@ -94,6 +94,17 @@ public final class MonitorViewModel {
     public func pause() { polling?.pause() }
     public func resume() { polling?.resume() }
 
+    /// activate 在页面看得见且切到这个主机时调用：第一次就启动轮询，之后从暂停补一次。
+    public func activate() {
+        if polling == nil {
+            start()
+        } else {
+            resume()
+        }
+    }
+
+    public func deactivate() { pause() }
+
     /// refresh 立刻读一次并等它读完：下拉刷新与「重试」都走它。
     /// 在轮询里读（并入已经在跑的那一次），好让下拉刷新被取消时不连带取消读取。
     public func refresh() async {

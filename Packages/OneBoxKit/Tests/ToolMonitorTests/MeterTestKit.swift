@@ -121,9 +121,13 @@ final class ScriptedMeterAPI: MeterAPI {
     private(set) var statusCalls = 0
     private(set) var powerRequests: [Int?] = []
     private(set) var usageRequests: [UsageRequest] = []
+    private(set) var statusDevices: [MeterDevice] = []
+    private(set) var powerDevices: [MeterDevice] = []
+    private(set) var usageDevices: [MeterDevice] = []
 
-    func status() async throws -> MeterStatus {
+    func status(device: MeterDevice) async throws -> MeterStatus {
         statusCalls += 1
+        statusDevices.append(device)
         let result = statusAnswer
         await holdStatus.wait()
         if throwsCancellation { throw CancellationError() }
@@ -131,8 +135,9 @@ final class ScriptedMeterAPI: MeterAPI {
         return try result.get()
     }
 
-    func power(since: Int?) async throws -> PowerHistory {
+    func power(since: Int?, device: MeterDevice) async throws -> PowerHistory {
         powerRequests.append(since)
+        powerDevices.append(device)
         let result = powerAnswer(since)
         await holdPower.wait()
         if throwsCancellation { throw CancellationError() }
@@ -140,8 +145,9 @@ final class ScriptedMeterAPI: MeterAPI {
         return try result.get()
     }
 
-    func usage(by: UsageBy, month: String?) async throws -> Usage {
+    func usage(by: UsageBy, month: String?, device: MeterDevice) async throws -> Usage {
         usageRequests.append(UsageRequest(by: by, month: month))
+        usageDevices.append(device)
         let result = usageAnswer(by, month)
         await holdUsage.wait()
         if throwsCancellation { throw CancellationError() }
