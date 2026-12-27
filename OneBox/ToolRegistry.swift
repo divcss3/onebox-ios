@@ -12,6 +12,7 @@ import ToolMonitor
 import ToolPlaces
 import ToolRewards
 import ToolSystem
+import ToolV2ex
 import ToolWeizhang
 
 // onebox:ios-imports
@@ -34,6 +35,7 @@ enum ToolRegistry {
         .init(meta: .init(id: "binance", title: "币安", requiresAuth: true, superOnly: false, landing: true), makeRoot: { AnyView(BinanceRootView()) }),
         .init(meta: .init(id: "places", title: "地点", requiresAuth: true, superOnly: true, landing: false), makeRoot: { AnyView(PlacesRootView()) }),
         .init(meta: .init(id: "mesh-remote", title: "MeshRemote", requiresAuth: true, superOnly: true, landing: false), makeRoot: { AnyView(MeshRemoteRootView()) }),
+        .init(meta: .init(id: "v2ex", title: "V2EX", requiresAuth: true, superOnly: false, landing: false), makeRoot: { AnyView(V2exRootView()) }),
         // onebox:ios-tools
     ]
 }

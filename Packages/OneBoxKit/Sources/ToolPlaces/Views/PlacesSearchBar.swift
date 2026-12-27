@@ -61,7 +61,10 @@ struct PlacesSearchBar: View {
                 Button {
                     query = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.inkMuted)
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.inkMuted)
+                        .frame(width: Metrics.minTapTarget, height: Metrics.minTapTarget)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(PlacesCopy.searchClear)

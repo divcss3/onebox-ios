@@ -27,6 +27,7 @@ let package = Package(
         .library(name: "ToolBinance", targets: ["ToolBinance"]),
         .library(name: "ToolPlaces", targets: ["ToolPlaces"]),
         .library(name: "ToolMeshRemote", targets: ["ToolMeshRemote"]),
+        .library(name: "ToolV2ex", targets: ["ToolV2ex"]),
         // onebox:ios-products
     ],
     // 三方依赖都用 exact 钉死，名单与版本写法由 scripts/ios-architecture.test.mjs 守着：
@@ -104,6 +105,8 @@ let package = Package(
             swiftSettings: strict),
         .testTarget(
             name: "ToolMeshRemoteTests", dependencies: ["ToolMeshRemote"], swiftSettings: strict),
+        .target(name: "ToolV2ex", dependencies: ["OneBoxCore", "OneBoxDesign"], swiftSettings: strict),
+        .testTarget(name: "ToolV2exTests", dependencies: ["ToolV2ex", "OneBoxTestSupport"], swiftSettings: strict),
         // onebox:ios-targets
     ],
     swiftLanguageModes: [.v6]

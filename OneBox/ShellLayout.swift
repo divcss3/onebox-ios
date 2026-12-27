@@ -15,6 +15,7 @@ extension ShellLayout {
             "rewards": "trophy",
             "backup": "externaldrive.badge.icloud",
             "weizhang": "camera.viewfinder",
+            "v2ex": "bubble.left.and.bubble.right",
             "agent": "sparkles",
             "clash": "network",
             "places": "map",

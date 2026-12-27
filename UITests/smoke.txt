@@ -17,3 +17,6 @@ OneBoxUITests/BinanceTests/testDefaultLight
 OneBoxUITests/AgentTests/testTheThreadListShowsEveryThread
 OneBoxUITests/WeizhangTests/testDefaultLight
 OneBoxUITests/PlacesTests/testMapShowsThreeBubblesAndTheFourButtons
+
+# V2EX
+OneBoxUITests/V2exTests/testDefaultLight
