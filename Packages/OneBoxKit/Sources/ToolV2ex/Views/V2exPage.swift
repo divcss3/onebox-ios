@@ -14,6 +14,7 @@ struct V2exPage: View {
     @State private var model: V2exViewModel
     @State private var checkin: V2exCheckinModel
     @State private var editorSession: V2exTabsEditorSession?
+    @Environment(\.v2exExternalImageOverrides) private var externalImages
 
     init(context: ToolContext) {
         self.context = context
@@ -57,7 +58,9 @@ struct V2exPage: View {
         .navigationDestination(for: V2exRoute.self) { route in
             switch route {
             case .topic(let id):
+                // 推入的详情页挂在壳的 NavigationStack 上，根视图上的环境值传不进来，要在目的页再设一次。
                 V2exTopicPage(topicID: id, context: context, checkin: checkin)
+                    .environment(\.v2exExternalImageOverrides, externalImages)
             }
         }
         .sheet(item: $editorSession) { session in

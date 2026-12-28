@@ -1,9 +1,26 @@
 import Foundation
 
-/// V2exImageURL 只代理 V2EX 自家域名下的 HTTPS 图片，与后端 `allowedImageURL` 和 Web 的 `images.ts` 保持一致。
+/// V2exImageURL 判定 V2EX 图片地址：自家域名继续经代理，其他域名的 https 外链由 iOS 直连。
+/// 代理白名单与后端 `allowedImageURL` 和 Web 的 `images.ts` 保持一致。
 public enum V2exImageURL {
     /// proxiableURL 把原始地址整理成允许经 `/api/v2ex/image` 请求的 HTTPS 地址；不允许时返回 nil。
     public static func proxiableURL(_ raw: String) -> URL? {
+        guard let url = normalizedHTTPS(raw), let host = url.host?.lowercased(), isV2exHost(host) else {
+            return nil
+        }
+        return url
+    }
+
+    /// directURL 是 iOS 详情页可直接加载的外链地址：只认 https，且排除必须走代理的 V2EX 自家域名。
+    /// 与 `proxiableURL` 分开判断，代理白名单不因此放宽。
+    public static func directURL(_ raw: String) -> URL? {
+        guard let url = normalizedHTTPS(raw), let host = url.host?.lowercased(), !isV2exHost(host) else {
+            return nil
+        }
+        return url
+    }
+
+    private static func normalizedHTTPS(_ raw: String) -> URL? {
         var candidate = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !candidate.isEmpty else { return nil }
         if candidate.hasPrefix("//") { candidate = "https:\(candidate)" }
@@ -11,10 +28,12 @@ public enum V2exImageURL {
         guard url.user == nil, url.password == nil else { return nil }
         if let port = url.port, port != 443 { return nil }
         guard let host = url.host?.lowercased(), !host.isEmpty else { return nil }
-        let allowed =
-            host == "v2ex.com" || host.hasSuffix(".v2ex.com")
+        return url
+    }
+
+    private static func isV2exHost(_ host: String) -> Bool {
+        host == "v2ex.com" || host.hasSuffix(".v2ex.com")
             || host == "v2ex.co" || host.hasSuffix(".v2ex.co")
-        return allowed ? url : nil
     }
 
     /// query 是 `GET /api/v2ex/image` 的查询项；不是允许的地址时返回 nil。

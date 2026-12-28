@@ -89,6 +89,26 @@ struct V2exImageTests {
         #expect(item == URLQueryItem(name: "url", value: "https://cdn.v2ex.com/avatar/a.png"))
     }
 
+    @Test("外链直连只认 https 且排除 V2EX 自家域名，与代理判断分开")
+    func directURLRules() {
+        #expect(V2exImageURL.directURL("https://example.test/a.png")?.absoluteString == "https://example.test/a.png")
+        #expect(V2exImageURL.directURL("//example.test/a.png")?.absoluteString == "https://example.test/a.png")
+        #expect(V2exImageURL.directURL("https://cdn.v2ex.com/a.png") == nil)
+        #expect(V2exImageURL.directURL("https://v2ex.co/a.png") == nil)
+        for raw in [
+            "",
+            "http://example.test/a.png",
+            "https://user:pass@example.test/a.png",
+            "https://example.test:8443/a.png",
+            "ftp://example.test/a.png",
+            "data:image/png;base64,AAAA",
+        ] {
+            #expect(V2exImageURL.directURL(raw) == nil, "外链直连应当拒绝：\(raw)")
+        }
+        #expect(V2exImageURL.proxiableURL("https://cdn.v2ex.com/a.png") != nil)
+        #expect(V2exImageURL.proxiableURL("https://example.test/a.png") == nil)
+    }
+
     @Test("Markdown 链接只放行 http、https 与 mailto，别的协议与相对地址都丢掉")
     func safeLinks() {
         #expect(V2exImageURL.safeLink("https://v2ex.com/t/1001")?.absoluteString == "https://v2ex.com/t/1001")
@@ -262,29 +282,57 @@ struct V2exMarkdownTests {
             ])
     }
 
-    @Test("图片保留原始地址；只有 V2EX 图床的图片才走代理，其余变成链接或 alt 文字")
+    @Test("图片保留原始地址；V2EX 图床走代理，https 外链走直连，http 外链与标题里的图片仍只留链接")
     func images() {
         let proxied = V2exMarkdownParser.parseInline("![示例](https://cdn.v2ex.com/img/a.png)")
         #expect(proxied == [.image(url: "https://cdn.v2ex.com/img/a.png", alt: "示例")])
         let segments = V2exMarkdownText.segments(
             proxied, font: Typography.rowTitle, color: Token.ink, flattenImages: false)
-        guard case .image(let url, let alt)? = segments.first else {
-            Issue.record("允许的地址应当生成图片段")
+        guard case .proxiedImage(let proxiedURL, let proxiedAlt)? = segments.first else {
+            Issue.record("V2EX 图床地址应当生成代理图片段")
             return
         }
-        #expect(url.absoluteString == "https://cdn.v2ex.com/img/a.png")
-        #expect(alt == "示例")
+        #expect(proxiedURL.absoluteString == "https://cdn.v2ex.com/img/a.png")
+        #expect(proxiedAlt == "示例")
 
         let external = V2exMarkdownParser.parseInline("![站外](https://example.test/a.png)")
-        let externalSegments = V2exMarkdownText.segments(
+        let directSegments = V2exMarkdownText.segments(
             external, font: Typography.rowTitle, color: Token.ink, flattenImages: false)
-        #expect(externalSegments.count == 1)
-        guard case .text(let linked)? = externalSegments.first else {
-            Issue.record("站外图片应当变成文字链接")
+        #expect(directSegments.count == 1)
+        guard case .directImage(let directURL, let directAlt)? = directSegments.first else {
+            Issue.record("https 外链图片应当生成直连图片段")
             return
         }
-        #expect(String(linked.characters) == "站外")
-        #expect(linked.runs.first?.link?.absoluteString == "https://example.test/a.png")
+        #expect(directURL.absoluteString == "https://example.test/a.png")
+        #expect(directAlt == "站外")
+
+        let externalNoAlt = V2exMarkdownText.segments(
+            V2exMarkdownParser.parseInline("![](https://example.test/a.png)"), font: Typography.rowTitle,
+            color: Token.ink,
+            flattenImages: false)
+        guard case .directImage(_, let fallbackAlt)? = externalNoAlt.first else {
+            Issue.record("空 alt 的外链图片也要生成直连图片段")
+            return
+        }
+        #expect(fallbackAlt == "图片")
+
+        let flattened = V2exMarkdownText.segments(
+            external, font: Typography.rowTitle, color: Token.ink, flattenImages: true)
+        guard case .text(let flattenedText)? = flattened.first else {
+            Issue.record("标题与表格里的图片仍压成链接文字")
+            return
+        }
+        #expect(flattenedText.runs.first?.link?.absoluteString == "https://example.test/a.png")
+
+        let insecure = V2exMarkdownParser.parseInline("![明文](http://example.test/a.png)")
+        let insecureSegments = V2exMarkdownText.segments(
+            insecure, font: Typography.rowTitle, color: Token.ink, flattenImages: false)
+        guard case .text(let linked)? = insecureSegments.first else {
+            Issue.record("http 外链不直连，仍应当是文字链接")
+            return
+        }
+        #expect(String(linked.characters) == "明文")
+        #expect(linked.runs.first?.link?.absoluteString == "http://example.test/a.png")
 
         let unsafe = V2exMarkdownParser.parseInline("![](javascript:alert(1))")
         let unsafeText = V2exMarkdownText.attributed(

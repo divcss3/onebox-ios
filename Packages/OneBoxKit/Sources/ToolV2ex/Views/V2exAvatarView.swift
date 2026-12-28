@@ -102,10 +102,7 @@ struct V2exProxiedImageView: View {
         Group {
             switch phase {
             case .loading:
-                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                    .fill(Token.shade.opacity(0.05))
-                    .frame(maxWidth: .infinity, minHeight: 120)
-                    .overlay { ProgressView() }
+                V2exImagePlaceholderView()
             case .loaded(let image):
                 Image(uiImage: image)
                     .resizable()
@@ -114,18 +111,7 @@ struct V2exProxiedImageView: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                     .accessibilityLabel(fallback)
             case .failed:
-                HStack(spacing: Spacing.sm) {
-                    Image(systemName: "photo")
-                        .font(Typography.icon)
-                        .foregroundStyle(.inkMuted)
-                        .accessibilityHidden(true)
-                    Text(fallback)
-                        .font(Typography.rowDetail)
-                        .foregroundStyle(.inkSoft)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(V2exMessages.imageFailed)：\(fallback)")
+                V2exImageFailureView(fallback: fallback)
             }
         }
         .task(id: url) { await load() }

@@ -175,6 +175,48 @@ final class V2exTests: XCTestCase {
         XCTAssertTrue(item("v2ex.topic.page", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(item("v2ex.topic.title", in: app).waitForExistence(timeout: 10))
         attachScreenshot("v2ex-topic-dark-standard")
+        let external = app.images["站外图片"]
+        for _ in 0..<8 where !(external.exists && external.isHittable) {
+            dragPage(in: app, up: true, x: 0.5)
+        }
+        XCTAssertTrue(external.waitForExistence(timeout: 10), "详情页可见的外链图片自动直连显示")
+        XCTAssertTrue(external.isHittable)
+        attachScreenshot("v2ex-topic-external-dark-standard")
+        let fallback = app.links["无法显示的图片"]
+        for _ in 0..<4 where !(fallback.exists && fallback.isHittable) {
+            dragPage(in: app, up: true, x: 0.5)
+        }
+        XCTAssertTrue(fallback.waitForExistence(timeout: 10), "加载失败的外链图片回退为链接")
+        XCTAssertTrue(fallback.isHittable)
+        attachScreenshot("v2ex-topic-external-fallback-dark-standard")
+    }
+
+    @MainActor
+    func testTopicExternalImagesLoadAndFallback() {
+        let app = launch(.light)
+        let card = item("v2ex.topic.1001", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        XCTAssertFalse(app.images["站外图片"].exists, "列表预览不加载外链图片")
+        tapWhenSettled(card)
+        XCTAssertTrue(item("v2ex.topic.page", in: app).waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["正文标题"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.images["站外图片"].exists, "屏外的外链图片不预加载")
+
+        let loaded = app.images["站外图片"]
+        for _ in 0..<10 where !(loaded.exists && loaded.isHittable) {
+            dragPage(in: app, up: true, x: 0.5)
+        }
+        XCTAssertTrue(loaded.waitForExistence(timeout: 10), "滚动到可见区域后自动加载外链图片")
+        XCTAssertTrue(loaded.isHittable)
+        attachScreenshot("v2ex-topic-external-image-light-standard")
+
+        let fallback = app.links["无法显示的图片"]
+        for _ in 0..<6 where !(fallback.exists && fallback.isHittable) {
+            dragPage(in: app, up: true, x: 0.5)
+        }
+        XCTAssertTrue(fallback.exists, "加载失败的外链图片回退为链接")
+        XCTAssertTrue(fallback.isHittable)
+        attachScreenshot("v2ex-topic-external-fallback-light-standard")
     }
 
     // MARK: 签到

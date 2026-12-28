@@ -1,10 +1,11 @@
 import OneBoxDesign
 import SwiftUI
 
-/// V2exInlineSegment 是排好的一段行内内容：一段带样式的文字，或一张经代理加载的图片。
+/// V2exInlineSegment 是排好的一段行内内容：一段带样式的文字、一张经代理加载的 V2EX 图片，或一张直连的外链图片。
 enum V2exInlineSegment: Equatable {
     case text(AttributedString)
-    case image(URL, alt: String)
+    case proxiedImage(URL, alt: String)
+    case directImage(URL, alt: String)
 }
 
 /// V2exMarkdownText 把行内元素排成 `AttributedString`；链接只认安全协议，图片交给调用方按代理规则另画。
@@ -69,7 +70,9 @@ enum V2exMarkdownText {
             case .image(let rawURL, let alt):
                 let fallback = alt.isEmpty ? V2exMessages.imageFallback : alt
                 if !flattenImages, let url = V2exImageURL.proxiableURL(rawURL) {
-                    result.append(.image(url, alt: fallback))
+                    result.append(.proxiedImage(url, alt: fallback))
+                } else if !flattenImages, let url = V2exImageURL.directURL(rawURL) {
+                    result.append(.directImage(url, alt: fallback))
                 } else if let href = V2exImageURL.safeLink(rawURL) {
                     var nested = style
                     nested.link = href
@@ -79,6 +82,16 @@ enum V2exMarkdownText {
                 }
             }
         }
+    }
+
+    /// linkAttributed 给外链图片失败后的回退链接用与 Markdown 链接一样的蓝色下划线样式。
+    static func linkAttributed(_ text: String, href: URL, font: Font) -> AttributedString {
+        var run = AttributedString(text)
+        run.font = font
+        run.foregroundColor = Token.link
+        run.link = href
+        run.underlineStyle = .single
+        return run
     }
 
     private static func appendRun(
@@ -201,6 +214,8 @@ private struct V2exMarkdownBlockView: View {
 private struct V2exMarkdownInlinesView: View {
     let segments: [V2exInlineSegment]
 
+    @Environment(\.v2exExternalImageOverrides) private var overrides
+
     var body: some View {
         if segments.count == 1, case .text(let attributed) = segments[0] {
             V2exMarkdownAttributedText(attributed: attributed)
@@ -210,8 +225,11 @@ private struct V2exMarkdownInlinesView: View {
                     switch segment {
                     case .text(let attributed):
                         V2exMarkdownAttributedText(attributed: attributed)
-                    case .image(let url, let alt):
+                    case .proxiedImage(let url, let alt):
                         V2exProxiedImageView(url: url, alt: alt)
+                    case .directImage(let url, let alt):
+                        V2exExternalImageView(
+                            url: url, alt: alt, loader: overrides.loader ?? V2exExternalImageLoader.shared)
                     }
                 }
             }
