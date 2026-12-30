@@ -53,6 +53,23 @@ struct PlacesPlayerModelTests {
         #expect(await eventually { model.current > 0.2 })
     }
 
+    @Test("已缓冲时间段换成秒：零长与不合法的略过")
+    func bufferedSecondsFromLoadedTimeRanges() {
+        let valid = NSValue(
+            timeRange: CMTimeRange(
+                start: CMTime(seconds: 1, preferredTimescale: 600),
+                duration: CMTime(seconds: 3, preferredTimescale: 600)))
+        let empty = NSValue(timeRange: CMTimeRange(start: .zero, duration: .zero))
+        let invalid = NSValue(timeRange: CMTimeRange(start: .zero, duration: CMTime(value: 1, timescale: 0)))
+        #expect(PlacesPlayerModel.bufferedSeconds(from: [valid, empty, invalid]) == [1...4])
+    }
+
+    @Test("播放器把系统报的已缓冲时间段暴露出来")
+    func exposesBufferedRanges() async throws {
+        let model = try await loaded()
+        #expect(await eventually { model.buffered.contains { $0.upperBound > 11 } })
+    }
+
     @Test("拖动进度：超出两头的收回来，松手后位置不变，没在拖时松手什么也不做")
     func scrubClampsAndEnds() async throws {
         let model = try await loaded()

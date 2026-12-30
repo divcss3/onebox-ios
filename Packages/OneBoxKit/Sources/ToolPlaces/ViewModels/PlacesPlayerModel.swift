@@ -20,6 +20,8 @@ final class PlacesPlayerModel {
     private(set) var playing = false
     /// failure 是视频打不开的原因，写给用户看；空串是没出错。
     private(set) var failure = ""
+    /// buffered 是系统播放器已缓冲到的时间段（秒），进度条据此画出稍亮的底色。
+    private(set) var buffered: [ClosedRange<Double>] = []
 
     /// player 交给画面层显示；别处不要直接操作它。
     @ObservationIgnored let player: AVPlayer
@@ -32,6 +34,7 @@ final class PlacesPlayerModel {
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var endObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
+    @ObservationIgnored private var bufferedObservation: NSKeyValueObservation?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
 
     /// startAt 是读到长度之后先挪到的那一秒（搜索命中的第一段的起点）；`autoplay` 为假时停在那里等用户点播放。
@@ -61,6 +64,10 @@ final class PlacesPlayerModel {
             guard item.status == .failed else { return }
             let error = item.error
             Task { @MainActor [weak self] in self?.fail(error) }
+        }
+        bufferedObservation = item.observe(\.loadedTimeRanges, options: [.new]) { item, _ in
+            let ranges = Self.bufferedSeconds(from: item.loadedTimeRanges)
+            Task { @MainActor [weak self] in self?.buffered = ranges }
         }
         let asset = item.asset
         loadTask = Task { [weak self] in
@@ -143,10 +150,24 @@ final class PlacesPlayerModel {
 
     // MARK: 播放器的消息
 
+    /// bufferedSeconds 把 `AVPlayerItem.loadedTimeRanges` 里的时间段换成秒；零长的或算不出有限秒数的略过。
+    nonisolated static func bufferedSeconds(from values: [NSValue]) -> [ClosedRange<Double>] {
+        values.compactMap { value in
+            let range = value.timeRangeValue
+            let start = CMTimeGetSeconds(range.start)
+            let end = CMTimeGetSeconds(CMTimeRangeGetEnd(range))
+            guard start.isFinite, end.isFinite, end > start else { return nil }
+            return start...end
+        }
+    }
+
     /// loaded 记下读到的长度；没有确定长度的视频（时长无穷或读不出来）没法拖动，保持不可用。
     private func loaded(_ seconds: Double) {
         guard seconds.isFinite, seconds > 0 else { return }
         length = seconds
+        if let current = player.currentItem?.loadedTimeRanges {
+            buffered = Self.bufferedSeconds(from: current)
+        }
         // 命中的第一段在最后半秒之内时从头看：停在结尾什么也看不到。
         let start = startAt < seconds - 0.5 ? max(startAt, 0) : 0
         if start > 0 { seek(to: start, tolerance: 0) }

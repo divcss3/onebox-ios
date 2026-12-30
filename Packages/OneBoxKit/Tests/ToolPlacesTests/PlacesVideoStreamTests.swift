@@ -59,6 +59,9 @@ struct PlacesVideoStreamTests {
         #expect(abs(player.length - 12) < 0.2)
         #expect(player.failure.isEmpty)
         #expect(await eventually(timeout: .seconds(10)) { player.current > 0.2 }, "从分段流的 MP4 能播起来")
+        #expect(
+            await eventually(timeout: .seconds(10)) { player.buffered.contains { $0.upperBound > 11 } },
+            "系统播放器对分段流的视频也报出已缓冲的时间段")
 
         let sent = transport.sent
         #expect(!sent.isEmpty)

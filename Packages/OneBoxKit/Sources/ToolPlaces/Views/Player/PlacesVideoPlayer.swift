@@ -161,18 +161,20 @@ private struct PlayerScrubber: View {
     var body: some View {
         VStack(spacing: Spacing.xs) {
             GeometryReader { proxy in
-                VideoRangeBar(duration: player.length, ranges: ranges, position: player.current)
-                    .frame(height: 8)
-                    .frame(maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { value in
-                                player.scrub(
-                                    to: VideoRangeLayout.seconds(
-                                        atX: value.location.x, width: proxy.size.width, duration: player.length))
-                            }
-                            .onEnded { _ in player.endScrub() })
+                VideoRangeBar(
+                    duration: player.length, ranges: ranges, position: player.current, buffered: player.buffered
+                )
+                .frame(height: 8)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            player.scrub(
+                                to: VideoRangeLayout.seconds(
+                                    atX: value.location.x, width: proxy.size.width, duration: player.length))
+                        }
+                        .onEnded { _ in player.endScrub() })
             }
             .frame(height: Metrics.minTapTarget)
             .accessibilityElement(children: .ignore)
