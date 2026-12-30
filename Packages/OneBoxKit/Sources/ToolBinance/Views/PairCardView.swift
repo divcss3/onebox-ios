@@ -10,7 +10,7 @@ struct PairCardView: View {
     static let chartWidth: CGFloat = 144
 
     let pair: BinancePair
-    /// sparkCloses 是最近 144 根 5 分钟 K 线的收盘价；美股标的休市、没有时段或还没读到对应曲线时用它。
+    /// sparkCloses 是最近 144 根 5 分钟 K 线的收盘价；标的休市、A 股非盘中时段、没有时段或还没读到对应曲线时用它。
     let sparkCloses: [Double]
     /// sparkSession 是当前交易时段的基础序列；美股标的休市、没有时段或还没读到时为 nil。
     let sparkSession: BinanceSpark.SessionBase?

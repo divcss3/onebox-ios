@@ -38,7 +38,7 @@ final class BinanceTests: XCTestCase {
         let app = launch(.light, scenario: "underlying-closed")
         let card = item("binance.pair.QQQUSDT", in: app)
         XCTAssertTrue(card.waitForExistence(timeout: 12))
-        XCTAssertEqual(item("binance.pair.QQQUSDT.session", in: app).label, "美股休市")
+        XCTAssertEqual(item("binance.pair.QQQUSDT.session", in: app).label, "休市")
         XCTAssertEqual(item("binance.pair.QQQUSDT.price", in: app).label, "505.00")
         XCTAssertTrue(item("binance.pair.QQQUSDT.offset", in: app).exists)
         attachScreenshot("binance-underlying-closed-light-standard")
@@ -49,9 +49,19 @@ final class BinanceTests: XCTestCase {
         let app = launch(.dark, scenario: "underlying-closed")
         let card = item("binance.pair.QQQUSDT", in: app)
         XCTAssertTrue(card.waitForExistence(timeout: 12))
-        XCTAssertEqual(item("binance.pair.QQQUSDT.session", in: app).label, "美股休市")
+        XCTAssertEqual(item("binance.pair.QQQUSDT.session", in: app).label, "休市")
         XCTAssertEqual(item("binance.pair.QQQUSDT.price", in: app).label, "505.00")
         attachScreenshot("binance-underlying-closed-dark-standard")
+    }
+
+    @MainActor
+    func testASharePreOpenLight() {
+        let app = launch(.light, scenario: "ashare-preopen")
+        let card = item("binance.pair.CXMTUSDT", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        XCTAssertEqual(item("binance.pair.CXMTUSDT.session", in: app).label, "盘前")
+        XCTAssertEqual(item("binance.pair.QQQUSDT.session", in: app).label, "盘中")
+        attachScreenshot("binance-ashare-preopen-light-standard")
     }
 
     @MainActor

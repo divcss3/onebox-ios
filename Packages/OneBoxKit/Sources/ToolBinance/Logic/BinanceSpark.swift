@@ -1,8 +1,8 @@
 import Foundation
 
 /// BinanceSpark 是交易对卡片上的小折线图口径，对应 Web 的 `sparkline.ts`。
-/// 美股合约在标的交易时段内按当前时段画：只取时段内的 5 分钟收盘价，虚线基准是时段开盘价；
-/// 标的休市（NO_TRADING）时币安合约仍 24 小时交易，和其他合约与旧云服务一样按近 12 小时画，最多 144 个点。
+/// 美股与 A 股在连续的盘中时段按当前时段画：只取时段内的 5 分钟收盘价，虚线基准是时段开盘价；
+/// 标的休市或 A 股的盘前、午休、收盘竞价、已收盘时，和其他合约与旧云服务一样按近 12 小时画，最多 144 个点。
 enum BinanceSpark {
     /// pointCount 是滚动小图上最多画多少个点：12 小时按 5 分钟取，正好 144 个。
     static let pointCount = 144
@@ -15,7 +15,7 @@ enum BinanceSpark {
         let value: Double
     }
 
-    /// SessionBase 是一个美股交易时段的基础序列：当前时段内的收盘价与时段开盘价。
+    /// SessionBase 是一个标的交易时段的基础序列：当前时段内的收盘价与时段开盘价。
     struct SessionBase: Equatable, Sendable {
         let key: String
         let points: [TimedPoint]
@@ -29,10 +29,13 @@ enum BinanceSpark {
         let change: Double
     }
 
-    /// usesSessionChart 是否按当前交易时段画分时图；NO_TRADING 只表示美股标的休市，币安合约仍 24 小时交易。
+    /// usesSessionChart 是否按当前交易时段画分时图；A 股只有两个盘中时段画分时，其余细分时段按近 12 小时画。
     static func usesSessionChart(_ session: BinanceMarketSession?) -> Bool {
         guard let session else { return false }
-        return session.type != "NO_TRADING"
+        switch session.type {
+        case "PRE_MARKET", "REGULAR", "AFTER_MARKET", "OVERNIGHT": return true
+        default: return false
+        }
     }
 
     /// sessionKey 是时段身份：类型或起止时间任何一项变了都算换盘。

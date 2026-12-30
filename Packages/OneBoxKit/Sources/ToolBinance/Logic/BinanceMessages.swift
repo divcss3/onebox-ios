@@ -24,15 +24,21 @@ public enum BinanceMessages {
     public static func movePairDownA11y(_ symbol: String) -> String { "下移 \(symbol)" }
     public static let sessionPreMarket = "盘前"
     public static let sessionRegular = "盘中"
+    public static let sessionLunchBreak = "午休"
+    public static let sessionClosingAuction = "收盘竞价"
     public static let sessionAfterMarket = "盘后"
+    public static let sessionAfterClose = "已收盘"
     public static let sessionOvernight = "暗盘"
-    public static let sessionNoTrading = "美股休市"
+    public static let sessionNoTrading = "休市"
 
     public static func sessionLabel(_ type: String?) -> String {
         switch type {
-        case "PRE_MARKET": sessionPreMarket
+        case "PRE_MARKET", "PRE_OPEN": sessionPreMarket
         case "REGULAR": sessionRegular
+        case "LUNCH_BREAK": sessionLunchBreak
+        case "CLOSING_AUCTION": sessionClosingAuction
         case "AFTER_MARKET": sessionAfterMarket
+        case "AFTER_CLOSE": sessionAfterClose
         case "OVERNIGHT": sessionOvernight
         case "NO_TRADING": sessionNoTrading
         default: ""

@@ -30,10 +30,14 @@ struct BinanceMessagesTests {
 
     @Test func sessionLabels() {
         #expect(BinanceMessages.sessionLabel("PRE_MARKET") == "盘前")
+        #expect(BinanceMessages.sessionLabel("PRE_OPEN") == "盘前")
         #expect(BinanceMessages.sessionLabel("REGULAR") == "盘中")
+        #expect(BinanceMessages.sessionLabel("LUNCH_BREAK") == "午休")
+        #expect(BinanceMessages.sessionLabel("CLOSING_AUCTION") == "收盘竞价")
         #expect(BinanceMessages.sessionLabel("AFTER_MARKET") == "盘后")
+        #expect(BinanceMessages.sessionLabel("AFTER_CLOSE") == "已收盘")
         #expect(BinanceMessages.sessionLabel("OVERNIGHT") == "暗盘")
-        #expect(BinanceMessages.sessionLabel("NO_TRADING") == "美股休市")
+        #expect(BinanceMessages.sessionLabel("NO_TRADING") == "休市")
         #expect(BinanceMessages.sessionLabel(nil) == "")
         #expect(BinanceMessages.sessionLabel("SOMETHING_ELSE") == "")
     }

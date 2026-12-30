@@ -177,6 +177,19 @@ struct BinanceSparkModelTests {
         #expect(model.sessionSeries["QQQUSDT"] == nil)
     }
 
+    @Test func readsTheRollingChartDuringAnAShareLunchBreak() async {
+        let api = ScriptedSparkAPI()
+        let lunch = BinanceMarketSession(type: "LUNCH_BREAK", startTime: 3_340_000, endTime: 4_480_000)
+        api.answers["CXMTUSDT"] = .success(series(count: 320, start: 100))
+        let model = make(api)
+        model.setSymbols(["CXMTUSDT"], sessions: ["CXMTUSDT": lunch])
+        await model.refresh()
+
+        #expect(api.calls.map(\.from) == [nil])
+        #expect(model.closes["CXMTUSDT"]?.count == 144)
+        #expect(model.sessionSeries["CXMTUSDT"] == nil)
+    }
+
     @Test func closingTheUnderlyingMarketClearsTheSessionCurveAndDropsTheLateAnswer() async {
         let clock = ManualClock()
         let api = ScriptedSparkAPI()

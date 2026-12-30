@@ -76,7 +76,9 @@ struct BinanceSparkTests {
         for type in ["PRE_MARKET", "REGULAR", "AFTER_MARKET", "OVERNIGHT"] {
             #expect(BinanceSpark.usesSessionChart(BinanceMarketSession(type: type, startTime: 1, endTime: 2)))
         }
-        #expect(!BinanceSpark.usesSessionChart(BinanceMarketSession(type: "NO_TRADING", startTime: 1, endTime: 2)))
+        for type in ["PRE_OPEN", "LUNCH_BREAK", "CLOSING_AUCTION", "AFTER_CLOSE", "NO_TRADING"] {
+            #expect(!BinanceSpark.usesSessionChart(BinanceMarketSession(type: type, startTime: 1, endTime: 2)))
+        }
         #expect(!BinanceSpark.usesSessionChart(nil))
     }
 
