@@ -35,10 +35,6 @@ final class OrderDraft: Identifiable {
             price: price.isEmpty ? nil : price)
     }
 
-    /// resetKey 只随真正会改变下单内容的输入变化：行情轮询只更新最新价与时刻，不该把两步确认撤掉。
-    func resetKey(writesBlocked: Bool) -> AnyHashable {
-        "\(pair.symbol)|\(writesBlocked)|\(qtyText)|\(priceText)"
-    }
 }
 
 /// OrderSheetView 是点交易对卡片打开的下单弹层。
@@ -135,16 +131,13 @@ struct OrderSheetView: View {
     /// 买入与卖出并排。
     private var orderButtons: some View {
         HStack(spacing: Spacing.md) {
-            TwoStepButton(
-                BinanceMessages.buyLong, confirmTitle: BinanceMessages.confirmBuyLong, variant: .rise,
-                isLoading: busy == .order, resetKey: draft.resetKey(writesBlocked: writesBlocked), action: onBuy
+            OneBoxButton(
+                BinanceMessages.buyLong, variant: .rise, isLoading: busy == .order, fullWidth: true, action: onBuy
             )
             .disabled(writesBlocked || busy != nil || !draft.qtyError.isEmpty || !draft.priceError.isEmpty)
             .accessibilityIdentifier("binance.order.buy")
-            TwoStepButton(
-                BinanceMessages.sellShort, confirmTitle: BinanceMessages.confirmSellShort,
-                variant: .fall, isLoading: busy == .order, resetKey: draft.resetKey(writesBlocked: writesBlocked),
-                action: onSell
+            OneBoxButton(
+                BinanceMessages.sellShort, variant: .fall, isLoading: busy == .order, fullWidth: true, action: onSell
             )
             .disabled(writesBlocked || busy != nil || !draft.qtyError.isEmpty || !draft.priceError.isEmpty)
             .accessibilityIdentifier("binance.order.sell")

@@ -104,8 +104,6 @@ public enum BinanceMessages {
     public static func perpetual(_ symbol: String) -> String { "\(symbol) 永续" }
     public static let buyLong = "买入做多 (Maker)"
     public static let sellShort = "卖出做空 (Maker)"
-    public static let confirmBuyLong = "确认买入做多"
-    public static let confirmSellShort = "确认卖出做空"
 
     // MARK: 编辑 / 添加交易对
 

@@ -47,7 +47,7 @@ public final class TwoStepController {
 }
 
 /// TwoStepButton 是高风险动作的两步按钮：第一次点击变成「确认」并多出一个「取消」，十秒后自动复原，再点一下才执行。
-/// 用于币安开仓这类不能点错的事；删除类走滑动加系统的确认框，重启与关机这类整页的大动作走系统弹窗，都不用它。
+/// 用于币安平仓这类不能点错的事；删除类走滑动加系统的确认框，重启与关机这类整页的大动作走系统弹窗，都不用它。
 public struct TwoStepButton: View {
     private let title: String
     private let confirmTitle: String

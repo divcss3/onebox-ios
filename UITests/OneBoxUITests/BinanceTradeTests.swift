@@ -4,7 +4,7 @@ final class BinanceTradeTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     @MainActor
-    func testBuyLongTwoStep() {
+    func testBuyLong() {
         let app = launchTool("binance", .light, scenario: "flat")
         tapWhenSettled(app.descendants(matching: .any)["binance.pair.QQQUSDT.price"])
         let qty = app.textFields["binance.order.qty"]
@@ -13,9 +13,6 @@ final class BinanceTradeTests: XCTestCase {
         let buy = app.buttons["买入做多 (Maker)"]
         XCTAssertTrue(buy.waitForExistence(timeout: 8))
         tapWhenSettled(buy)
-        let confirm = app.buttons["确认买入做多"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 2))
-        tapWhenSettled(confirm)
         XCTAssertTrue(waitForToast("success", containing: "已挂出买入做多委托", in: app))
         XCTAssertTrue(waitForDisappearance(of: qty), "下单成功后关闭弹层")
         XCTAssertTrue(app.descendants(matching: .any)["toast.success"].isHittable, "提示浮在页面与弹层之上")
@@ -28,9 +25,6 @@ final class BinanceTradeTests: XCTestCase {
         let qty = app.textFields["binance.order.qty"]
         XCTAssertTrue(qty.waitForExistence(timeout: 8))
         tapWhenSettled(app.buttons["买入做多 (Maker)"])
-        let confirm = app.buttons["确认买入做多"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 2))
-        tapWhenSettled(confirm)
         XCTAssertTrue(waitForToast("error", containing: "币安的数据已经超过 10 秒没更新", in: app))
         XCTAssertTrue(qty.exists, "下单失败保留弹层与输入")
         XCTAssertTrue(app.descendants(matching: .any)["toast.error"].isHittable, "报错提示浮在弹层之上")
@@ -51,9 +45,6 @@ final class BinanceTradeTests: XCTestCase {
         let buy = app.buttons["买入做多 (Maker)"]
         XCTAssertTrue(buy.waitForExistence(timeout: 8))
         tapWhenSettled(buy)
-        let confirm = app.buttons["确认买入做多"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 2))
-        tapWhenSettled(confirm)
         XCTAssertTrue(waitForToast("success", containing: "已挂出买入做多委托", in: app))
     }
 
