@@ -182,7 +182,7 @@ final class PlacesPlayerStageController: UIViewController, UIGestureRecognizerDe
         applyPlayerState()
     }
 
-    /// applyPlayerState 在静止态把播放器的有无同步到画面层：下载完才显示画面，换播放器时重摆缩放内容。
+    /// applyPlayerState 在静止态把播放器的有无同步到画面层：读到长度才显示画面，换播放器时重摆缩放内容。
     /// 正在拖或弹回途中到来的变化先记下，等回到静止态再一并处理。
     private func applyPlayerState() {
         guard phase == .idle else { return }

@@ -12,7 +12,7 @@ import UIKit
 /// 它回话不对，界面测试就是在测一个不存在的服务器。请求只发给夹具传输，不连任何服务器。
 @MainActor
 struct PlacesFixtureTests {
-    private func makeModel(scenario: String? = nil) throws -> PlacesModel {
+    private func makeModel(scenario: String? = nil, autoplaysVideo: Bool = false) throws -> PlacesModel {
         let router = try FixtureRouter(root: try Fixture.root(), scenario: scenario)
         let clock = ManualClock()
         let client = APIClient(
@@ -22,7 +22,7 @@ struct PlacesFixtureTests {
         return PlacesModel(
             api: LivePlacesAPI(client: client), images: PlacesImages(api: client, cache: RemoteImageCache()),
             owner: Rig.owner, favorites: MemoryFavoritesStore(), now: { Fixed.now }, clock: clock, toasts: nil,
-            videoCache: Rig.tempVideoCache())
+            autoplaysVideo: autoplaysVideo)
     }
 
     @Test("读到整座库：3 个地点、13 个条目，年份排得出来")
@@ -105,16 +105,15 @@ struct PlacesFixtureTests {
         #expect(images.cachedThumb(landscape) === thumb)
     }
 
-    @Test("视频整段下载成本机文件，是真正的 MP4；再取一次直接用已经下好的")
-    func videoFileDownloads() async throws {
+    @Test("视频边下边播：经夹具的分段响应读到真正的 MP4，不用整段下载就能播")
+    func videoStreamsFromTheFixtureServer() async throws {
         let model = try makeModel()
         await model.reload()
         let video = try #require(model.item(id: "103"))
-        let url = try await model.videoFile(for: video)
-        let head = try Data(contentsOf: url).prefix(8)
-        #expect(Data(head.dropFirst(4)) == Data("ftyp".utf8))
-        let again = try await model.videoFile(for: video)
-        #expect(again == url)
+        let player = model.makeVideoPlayer(for: video)
+        #expect(await eventually(timeout: .seconds(10)) { player.ready }, "等加载器读到长度")
+        #expect(abs(player.length - 12) < 0.2)
+        #expect(player.failure.isEmpty)
     }
 
     @Test("详情的 EXIF：机身、镜头与长曝光的夜景各有读数；读不出来的整段都没有")
@@ -144,16 +143,14 @@ struct PlacesFixtureTests {
         }
     }
 
-    @Test("视频下载失败：抛出服务器的话")
+    @Test("视频失败：服务器的话成为播放器的失败原因")
     func videoFailure() async throws {
         let model = try makeModel(scenario: "places-video-failed")
         await model.reload()
         let item = try #require(model.item(id: "103"))
-        do {
-            _ = try await model.videoFile(for: item)
-            Issue.record("本该抛出服务器的错误")
-        } catch {
-            #expect(describeError(error) == "这段视频不存在")
-        }
+        let player = model.makeVideoPlayer(for: item)
+        #expect(await eventually { !player.failure.isEmpty }, "等加载器读到服务器的 404")
+        #expect(player.failure == "这段视频不存在")
+        #expect(!player.ready)
     }
 }

@@ -27,7 +27,7 @@ struct PlacesImages {
         await cache.image(at: item.thumbPath, query: item.revisionQuery, using: api)
     }
 
-    /// full 是详情页的大图：照片取展示图；视频只有缩略图可当封面（播放时才下载整段视频，见 `PlacesModel.videoFile`）。
+    /// full 是详情页的大图：照片取展示图；视频只有缩略图可当封面（播放时才边下边播，见 `PlacesVideoStream`）。
     func full(_ item: MediaItem) async -> UIImage? {
         guard !item.kind.isVideo else { return await thumb(item) }
         return await cache.image(at: item.filePath, query: item.revisionQuery, using: api)

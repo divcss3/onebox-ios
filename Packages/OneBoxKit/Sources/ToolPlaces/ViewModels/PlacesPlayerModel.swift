@@ -2,9 +2,10 @@
 @preconcurrency import AVFoundation
 import Foundation
 import Observation
+import OneBoxCore
 
 /// PlacesPlayerModel 是「地点」里播视频的播放器：读出长度、播放与暂停、拖到某一刻。
-/// 视频是下载到本机的 MP4（`PlacesModel.videoFile`），所以拖动进度不再走网络；读到长度之后先挪到搜索命中的第一段再开始播。
+/// 视频由 `PlacesVideoStream` 边下边播（播放器要哪一段就带着凭据取哪一段），读到长度之后先挪到搜索命中的第一段再开始播。
 @MainActor @Observable
 final class PlacesPlayerModel {
     /// endTolerance 是离结尾这么近就算播完了（秒）：播放器停在最后一帧时，时间可能差一点点才到长度。
@@ -22,6 +23,8 @@ final class PlacesPlayerModel {
 
     /// player 交给画面层显示；别处不要直接操作它。
     @ObservationIgnored let player: AVPlayer
+    /// stream 要跟着播放器一直活着：`AVAssetResourceLoader` 只弱引用 delegate，它也是放掉播放器时断掉分段请求的把手。
+    @ObservationIgnored private let stream: PlacesVideoStream?
 
     @ObservationIgnored private let startAt: Double
     @ObservationIgnored private let autoplay: Bool
@@ -32,9 +35,11 @@ final class PlacesPlayerModel {
     @ObservationIgnored private var loadTask: Task<Void, Never>?
 
     /// startAt 是读到长度之后先挪到的那一秒（搜索命中的第一段的起点）；`autoplay` 为假时停在那里等用户点播放。
-    init(url: URL, startAt: Double = 0, autoplay: Bool = true) {
-        let item = AVPlayerItem(url: url)
+    /// `stream` 是边下边播的来源（本地文件为 nil），要由播放器一直拿着。
+    init(asset: AVURLAsset, stream: PlacesVideoStream? = nil, startAt: Double = 0, autoplay: Bool = true) {
+        let item = AVPlayerItem(asset: asset)
         player = AVPlayer(playerItem: item)
+        self.stream = stream
         // 播到头就停在最后一帧。
         player.actionAtItemEnd = .pause
         self.startAt = startAt
@@ -69,6 +74,11 @@ final class PlacesPlayerModel {
                 self?.fail(error is PlayerOpenFailure ? nil : error)
             }
         }
+    }
+
+    /// init(url:) 直接用本机的视频文件建播放器（单元测试与不经过服务器的视频用）；真播放走带 `PlacesVideoStream` 的 init。
+    convenience init(url: URL, startAt: Double = 0, autoplay: Bool = true) {
+        self.init(asset: AVURLAsset(url: url), startAt: startAt, autoplay: autoplay)
     }
 
     isolated deinit {
@@ -145,7 +155,15 @@ final class PlacesPlayerModel {
 
     private func fail(_ error: (any Error)?) {
         guard failure.isEmpty else { return }
-        failure = PlacesCopy.videoUnplayable
+        // 边下边播时加载器记着服务器的话（或网络失败的话），优先说那一句；本地文件打不开才说兜底的话。
+        let reported = stream?.failureMessage ?? ""
+        if !reported.isEmpty {
+            failure = reported
+        } else if let api = error as? ApiError {
+            failure = api.message
+        } else {
+            failure = PlacesCopy.videoUnplayable
+        }
         pause()
     }
 

@@ -11,10 +11,6 @@ struct PlacesAPITests {
         String(decoding: try Fixture.data("places/\(name)"), as: UTF8.self)
     }
 
-    private func video() throws -> MediaItem {
-        try #require(Fixed.library().item(id: "103"))
-    }
-
     @Test("查询串：q 与 limit 总在；月份只在有年份时才带；类型原样")
     func searchQueryItems() {
         func rendered(_ request: PlacesSearchRequest) -> [String] {
@@ -132,18 +128,5 @@ struct PlacesAPITests {
         #expect(PlacesFormat.parameters(bare).isEmpty)
         #expect(PlacesFormat.lensLine(bare) == nil)
         #expect(PlacesFormat.resolutionLine(bare) == "292 KB")
-    }
-
-    @Test("视频：GET /api/places/media/<编号>/file?v=<修订号>，整段下载，时限放宽到 300 秒")
-    func videoDownload() async throws {
-        let h = APIHarness()
-        let bytes = Data([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70])
-        h.transport.stub("GET", "/api/places/media/103/file", .bytes(bytes, contentType: "video/mp4"))
-        let data = try await LivePlacesAPI(client: h.api).video(for: try video())
-        let sent = try #require(h.transport.lastRequest)
-        #expect(sent.path == "/api/places/media/103/file")
-        #expect(sent.query == "v=1")
-        #expect(sent.urlRequest.timeoutInterval == 300)
-        #expect(data == bytes)
     }
 }

@@ -2,10 +2,10 @@ import OneBoxCore
 import OneBoxDesign
 import SwiftUI
 
-/// PlacesVideoPlayer 是点视频封面上的播放键之后盖在详情页上的全屏播放器：先把整段视频下载到本机（`PlacesModel.videoFile`），
-/// 再用系统播放器的引擎播；进度条上与搜索相符的片段涂成蓝色，一开始就从命中的第一段播。
+/// PlacesVideoPlayer 是点视频封面上的播放键之后盖在详情页上的全屏播放器：视频边下边播（`PlacesVideoStream`），
+/// 播放器读到长度就出现控制条并开始播；进度条上与搜索相符的片段涂成蓝色，一开始就从命中的第一段播。
 ///
-/// 画面、缩放与往下拖的手势由 UIKit 舞台（`PlacesPlayerStageView`）画；这一层只管下载与阶段、画控件层
+/// 画面、缩放与往下拖的手势由 UIKit 舞台（`PlacesPlayerStageView`）画；这一层只管建播放器与阶段、画控件层
 /// （关闭键、控制条、载入中与失败提示，经 `ChromeRegions` 只在自己登记的位置接收触摸）与读屏的「返回」。
 /// 点 ✕ 回到详情页；往下拖过阈值连详情页一起收回网格。
 struct PlacesVideoPlayer: View {
@@ -23,26 +23,22 @@ struct PlacesVideoPlayer: View {
     let onUnderlayHidden: (Bool) -> Void
 
     @Environment(PlacesModel.self) private var model
-    @State private var phase = Phase.loading
-    /// attempt 每点一次「重试」加一：`.task(id:)` 据此重新下载。
+    /// player 是这次播放的播放器；nil 是还没建（第一次出现或刚点重试）。
+    @State private var player: PlacesPlayerModel?
+    /// attempt 每点一次「重试」加一：`.task(id:)` 据此重新建播放器。
     @State private var attempt = 0
     @State private var regions = ChromeRegions()
 
-    private enum Phase {
-        case loading
-        case failed(String)
-        case ready(PlacesPlayerModel)
-    }
-
+    /// readyModel 是读到长度之后能播的播放器；还没就绪或失败了是 nil，舞台这时不接播放器。
     private var readyModel: PlacesPlayerModel? {
-        if case .ready(let player) = phase { return player }
-        return nil
+        guard let player, player.ready else { return nil }
+        return player
     }
 
     /// events 是舞台报来的事；阶段变了会随 `update` 一起送进舞台，所以点画面播放/暂停拿到的总是此刻的播放器。
     private var events: PlacesPlayerStageController.Events {
         PlacesPlayerStageController.Events(
-            togglePlayback: { readyModel?.toggle() },
+            togglePlayback: { player?.toggle() },
             close: onClose,
             dismissToGrid: onDismissToGrid,
             setUnderlayHidden: onUnderlayHidden)
@@ -55,24 +51,22 @@ struct PlacesVideoPlayer: View {
             chrome: AnyView(chrome(insets: insets).onPhoto().environment(\.chromeRegions, regions))
         )
         .ignoresSafeArea()
-        .task(id: attempt) { await prepare() }
+        .task(id: attempt) { prepare() }
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape, onClose)
         .accessibilityIdentifier("places.player")
     }
 
-    /// prepare 下载并建播放器；视图撤掉时任务被取消，下载随之停下（已下载完的文件留在缓存里，下次直接用）。
-    private func prepare() async {
-        phase = .loading
-        do {
-            let url = try await model.videoFile(for: item)
-            guard !Task.isCancelled else { return }
-            phase = .ready(
-                PlacesPlayerModel(url: url, startAt: ranges.first?.start ?? 0, autoplay: model.autoplaysVideo))
-        } catch {
-            guard !Task.isCancelled, !(error is CancellationError) else { return }
-            phase = .failed(describeError(error))
-        }
+    /// prepare 建播放器：加载器立刻开始按播放器要的段向服务器取数据（只有响应头都到了才读到长度）；
+    /// 视图撤掉时播放器随之释放，在路上的分段请求一并取消。
+    private func prepare() {
+        player = model.makeVideoPlayer(for: item, startAt: ranges.first?.start ?? 0)
+    }
+
+    /// retry 失败后重来：丢掉旧播放器（它在路上的请求随之取消），换一个新的重新取。
+    private func retry() {
+        player = nil
+        attempt += 1
     }
 
     // MARK: 控件
@@ -83,7 +77,7 @@ struct PlacesVideoPlayer: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .bottom) {
-            if case .ready(let player) = phase {
+            if let player, player.ready {
                 PlayerControls(player: player, ranges: ranges)
                     .padding(.horizontal, Spacing.lg)
                     .padding(.bottom, insets.bottom + Spacing.lg)
@@ -99,8 +93,12 @@ struct PlacesVideoPlayer: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch phase {
-        case .loading:
+        if let player, !player.failure.isEmpty {
+            InlineAlert(title: PlacesCopy.videoFailureTitle, message: player.failure) { retry() }
+                .padding(Spacing.lg)
+                .chromeRegion("player.alert")
+                .accessibilityIdentifier("places.player.failure")
+        } else if player?.ready != true {
             VStack(spacing: Spacing.md) {
                 ProgressView().controlSize(.large)
                 Text(PlacesCopy.videoLoading)
@@ -109,18 +107,6 @@ struct PlacesVideoPlayer: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("places.player.loading")
-        case .failed(let message):
-            InlineAlert(title: PlacesCopy.videoFailureTitle, message: message) { attempt += 1 }
-                .padding(Spacing.lg)
-                .chromeRegion("player.alert")
-                .accessibilityIdentifier("places.player.failure")
-        case .ready(let player):
-            if !player.failure.isEmpty {
-                InlineAlert(title: PlacesCopy.videoFailureTitle, message: player.failure)
-                    .padding(Spacing.lg)
-                    .chromeRegion("player.alert")
-                    .accessibilityIdentifier("places.player.failure")
-            }
         }
     }
 

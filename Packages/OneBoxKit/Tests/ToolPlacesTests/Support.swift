@@ -1,4 +1,5 @@
 import Foundation
+import OneBoxCore
 import OneBoxDesign
 import OneBoxTestSupport
 import Synchronization
@@ -90,13 +91,13 @@ final class StubPlacesAPI: PlacesAPI, Sendable {
         var points = 0
         var searches: [PlacesSearchRequest] = []
         var infos: [String] = []
-        var videos: [String] = []
+        var videoStreams: [String] = []
     }
 
     private let pointsHandler: @Sendable () async throws -> PointsWire
     private let searchHandler: @Sendable (PlacesSearchRequest) async throws -> SearchWire
     private let infoHandler: @Sendable (String) async throws -> InfoWire
-    private let videoHandler: @Sendable (MediaItem) async throws -> Data
+    private let videoStreamHandler: (@Sendable (MediaItem) -> PlacesVideoStream)?
     private let state = Mutex(Log())
 
     init(
@@ -109,12 +110,12 @@ final class StubPlacesAPI: PlacesAPI, Sendable {
                 sourceExt: "heic", sourceSize: 2_000_000,
                 exif: ExifWire(make: "Apple", model: "iPhone 16", width: 4032, height: 3024))
         },
-        video: @escaping @Sendable (MediaItem) async throws -> Data = { _ in Data([1, 2, 3, 4]) }
+        videoStream: (@Sendable (MediaItem) -> PlacesVideoStream)? = nil
     ) {
         pointsHandler = points
         searchHandler = search
         infoHandler = info
-        videoHandler = video
+        videoStreamHandler = videoStream
     }
 
     var log: Log { state.withLock { $0 } }
@@ -134,38 +135,40 @@ final class StubPlacesAPI: PlacesAPI, Sendable {
         return try await infoHandler(id)
     }
 
-    func video(for item: MediaItem) async throws -> Data {
-        state.withLock { $0.videos.append(item.id) }
-        return try await videoHandler(item)
+    func videoStream(for item: MediaItem) -> PlacesVideoStream {
+        state.withLock { $0.videoStreams.append(item.id) }
+        if let videoStreamHandler { return videoStreamHandler(item) }
+        return PlacesVideoStream(client: Self.offlineClient(), item: item)
+    }
+
+    /// offlineClient 是替身默认的加载器用的客户端：测试里不播视频时不会真去请求。
+    private static func offlineClient() -> APIClient {
+        APIClient(
+            baseURL: URL(string: "https://box.example.test")!, transport: StubTransport(),
+            credentials: StubCredentials())
     }
 }
 
-/// Rig 把一个 `PlacesModel` 与它的替身装在一起；收藏放内存、视频缓存放独一无二的临时目录，测试之间互不影响。
+/// Rig 把一个 `PlacesModel` 与它的替身装在一起；收藏放内存，测试之间互不影响。
 @MainActor
 enum Rig {
     static let owner = "boss@example.test"
 
-    static func tempVideoCache() -> PlacesVideoCache {
-        PlacesVideoCache(
-            directory: FileManager.default.temporaryDirectory
-                .appendingPathComponent("places-test-\(UUID().uuidString)", isDirectory: true))
-    }
-
     static func model(
         api: StubPlacesAPI = StubPlacesAPI(), favorites: any FavoritesStore = MemoryFavoritesStore(),
-        clock: ManualClock = ManualClock(), toasts: ToastCenter? = nil, videoCache: PlacesVideoCache = tempVideoCache()
+        clock: ManualClock = ManualClock(), toasts: ToastCenter? = nil
     ) -> PlacesModel {
         PlacesModel(
             api: api, images: nil, owner: owner, favorites: favorites, now: { Fixed.now }, clock: clock,
-            toasts: toasts, videoCache: videoCache)
+            toasts: toasts)
     }
 
     /// loaded 造一个模型并读好地点表。
     static func loaded(
         api: StubPlacesAPI = StubPlacesAPI(), favorites: any FavoritesStore = MemoryFavoritesStore(),
-        clock: ManualClock = ManualClock(), toasts: ToastCenter? = nil, videoCache: PlacesVideoCache = tempVideoCache()
+        clock: ManualClock = ManualClock(), toasts: ToastCenter? = nil
     ) async -> PlacesModel {
-        let instance = model(api: api, favorites: favorites, clock: clock, toasts: toasts, videoCache: videoCache)
+        let instance = model(api: api, favorites: favorites, clock: clock, toasts: toasts)
         await instance.reload()
         return instance
     }

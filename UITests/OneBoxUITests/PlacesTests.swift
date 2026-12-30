@@ -367,7 +367,7 @@ final class PlacesTests: XCTestCase {
 
         tapWhenSettled(app.buttons["places.viewer.play"])
         let time = app.staticTexts["places.player.time"]
-        XCTAssertTrue(time.waitForExistence(timeout: 20), "下载完视频后盖上播放器")
+        XCTAssertTrue(time.waitForExistence(timeout: 20), "读到长度后盖上播放器")
         waitUntil(time, "label == '0:02'", "一开始就停在命中的第一段（第 2 秒）", timeout: 20)
         XCTAssertEqual(app.staticTexts["places.player.length"].label, "0:12")
         attachScreenshot("places-ranges-player-light-standard")
@@ -877,7 +877,7 @@ final class PlacesTests: XCTestCase {
         let player = app.descendants(matching: .any)["places.player"]
         XCTAssertTrue(player.waitForExistence(timeout: 10), "点播放键盖上全屏播放器")
         let toggle = app.buttons["places.player.toggle"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 20), "下载完视频后出现控制条")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 20), "读到长度后出现控制条")
         waitUntil(toggle, "isEnabled == true", "读到长度之后控制条才可用", timeout: 20)
         XCTAssertEqual(app.staticTexts["places.player.length"].label, "0:12")
         XCTAssertEqual(app.staticTexts["places.player.time"].label, "0:00", "没有命中段就从头开始，样例不自动播")
@@ -901,13 +901,13 @@ final class PlacesTests: XCTestCase {
         openGrid(app)
         tapWhenSettled(app.buttons["places.cell.103"])
         tapWhenSettled(app.buttons["places.viewer.play"])
-        XCTAssertTrue(app.buttons["places.player.toggle"].waitForExistence(timeout: 25), "下载完视频后出现控制条")
+        XCTAssertTrue(app.buttons["places.player.toggle"].waitForExistence(timeout: 25), "读到长度后出现控制条")
         waitUntil(app.buttons["places.player.toggle"], "isEnabled == true", "播放器就绪", timeout: 25)
         Thread.sleep(forTimeInterval: 0.5)
         attachScreenshot("places-player-dark-standard")
     }
 
-    /// openReadyPlayer 打开视频 103 的播放器并等它下载、读到长度。
+    /// openReadyPlayer 打开视频 103 的播放器并等它读到长度。
     @MainActor
     private func openReadyPlayer(_ app: XCUIApplication) -> (player: XCUIElement, toggle: XCUIElement) {
         openGrid(app)
@@ -918,7 +918,7 @@ final class PlacesTests: XCTestCase {
         let player = app.descendants(matching: .any)["places.player"]
         XCTAssertTrue(player.waitForExistence(timeout: 10), "点播放键盖上全屏播放器")
         let toggle = app.buttons["places.player.toggle"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 20), "下载完视频后出现控制条")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 20), "读到长度后出现控制条")
         waitUntil(toggle, "isEnabled == true", "读到长度之后控制条才可用", timeout: 20)
         return (player, toggle)
     }
@@ -981,7 +981,7 @@ final class PlacesTests: XCTestCase {
         tapWhenSettled(slow.buttons["places.cell.103"])
         tapWhenSettled(slow.buttons["places.viewer.play"])
         XCTAssertTrue(
-            slow.descendants(matching: .any)["places.player.loading"].waitForExistence(timeout: 10), "下载时显示载入中")
+            slow.descendants(matching: .any)["places.player.loading"].waitForExistence(timeout: 10), "载入时显示载入中")
         dragDown(slow, from: 0.45, to: 0.85)
         waitUntilGone(slow.descendants(matching: .any)["places.player"], "载入中往下滑也能收起")
         waitUntilGone(slow.descendants(matching: .any)["places.viewer"], "详情页一起关掉")
@@ -992,7 +992,7 @@ final class PlacesTests: XCTestCase {
         openGrid(failed)
         tapWhenSettled(failed.buttons["places.cell.103"])
         tapWhenSettled(failed.buttons["places.viewer.play"])
-        XCTAssertTrue(failed.staticTexts["视频没能载入"].waitForExistence(timeout: 20), "下载失败给出标题")
+        XCTAssertTrue(failed.staticTexts["视频没能载入"].waitForExistence(timeout: 20), "载入失败给出标题")
         dragDown(failed, from: 0.25, to: 0.8)
         waitUntilGone(failed.descendants(matching: .any)["places.player"], "失败时往下滑也能收起")
         waitUntilGone(failed.descendants(matching: .any)["places.viewer"], "详情页一起关掉")
@@ -1005,7 +1005,7 @@ final class PlacesTests: XCTestCase {
         openGrid(app)
         tapWhenSettled(app.buttons["places.cell.103"])
         tapWhenSettled(app.buttons["places.viewer.play"])
-        XCTAssertTrue(app.staticTexts["视频没能载入"].waitForExistence(timeout: 20), "下载失败给出标题")
+        XCTAssertTrue(app.staticTexts["视频没能载入"].waitForExistence(timeout: 20), "载入失败给出标题")
         XCTAssertTrue(app.staticTexts["这段视频不存在"].exists, "带着服务器的原话")
         XCTAssertTrue(app.buttons["重试"].exists)
         attachScreenshot("places-player-failed-light-standard")
@@ -1021,11 +1021,11 @@ final class PlacesTests: XCTestCase {
         tapWhenSettled(app.buttons["places.cell.103"])
         tapWhenSettled(app.buttons["places.viewer.play"])
         XCTAssertTrue(
-            app.descendants(matching: .any)["places.player.loading"].waitForExistence(timeout: 10), "下载时显示「正在载入视频…」")
-        XCTAssertFalse(app.buttons["places.player.toggle"].exists, "没下载完之前还没有控制条")
+            app.descendants(matching: .any)["places.player.loading"].waitForExistence(timeout: 10), "载入时显示「正在载入视频…」")
+        XCTAssertFalse(app.buttons["places.player.toggle"].exists, "没读到长度之前还没有控制条")
         attachScreenshot("places-player-loading-light-standard")
         app.buttons["places.player.close"].tap()
-        waitUntilGone(app.descendants(matching: .any)["places.player"], "下载到一半也能关掉")
+        waitUntilGone(app.descendants(matching: .any)["places.player"], "载入到一半也能关掉")
     }
 
     // MARK: 辅助

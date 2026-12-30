@@ -3,8 +3,8 @@ import OneBoxDesign
 import SwiftUI
 
 /// PlacesOverrides 是「地点」里能被测试环境换掉的几样东西：夹具模式用写死的位置与「现在」、收藏不写进真机的 UserDefaults、
-/// 样例视频不自动播、视频缓存换一个新目录。真机上一律是默认值（系统定位、真实时间、收藏落在 UserDefaults、自动播放、
-/// 临时目录里固定的缓存），由夹具安装器（Debug 里才有）设置。
+/// 样例视频不自动播。真机上一律是默认值（系统定位、真实时间、收藏落在 UserDefaults、自动播放），
+/// 由夹具安装器（Debug 里才有）设置。
 public struct PlacesOverrides: Sendable {
     /// locator 为 nil 时用系统定位。
     public var locator: PlacesLocator?
@@ -14,19 +14,15 @@ public struct PlacesOverrides: Sendable {
     public var keepsFavoritesInMemory: Bool
     /// autoplaysVideo 为假时视频读到长度之后停在起点，等用户点播放：样例视频只有几秒，自动播会让截图停在不确定的一帧。
     public var autoplaysVideo: Bool
-    /// videoCacheDirectory 是下载的视频落在哪；nil 是临时目录里固定的那一个。
-    /// 界面测试每次启动换一个新的：上一次启动下载好的样例视频留在固定目录里，会让「下载失败」「下载很慢」的场景直接读到本地文件。
-    public var videoCacheDirectory: URL?
 
     public init(
         locator: PlacesLocator? = nil, now: Date? = nil, keepsFavoritesInMemory: Bool = false,
-        autoplaysVideo: Bool = true, videoCacheDirectory: URL? = nil
+        autoplaysVideo: Bool = true
     ) {
         self.locator = locator
         self.now = now
         self.keepsFavoritesInMemory = keepsFavoritesInMemory
         self.autoplaysVideo = autoplaysVideo
-        self.videoCacheDirectory = videoCacheDirectory
     }
 }
 
@@ -60,7 +56,6 @@ private struct PlacesPage: View {
 
     init(context: ToolContext, overrides: PlacesOverrides) {
         let now = overrides.now
-        let videoCache = overrides.videoCacheDirectory.map { PlacesVideoCache(directory: $0) }
         _model = State(
             initialValue: PlacesModel(
                 api: LivePlacesAPI(client: context.api),
@@ -69,7 +64,6 @@ private struct PlacesPage: View {
                 favorites: overrides.keepsFavoritesInMemory ? MemoryFavoritesStore() : UserDefaultsFavoritesStore(),
                 now: { now ?? .now },
                 toasts: context.toasts,
-                videoCache: videoCache ?? PlacesVideoCache(),
                 autoplaysVideo: overrides.autoplaysVideo))
         locator = overrides.locator ?? .system()
     }

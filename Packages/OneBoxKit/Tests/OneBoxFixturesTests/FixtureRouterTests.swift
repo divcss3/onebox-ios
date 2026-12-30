@@ -29,6 +29,24 @@ struct FixtureRouterTests {
                     delay: .milliseconds(40)))
     }
 
+    @Test("视频夹具按文件后缀报 video/mp4，别的仍按 JSON")
+    func videoContentTypeFollowsTheFileExtension() throws {
+        let (router, directory) = try makeRouter(
+            """
+            {"method":"GET","path":"/api/v.mp4","file":"v.mp4"},
+            {"method":"GET","path":"/api/a.json","file":"a.json"}
+            """,
+            files: ["v.mp4": "MP4", "a.json": "{}"])
+        defer { directory.remove() }
+
+        #expect(
+            router.reply(method: "GET", path: "/api/v.mp4")
+                == .body(status: 200, data: Data("MP4".utf8), contentType: "video/mp4", delay: .zero))
+        #expect(
+            router.reply(method: "GET", path: "/api/a.json")
+                == .body(status: 200, data: Data("{}".utf8), contentType: "application/json", delay: .zero))
+    }
+
     @Test("没有路由命中就回 404 失败信封，格式与真服务器一致")
     func unmatchedRequestsGetTheNotFoundEnvelope() throws {
         let (router, directory) = try makeRouter(

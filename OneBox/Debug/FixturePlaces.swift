@@ -4,8 +4,7 @@
     import SwiftUI
     import ToolPlaces
 
-    /// FixturePlaces 让夹具模式里的「地点」页每次都是同一个样子：位置写死、「现在」固定、收藏只放内存、样例视频不自动播放、
-    /// 视频缓存每次启动换新目录。
+    /// FixturePlaces 让夹具模式里的「地点」页每次都是同一个样子：位置写死、「现在」固定、收藏只放内存、样例视频不自动播放。
     /// 真机的定位要系统弹窗授权，模拟器里的界面测试点不了它；时间若跟着真实的今天走，「今天」「昨天」的标签与月份条的范围每天都会变。
     /// 只在 Debug 里存在。
     enum FixturePlaces {
@@ -26,9 +25,7 @@
                 default: .fixed(here)
                 }
             let overrides = PlacesOverrides(
-                locator: locator, now: now, keepsFavoritesInMemory: true, autoplaysVideo: false,
-                videoCacheDirectory: FileManager.default.temporaryDirectory.appendingPathComponent(
-                    "places-video-fixture-\(UUID().uuidString)", isDirectory: true))
+                locator: locator, now: now, keepsFavoritesInMemory: true, autoplaysVideo: false)
             let makeRoot = descriptor.makeRoot
             return ToolDescriptor(
                 meta: descriptor.meta,

@@ -160,6 +160,24 @@ struct URLSessionTransportStreamTests {
         #expect(result.failure == nil)
     }
 
+    @Test("不是事件流的响应按网络块原样交出：含换行也不按行切")
+    func binaryResponsesAreNotSplitByLines() async throws {
+        let net = StubNetwork()
+        let payload = Data((0..<400).map { UInt8($0 % 10 == 0 ? 0x0A : 0x41) })
+        net.reply(StubNetwork.Reply(headers: ["Content-Type": "video/mp4"], chunks: [payload]))
+
+        let head = try await open(net)
+        var received = Data()
+        var chunkCount = 0
+        for try await chunk in head.chunks {
+            received.append(chunk)
+            chunkCount += 1
+        }
+
+        #expect(received == payload)
+        #expect(chunkCount <= 3)
+    }
+
     @Test("没有换行的尾巴在连接结束时也交出去")
     func flushesATrailingFragmentAtTheEnd() async throws {
         let net = StubNetwork()

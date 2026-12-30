@@ -62,7 +62,21 @@ public struct FixtureRouter: Sendable {
         if route.file?.hasSuffix(".sse") == true {
             return .frames(status: route.status, frames: Self.frames(of: data), delay: route.delay)
         }
-        return .body(status: route.status, data: data, contentType: "application/json", delay: route.delay)
+        return .body(
+            status: route.status, data: data, contentType: Self.contentType(of: route.file), delay: route.delay)
+    }
+
+    /// contentType 按文件后缀给类型：视频与图片用对应的类型（视频边下边播要靠它认 MP4），其余沿用 JSON。
+    private static func contentType(of file: String?) -> String {
+        let ext = (file ?? "").lowercased().split(separator: ".").last.map { String($0) }
+        switch ext {
+        case "mp4": return "video/mp4"
+        case "mov": return "video/quicktime"
+        case "webp": return "image/webp"
+        case "png": return "image/png"
+        case "jpg", "jpeg": return "image/jpeg"
+        default: return "application/json"
+        }
     }
 
     /// frames 把 `.sse` 文本按空行切成帧，每帧补回结尾的空行；换行统一成 `\n`。

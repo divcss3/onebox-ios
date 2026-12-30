@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import OneBoxCore
 import OneBoxDesign
@@ -532,20 +533,17 @@ struct PlacesModelTests {
         #expect(api.log.infos == ["101", "101"])
     }
 
-    @Test("视频下载一次落成本机文件；再取同一段直接用，不再下载")
-    func videoFileIsReused() async throws {
-        let cache = Rig.tempVideoCache()
-        defer { try? FileManager.default.removeItem(at: cache.directory) }
-        let api = StubPlacesAPI(video: { _ in Data("fake-mp4".utf8) })
-        let model = await Rig.loaded(api: api, videoCache: cache)
+    @Test("建视频播放器走接口的边下边播来源：按条目要流，不预先下载")
+    func videoPlayerUsesTheStreamingSource() async throws {
+        let api = StubPlacesAPI()
+        let model = await Rig.loaded(api: api)
         let item = try #require(model.item(id: "103"))
 
-        let url = try await model.videoFile(for: item)
-        let bytes = try Data(contentsOf: url)
-        #expect(bytes == Data("fake-mp4".utf8))
-        let again = try await model.videoFile(for: item)
-        #expect(again == url)
-        #expect(api.log.videos == ["103"])
+        let player = model.makeVideoPlayer(for: item, startAt: 2)
+        #expect(api.log.videoStreams == ["103"])
+        #expect(player.player.currentItem != nil)
+        #expect(player.player.currentItem?.asset is AVURLAsset)
+        #expect((player.player.currentItem?.asset as? AVURLAsset)?.url.scheme == PlacesVideoStream.scheme)
     }
 
     @Test("视频读到长度就开播与否由模型带着：默认要，界面测试里关掉")

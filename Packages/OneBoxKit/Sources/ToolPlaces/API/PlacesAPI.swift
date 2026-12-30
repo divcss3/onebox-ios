@@ -29,15 +29,13 @@ protocol PlacesAPI: Sendable {
     func search(_ request: PlacesSearchRequest) async throws -> SearchWire
     /// info 取一个条目的 EXIF，打开详情的信息卡片时才读。
     func info(id: String) async throws -> InfoWire
-    /// video 取一段视频的展示文件（1080p 的 MP4）整个下载下来；播放器从本地文件放，所以拖动进度不再走网络。
-    func video(for item: MediaItem) async throws -> Data
+    /// videoStream 建一段视频的边下边播来源：播放器要哪一段，加载器就带着凭据向服务器取哪一段（服务器支持 Range）。
+    func videoStream(for item: MediaItem) -> PlacesVideoStream
 }
 
 struct LivePlacesAPI: PlacesAPI {
     let client: APIClient
 
-    /// videoTimeout 是下载一段视频的总时限：展示文件一般几十 MB，慢网络上也要给足时间。
-    static let videoTimeout: Duration = .seconds(300)
     /// pointsTimeout 是取地点表的总时限：上万张照片的库有几 MB。
     static let pointsTimeout: Duration = .seconds(60)
 
@@ -53,8 +51,7 @@ struct LivePlacesAPI: PlacesAPI {
         try await client.get("/places/media/\(id)/info")
     }
 
-    func video(for item: MediaItem) async throws -> Data {
-        try await client.download(
-            item.filePath, query: item.revisionQuery, options: RequestOptions(timeout: Self.videoTimeout))
+    func videoStream(for item: MediaItem) -> PlacesVideoStream {
+        PlacesVideoStream(client: client, item: item)
     }
 }

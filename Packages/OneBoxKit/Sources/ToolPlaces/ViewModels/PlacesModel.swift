@@ -36,7 +36,7 @@ enum PlacesSearchPhase: Equatable, Sendable {
     case failed(String)
 }
 
-/// PlacesModel 是「地点」页的状态：读到的影像库、搜索词与结果、点过爱心的条目、定位、EXIF 与视频文件。
+/// PlacesModel 是「地点」页的状态：读到的影像库、搜索词与结果、点过爱心的条目、定位、EXIF 与视频播放器。
 /// 影像库只读、在服务器上（`/api/places/*`，仅超管）；这里除了收藏（记在手机上）没有任何会改动数据的事。
 @MainActor @Observable
 final class PlacesModel {
@@ -62,7 +62,6 @@ final class PlacesModel {
     private let clock: any Clock<Duration>
     private let nowProvider: @MainActor () -> Date
     private let toasts: ToastCenter?
-    private let videoCache: PlacesVideoCache
 
     /// state 是影像库的读取状态；读到之后刷新失败不会换掉旧数据（过期的地图比一片空白有用）。
     private(set) var state: LoadState<PlacesLibrary> = .loading
@@ -96,7 +95,7 @@ final class PlacesModel {
         api: any PlacesAPI, images: PlacesImages? = nil, owner: String,
         favorites: any FavoritesStore = UserDefaultsFavoritesStore(), now: @escaping @MainActor () -> Date = { .now },
         clock: any Clock<Duration> = ContinuousClock(), toasts: ToastCenter? = nil,
-        videoCache: PlacesVideoCache = PlacesVideoCache(), autoplaysVideo: Bool = true
+        autoplaysVideo: Bool = true
     ) {
         self.api = api
         self.images = images
@@ -106,7 +105,6 @@ final class PlacesModel {
         nowProvider = now
         self.clock = clock
         self.toasts = toasts
-        self.videoCache = videoCache
         self.favorites = favorites.read(owner: owner)
     }
 
@@ -354,12 +352,12 @@ final class PlacesModel {
         return info
     }
 
-    /// videoFile 把一段视频下载到本机临时目录并返回文件地址，播放器从本地文件放；下载过的直接用。
-    func videoFile(for item: MediaItem) async throws -> URL {
-        if let existing = videoCache.existing(for: item) { return existing }
-        let data = try await api.video(for: item)
-        let cache = videoCache
-        return try await Task.detached(priority: .userInitiated) { try cache.store(data, for: item) }.value
+    /// makeVideoPlayer 给一段视频建边下边播的播放器：加载器带着门禁令牌与会话令牌向服务器分段取，
+    /// 读到长度之后先挪到 `startAt` 再按 `autoplaysVideo` 决定播不播。
+    func makeVideoPlayer(for item: MediaItem, startAt: Double = 0) -> PlacesPlayerModel {
+        let stream = api.videoStream(for: item)
+        return PlacesPlayerModel(
+            asset: stream.makeAsset(), stream: stream, startAt: startAt, autoplay: autoplaysVideo)
     }
 
     // MARK: 文字

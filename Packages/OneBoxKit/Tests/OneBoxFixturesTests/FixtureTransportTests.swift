@@ -80,6 +80,30 @@ struct FixtureTransportTests {
         #expect(String(decoding: try #require(try await chunks.next()), as: UTF8.self) == "HIT")
     }
 
+    @Test("Range：成功响应带 Range 头就切一段回 206，带 Content-Range 与长度；不带头回整段并说明支持分段")
+    func servesByteRanges() async throws {
+        let (transport, directory) = try makeTransport(
+            #"{"method":"GET","path":"/api/v.mp4","file":"v.mp4"}"#, files: ["v.mp4": "0123456789"])
+        defer { directory.remove() }
+
+        var partial = request("GET", "/api/v.mp4")
+        partial.setValue("bytes=2-5", forHTTPHeaderField: "Range")
+        let head = try await transport.stream(for: partial)
+        var body = Data()
+        for try await chunk in head.chunks { body.append(chunk) }
+
+        #expect(head.response.statusCode == 206)
+        #expect(head.response.value(forHTTPHeaderField: "Content-Type") == "video/mp4")
+        #expect(head.response.value(forHTTPHeaderField: "Content-Range") == "bytes 2-5/10")
+        #expect(head.response.value(forHTTPHeaderField: "Accept-Ranges") == "bytes")
+        #expect(String(decoding: body, as: UTF8.self) == "2345")
+
+        let (data, response) = try await transport.data(for: request("GET", "/api/v.mp4"))
+        #expect(response.statusCode == 200)
+        #expect(response.value(forHTTPHeaderField: "Accept-Ranges") == "bytes")
+        #expect(String(decoding: data, as: UTF8.self) == "0123456789")
+    }
+
     @Test("failure 路由让请求抛出对应的传输错误")
     func failureThrows() async throws {
         let (transport, directory) = try makeTransport(

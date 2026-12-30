@@ -124,6 +124,59 @@ public final class APIClient: Sendable {
         return data
     }
 
+    /// streamDownload 带着凭据发一个 GET，响应头一到就返回，响应体按块陆续送来：大文件分段读取（边下边播）用，
+    /// Range 等额外请求头由调用方给。非 2xx 时读完错误信封抛 `ApiError`，与别的调用一致；
+    /// 调用方不再读（任务取消或跳出循环）时连接随之放弃。时限只管到响应头到达，响应体流多久不受它限制。
+    public func streamDownload(
+        _ path: String, query: [URLQueryItem] = [], headers: [String: String] = [:],
+        options: RequestOptions = RequestOptions()
+    ) async throws -> HTTPStreamResponse {
+        try Task.checkCancellation()
+        var request = try await makeRequest(
+            .get, path, query: query, body: .none, accept: "*/*", timeout: options.timeout ?? Timeouts.request,
+            prefix: options.prefix)
+        for (name, value) in headers {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
+        let streamRequest = request
+        let started = ContinuousClock.now
+        var status: Int?
+        defer {
+            log.record(
+                RequestLogEntry(
+                    method: "GET", path: options.prefix + path, status: status,
+                    milliseconds: Self.milliseconds(since: started)))
+        }
+        do {
+            let transport = transport
+            let timeout = options.timeout ?? Timeouts.request
+            let head = try await withDeadline(clock: clock, timeout) {
+                try await transport.stream(for: streamRequest)
+            }
+            status = head.response.statusCode
+            await noteRenewedGateToken(in: head.response)
+            guard (200..<300).contains(head.response.statusCode) else {
+                let body = try await Self.readFailureBody(head.chunks)
+                throw await reported(
+                    failure(from: body, response: head.response),
+                    skipUnauthorizedHandler: options.skipUnauthorizedHandler)
+            }
+            return head
+        } catch {
+            throw Self.translate(error)
+        }
+    }
+
+    /// readFailureBody 读一段有限的错误信封（最多 64 KB）；再大就不是信封了，不跟着读下去。
+    private static func readFailureBody(_ chunks: AsyncThrowingStream<Data, any Error>) async throws -> Data {
+        var data = Data()
+        for try await chunk in chunks {
+            data.append(chunk)
+            if data.count >= 64_000 { break }
+        }
+        return data
+    }
+
     // MARK: 一次请求
 
     private func exchangeUpload(
