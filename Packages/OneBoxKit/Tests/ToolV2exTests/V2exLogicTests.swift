@@ -50,6 +50,20 @@ struct V2exFormatTests {
     }
 }
 
+struct V2exMessagesTests {
+    @Test("主题卡片的读屏摘要不含最后回复人，保留相对与完整时间")
+    func topicSummaryOmitsLastReplyBy() {
+        let item = sampleTopicSummary()
+        let now = Date(timeIntervalSince1970: TimeInterval(item.lastTouched))
+        let summary = V2exMessages.topicSummary(item, now: now)
+        for piece in [item.title, item.nodeTitle, item.author, "12 赞同", "12 条回复", "刚刚"] {
+            #expect(summary.contains(piece), "摘要缺少「\(piece)」：\(summary)")
+        }
+        #expect(!summary.contains("最后回复"))
+        #expect(!summary.contains(item.lastReplyBy))
+    }
+}
+
 struct V2exImageTests {
     @Test("代理只认 HTTPS 的 v2ex.com / v2ex.co 及其子域名，协议相对地址补成 https")
     func proxiableURLs() {

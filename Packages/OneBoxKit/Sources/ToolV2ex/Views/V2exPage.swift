@@ -7,7 +7,7 @@ private enum V2exRoute: Hashable {
     case topic(Int)
 }
 
-/// V2exPage 是列表页：标签栏固定在顶部，下面依次是签到状态与当前标签的主题列表；
+/// V2exPage 是列表页：标签栏固定在顶部，下面是当前标签的主题列表；
 /// 导航栏右侧是「管理标签」与刷新，点一张主题卡片推入主题详情。
 struct V2exPage: View {
     let context: ToolContext
@@ -28,12 +28,10 @@ struct V2exPage: View {
                 Task { await model.select(tab) }
             }
             PageScaffold {
-                V2exCheckinView(model: checkin)
                 feedContent
             }
             .refreshable {
                 await model.refresh()
-                await checkin.load()
             }
         }
         .background(.canvas)
@@ -45,26 +43,22 @@ struct V2exPage: View {
                 }
                 .accessibilityIdentifier("v2ex.manageTabs")
                 PageAction(V2exMessages.refresh, systemImage: "arrow.clockwise", isLoading: model.isLoading) {
-                    Task {
-                        await model.refresh()
-                        await checkin.load()
-                    }
+                    Task { await model.refresh() }
                 }
                 .accessibilityIdentifier("v2ex.refresh")
             }
         }
         .task { await model.start() }
-        .task { await checkin.load() }
         .navigationDestination(for: V2exRoute.self) { route in
             switch route {
             case .topic(let id):
                 // 推入的详情页挂在壳的 NavigationStack 上，根视图上的环境值传不进来，要在目的页再设一次。
-                V2exTopicPage(topicID: id, context: context, checkin: checkin)
+                V2exTopicPage(topicID: id, context: context)
                     .environment(\.v2exExternalImageOverrides, externalImages)
             }
         }
         .sheet(item: $editorSession) { session in
-            V2exTabsSheet(session: session) { result in
+            V2exTabsSheet(session: session, checkin: checkin) { result in
                 await model.applySavedTabs(result)
             }
         }

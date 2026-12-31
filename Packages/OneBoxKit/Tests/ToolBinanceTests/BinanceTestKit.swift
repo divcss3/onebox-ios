@@ -35,6 +35,8 @@ func refusal(_ status: Int, _ code: String, _ message: String) -> ApiError {
 @MainActor
 final class ScriptedBinanceAPI: BinanceAPI {
     var stateReply: Result<BinanceReply, Error> = .failure(URLError(.unknown))
+    var stateCalls = 0
+    var stateHandler: (@MainActor () async throws -> BinanceReply)?
     var balanceReply: Result<BinanceBalanceReply, Error> = .failure(URLError(.unknown))
     var balanceCalls = 0
     var lastOrder: BinanceOrderRequest?
@@ -48,7 +50,11 @@ final class ScriptedBinanceAPI: BinanceAPI {
     var pairOrderReplies: [Result<BinanceReply, Error>] = []
     let pairOrderHold = Hold()
 
-    func state() async throws -> BinanceReply { try stateReply.get() }
+    func state() async throws -> BinanceReply {
+        stateCalls += 1
+        if let stateHandler { return try await stateHandler() }
+        return try stateReply.get()
+    }
     func balance() async throws -> BinanceBalanceReply {
         balanceCalls += 1
         return try balanceReply.get()

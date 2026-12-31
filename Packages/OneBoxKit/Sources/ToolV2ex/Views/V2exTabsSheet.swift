@@ -8,21 +8,25 @@ struct V2exTabsEditorSession: Identifiable {
     let model: V2exTabsEditorModel
 }
 
-/// V2exTabsSheet 是「管理标签」弹层：当前标签可上移、下移、移除；添加首页板块、搜索并添加节点；右上角保存。
+/// V2exTabsSheet 是「管理标签」弹层：顶部是签到状态与手动签到，下面是当前标签（可上移、下移、移除）、
+/// 添加首页板块、搜索并添加节点；右上角保存。
 struct V2exTabsSheet: View {
     @State private var model: V2exTabsEditorModel
+    let checkin: V2exCheckinModel
     let onSaved: (TabsResponse) async -> Void
 
     @Environment(\.dismiss) private var dismiss
 
-    init(session: V2exTabsEditorSession, onSaved: @escaping (TabsResponse) async -> Void) {
+    init(session: V2exTabsEditorSession, checkin: V2exCheckinModel, onSaved: @escaping (TabsResponse) async -> Void) {
         _model = State(initialValue: session.model)
+        self.checkin = checkin
         self.onSaved = onSaved
     }
 
     var body: some View {
         NavigationStack {
             PageScaffold(spacing: Spacing.lg) {
+                V2exCheckinView(model: checkin)
                 Text(V2exMessages.tabsDescription)
                     .font(Typography.rowDetail)
                     .foregroundStyle(.inkSoft)
@@ -52,6 +56,7 @@ struct V2exTabsSheet: View {
         }
         .interactiveDismissDisabled(model.saving)
         .task { await model.searchNodes() }
+        .task { await checkin.load() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("v2ex.tabsSheet")
     }

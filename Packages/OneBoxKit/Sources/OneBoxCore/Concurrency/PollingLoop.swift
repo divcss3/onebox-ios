@@ -8,6 +8,8 @@ import OSLog
 ///   设成 `nil` 表示歇着：不再自动运行；从 `nil` 改回有值时立刻跑一次。开始时即使歇着也会跑一次，页面才有东西可显示。
 /// - 页面不在前台时歇着：调用方在进入后台时调 `pause()`，回到前台时调 `resume()`（补上一次并重新数）。
 ///   系统自己不会通知它；`scenePhase` 的 `.inactive`（下拉通知中心之类的瞬间）不该算进后台。
+///   `pause()` 会取消正在跑的那次：iOS 在后台会挂起网络任务，留在路上的请求回到前台时多半已经过了时限，
+///   会白白弹一次「请求超时」；回到前台重新跑一次才是新的。
 /// - `refresh()` 随时手动跑一次：已经有一次在跑就并入它，并从它结束时重新数下一次。
 /// - 任务自己处理错误；漏出来的错误交给 `report`（默认写日志），轮询继续。取消不算错误。
 /// - `stop()` 之后彻底停止，并取消正在跑的那次；任务要配合取消（遇到 `Task.isCancelled` 或可取消的等待就收场）。
@@ -26,6 +28,8 @@ public final class PollingLoop {
     private var timer: Task<Void, Never>?
     /// generation 给每个计时器编号：计时器睡醒的一瞬间正好被取消或换掉时，认出它已经作废。
     private var generation = 0
+    /// runGeneration 给每次运行编号：被 pause / stop 取消的那次回来时认出自己已经作废，不再动 running 或计时器。
+    private var runGeneration = 0
 
     /// interval 是两次运行之间的间隔，`nil` 表示歇着。
     public var interval: Duration? {
@@ -56,17 +60,18 @@ public final class PollingLoop {
         guard !stopped else { return }
         stopped = true
         stopClock()
-        running?.cancel()
+        cancelRun()
     }
 
-    /// pause 进入后台：不再自动运行，正在跑的那次照常跑完。
+    /// pause 进入后台：不再自动运行，并取消正在跑的那次（它的取消不算失败）。
     public func pause() {
         guard isAlive, !paused else { return }
         paused = true
         stopClock()
+        cancelRun()
     }
 
-    /// resume 回到前台：立刻补跑一次（歇着的时候不补），随后照常计时。
+    /// resume 回到前台：立刻重跑一次（歇着的时候不补），随后照常计时。
     public func resume() {
         guard isAlive, paused else { return }
         paused = false
@@ -87,20 +92,29 @@ public final class PollingLoop {
     private func startRun() -> Task<Void, Never>? {
         guard isAlive else { return nil }
         if let running { return running }
-        let run = Task { await execute() }
+        runGeneration &+= 1
+        let mine = runGeneration
+        let run = Task { await execute(mine) }
         running = run
         return run
     }
 
-    private func execute() async {
+    private func cancelRun() {
+        runGeneration &+= 1
+        running?.cancel()
+        running = nil
+    }
+
+    private func execute(_ mine: Int) async {
         do {
             try await work()
         } catch is CancellationError {
             // 被取消不是失败。
         } catch {
-            // 停止之后才冒出来的错误多半是取消的副产品（比如请求被取消），不必再报。
-            if isAlive { report(error) }
+            // 停止或暂停时取消的那次不再报错；其余错误照常报。
+            if isAlive, mine == runGeneration { report(error) }
         }
+        guard mine == runGeneration else { return }
         running = nil
         startClock()
     }

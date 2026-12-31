@@ -16,16 +16,14 @@ final class V2exTests: XCTestCase {
         XCTAssertTrue(app.buttons["v2ex.manageTabs"].exists)
         XCTAssertTrue(app.buttons["v2ex.refresh"].exists)
 
-        let summary = item("v2ex.checkin.summary", in: app)
-        XCTAssertTrue(summary.waitForExistence(timeout: 10))
-        XCTAssertEqual(summary.label, "今日未签到")
-        XCTAssertTrue(app.buttons["v2ex.checkin.button"].exists, "未签到时显示签到按钮")
+        XCTAssertFalse(item("v2ex.checkin", in: app).exists, "签到状态只在管理标签弹层里显示")
 
         let first = item("v2ex.topic.1001", in: app)
         XCTAssertTrue(first.waitForExistence(timeout: 10))
-        for piece in ["用 iOS 原生客户端看 V2EX 是什么体验", "程序员", "alice", "12 赞同", "7 条回复", "frank"] {
+        for piece in ["用 iOS 原生客户端看 V2EX 是什么体验", "程序员", "alice", "12 赞同", "7 条回复"] {
             XCTAssertTrue(first.label.contains(piece), "主题卡片应当包含「\(piece)」：\(first.label)")
         }
+        XCTAssertFalse(first.label.contains("最后回复") || first.label.contains("frank"), "主题卡片不显示最后回复：\(first.label)")
         let second = item("v2ex.topic.1002", in: app)
         XCTAssertTrue(second.exists)
         XCTAssertFalse(second.label.contains("赞成") || second.label.contains("赞同"), "没有赞同数时不显示：\(second.label)")
@@ -81,6 +79,10 @@ final class V2exTests: XCTestCase {
         XCTAssertTrue(item("v2ex.topic.1001", in: app).waitForExistence(timeout: 12))
         tapWhenSettled(app.buttons["v2ex.manageTabs"])
         XCTAssertTrue(item("v2ex.tabsSheet", in: app).waitForExistence(timeout: 10))
+        let summary = item("v2ex.checkin.summary", in: app)
+        XCTAssertTrue(summary.waitForExistence(timeout: 10))
+        XCTAssertEqual(summary.label, "今日未签到")
+        XCTAssertTrue(app.buttons["v2ex.checkin.button"].exists, "未签到时显示签到按钮")
         XCTAssertTrue(item("v2ex.draftTab.hot", in: app).exists)
         XCTAssertTrue(item("v2ex.draftTab.qna", in: app).exists)
         XCTAssertFalse(app.buttons["v2ex.tab.up.hot"].isEnabled, "第一个不能上移")
@@ -129,6 +131,7 @@ final class V2exTests: XCTestCase {
         XCTAssertTrue(item("v2ex.topic.page", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(item("v2ex.topic.title", in: app).waitForExistence(timeout: 10))
         XCTAssertEqual(item("v2ex.topic.title", in: app).label, "用 iOS 原生客户端看 V2EX 是什么体验")
+        XCTAssertFalse(item("v2ex.checkin", in: app).exists, "主题详情也不显示签到状态")
         XCTAssertTrue(app.staticTexts["正文标题"].waitForExistence(timeout: 10), "Markdown 标题渲染出来")
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "加粗")).firstMatch.exists,
@@ -224,8 +227,11 @@ final class V2exTests: XCTestCase {
     @MainActor
     func testManualCheckinFromDefault() {
         let app = launch(.light)
+        let card = item("v2ex.topic.1001", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        tapWhenSettled(app.buttons["v2ex.manageTabs"])
         let button = app.buttons["v2ex.checkin.button"]
-        XCTAssertTrue(button.waitForExistence(timeout: 12))
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
         XCTAssertEqual(item("v2ex.checkin.summary", in: app).label, "今日未签到")
         tapWhenSettled(button)
         XCTAssertTrue(waitForToast("success", containing: "今日已签到", in: app))
@@ -237,8 +243,11 @@ final class V2exTests: XCTestCase {
     @MainActor
     func testCheckinFailureExplainsAndRetries() {
         let app = launch(.light, scenario: "checkin-failed")
+        let card = item("v2ex.topic.1001", in: app)
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        tapWhenSettled(app.buttons["v2ex.manageTabs"])
         let error = item("v2ex.checkin.error", in: app)
-        XCTAssertTrue(error.waitForExistence(timeout: 12))
+        XCTAssertTrue(error.waitForExistence(timeout: 10))
         XCTAssertEqual(item("v2ex.checkin.summary", in: app).label, "签到失败")
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "A2 Cookie 已失效")).firstMatch.exists)

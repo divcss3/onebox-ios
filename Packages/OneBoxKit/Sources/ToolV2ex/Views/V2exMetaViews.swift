@@ -14,6 +14,8 @@ struct V2exTimeText: View {
             Text(verbatim: shown)
                 .font(Typography.rowDetail)
                 .foregroundStyle(.inkSoft)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .accessibilityLabel("\(shown)，\(absolute)")
                 .help(absolute)
         }
@@ -36,6 +38,7 @@ struct V2exVotesLabel: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(votes) \(V2exMessages.votes)")
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -75,6 +78,7 @@ struct V2exNodeChip: View {
                 .padding(.horizontal, Spacing.sm)
                 .padding(.vertical, Spacing.xs)
                 .background(Token.shade.opacity(0.06), in: .capsule)
+                .fixedSize(horizontal: true, vertical: false)
         }
     }
 }

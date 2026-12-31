@@ -6,25 +6,21 @@ import SwiftUI
 struct V2exTopicPage: View {
     let topicID: Int
     let context: ToolContext
-    let checkin: V2exCheckinModel
 
     @State private var model: V2exTopicViewModel
 
-    init(topicID: Int, context: ToolContext, checkin: V2exCheckinModel) {
+    init(topicID: Int, context: ToolContext) {
         self.topicID = topicID
         self.context = context
-        self.checkin = checkin
         _model = State(initialValue: V2exTopicViewModel(topicID: topicID, context: context))
     }
 
     var body: some View {
         PageScaffold {
-            V2exCheckinView(model: checkin)
             content
         }
         .refreshable {
             await model.refresh()
-            await checkin.load()
         }
         .navigationTitle(model.topic?.title ?? "")
         .toolbarTitleDisplayMode(.inline)
@@ -33,10 +29,7 @@ struct V2exTopicPage: View {
                 PageAction(
                     V2exMessages.refresh, systemImage: "arrow.clockwise", isLoading: model.isLoading
                 ) {
-                    Task {
-                        await model.refresh()
-                        await checkin.load()
-                    }
+                    Task { await model.refresh() }
                 }
                 .accessibilityIdentifier("v2ex.topic.refresh")
             }

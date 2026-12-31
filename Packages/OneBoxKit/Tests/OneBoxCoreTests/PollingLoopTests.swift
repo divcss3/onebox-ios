@@ -203,8 +203,8 @@ struct PollingLoopPhaseTests {
         #expect(await eventually { h.probe.started == 3 })
     }
 
-    @Test("回到前台时正好有一次在跑：并入它，不会多出第二个计时器")
-    func returningWhileARunIsUnderWayDoesNotStartASecondClock() async {
+    @Test("回到前台时旧的一次还在跑：取消它，回来立刻开始新的一次")
+    func returningCancelsTheRunFromBeforeAndStartsAFreshOne() async {
         let h = PollHarness()
         defer { h.loop.stop() }
         h.probe.gated = true
@@ -212,33 +212,39 @@ struct PollingLoopPhaseTests {
         #expect(await eventually { h.probe.started == 1 })
 
         h.loop.pause()
+        #expect(await eventually { h.probe.sawCancellation })
+        #expect(h.reported.count == 0, "被取消不算失败")
+
+        h.probe.gated = false
         h.loop.resume()
-        #expect(h.probe.started == 1)
-        h.probe.release()
-        #expect(await h.settled(runs: 1))
+        #expect(await h.settled(runs: 2))
+        #expect(h.probe.started == 2)
 
         #expect(h.clock.sleeperCount == 1)
         await h.clock.advance(by: interval)
-        #expect(await eventually { h.probe.started == 2 })
+        #expect(await eventually { h.probe.started == 3 })
     }
 
-    @Test("运行在后台期间结束：不再计时，等回到前台才补一次")
-    func doesNotStartTheWaitWhenARunEndsInTheBackground() async {
+    @Test("暂停会取消在途的那次；后台不再计时，回到前台才重新跑")
+    func pausingCancelsTheRunInProgressAndWaitsForReturn() async {
         let h = PollHarness()
         defer { h.loop.stop() }
         h.probe.gated = true
         h.loop.start()
         #expect(await eventually { h.probe.started == 1 })
-        h.loop.pause()
 
-        h.probe.release()
-        #expect(await h.settled(runs: 1, clockArmed: false))
+        h.loop.pause()
+        #expect(await eventually { h.probe.sawCancellation })
+        #expect(await eventually { h.probe.finished == 1 })
+        #expect(h.reported.count == 0)
         await h.clock.advance(by: interval * 6)
         #expect(h.probe.started == 1)
         #expect(h.clock.sleeperCount == 0)
 
+        h.probe.gated = false
         h.loop.resume()
-        #expect(await eventually { h.probe.started == 2 })
+        #expect(await h.settled(runs: 2))
+        #expect(h.probe.started == 2)
     }
 
     @Test("重复进入后台没有任何效果")
@@ -299,6 +305,7 @@ struct PollingLoopStopTests {
         h.loop.stop()
 
         #expect(await eventually { h.probe.sawCancellation })
+        #expect(await eventually { h.probe.finished == 1 })
         await h.clock.advance(by: interval * 3)
         h.loop.pause()
         h.loop.resume()

@@ -1,4 +1,5 @@
 import Foundation
+import OneBoxTestSupport
 import Testing
 
 @testable import ToolBinance
@@ -62,5 +63,27 @@ import Testing
         #expect(vm.pairs.count == 1)
         #expect(vm.state == nil)
         #expect(vm.writesBlocked == true)
+    }
+
+    @Test func returningFromBackgroundCancelsTheStalePollAndRefreshesWithoutFailure() async throws {
+        let api = ScriptedBinanceAPI()
+        let reply = try decodeReply("state.json")
+        let gate = AsyncStream<Void>.makeStream()
+        api.stateHandler = {
+            if api.stateCalls == 1 {
+                for await _ in gate.stream { break }
+                try Task.checkCancellation()
+            }
+            return reply
+        }
+        let clock = ManualClock()
+        let vm = BinanceViewModel(api: api, clock: clock)
+        vm.start()
+        #expect(await eventually { api.stateCalls == 1 })
+
+        vm.pause()
+        vm.resume()
+        #expect(await eventually { api.stateCalls == 2 && vm.state != nil })
+        #expect(vm.failure.isEmpty, "后台挂起的那次请求不该被记成刷新失败")
     }
 }

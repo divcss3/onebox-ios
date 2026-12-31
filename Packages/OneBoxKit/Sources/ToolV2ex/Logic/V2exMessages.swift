@@ -43,7 +43,6 @@ public enum V2exMessages {
     public static let votes = "赞同"
     public static let replyCountSuffix = "条回复"
     public static let thanksSuffix = "次感谢"
-    public static let lastReply = "最后回复"
     /// imageFallback 是 iOS 独有：图片加载失败时替代 alt 为空的图片，Web 的浏览器会显示损坏图标与 alt。
     public static let imageFallback = "图片"
     /// imageFailed 是 iOS 独有：代理图片加载失败时就地写一句，Web 的浏览器显示损坏的图片。
@@ -72,9 +71,8 @@ public enum V2exMessages {
         if item.lastTouched > 0 {
             let relative = V2exFormat.relativeTime(item.lastTouched, now: now)
             let absolute = V2exFormat.absoluteTime(item.lastTouched)
-            parts.append("\(lastReply) \(relative)（\(absolute)）")
+            parts.append("\(relative)（\(absolute)）")
         }
-        if !item.lastReplyBy.isEmpty { parts.append("\(lastReply) \(item.lastReplyBy)") }
         return parts.joined(separator: "，")
     }
 }
