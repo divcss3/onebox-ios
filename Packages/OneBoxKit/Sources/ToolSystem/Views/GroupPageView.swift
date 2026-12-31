@@ -5,9 +5,13 @@ import SwiftUI
 struct GroupPageView: View {
     let model: SystemViewModel
     let id: String
+    let context: ToolContext
 
     var body: some View {
         PageScaffold {
+            if id == "vps" {
+                VpsPanelView(context: context)
+            }
             if let group = model.group(id: id) {
                 GroupSettingsFormView(group: group)
             } else {

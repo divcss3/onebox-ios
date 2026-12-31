@@ -10,6 +10,7 @@ OneBoxUITests/FilesTests/testDefaultListLight
 OneBoxUITests/BackupTests/testHealthyLight
 OneBoxUITests/ClashTests/testDefaultLight
 OneBoxUITests/SystemTests/testGroupListLight
+OneBoxUITests/SystemVpsTests/testVpsPanelLight
 OneBoxUITests/RewardsTests/testDefaultLight
 OneBoxUITests/MonitorTests/testDefaultLight
 OneBoxUITests/FundTests/testDefaultLight

@@ -1,0 +1,1 @@
+{"code":0,"message":"ok","data":{"groups":[{"id":"vps","title":"VPS 线路","description":"多台 VPS 的外网入口与币安出口，切换与部署步骤见 docs/vps.md。","balance":false,"test":false,"settings":[{"key":"vps.domain","label":"外网域名","description":"切换外网入口时改它的 A 记录；IPv6 直连不受影响。","kind":"text","value":"divcss3.bid","default":"divcss3.bid","configured":false,"updated_at":"","updated_by":""}]}]}}

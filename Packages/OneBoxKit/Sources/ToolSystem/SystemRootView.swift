@@ -53,7 +53,7 @@ private struct SystemPage: View {
             switch route {
             case .members: MembersPageView(model: members)
             case .logs: SystemLogsPageView(context: context)
-            case .group(let id): GroupPageView(model: model, id: id)
+            case .group(let id): GroupPageView(model: model, id: id, context: context)
             }
         }
     }

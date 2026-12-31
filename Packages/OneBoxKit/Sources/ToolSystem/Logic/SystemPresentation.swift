@@ -12,6 +12,7 @@ enum GroupSymbol {
         case "binance": "bitcoinsign.circle"
         case "bark": "bell.badge"
         case "meter": "bolt"
+        case "vps": "globe"
         default: "gearshape"
         }
     }

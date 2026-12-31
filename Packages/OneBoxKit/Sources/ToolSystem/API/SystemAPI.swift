@@ -14,6 +14,12 @@ public protocol SystemAPI: Sendable {
     func setMemberApps(id: Int, apps: [String]) async throws -> MembersPayload
     func removeMember(id: Int) async throws -> MembersPayload
     func logs(_ query: SystemLogsQuery) async throws -> SystemLogsPayload
+    func vps() async throws -> VpsPayload
+    func addVpsNode(_ input: VpsNodeInput) async throws -> VpsPayload
+    func updateVpsNode(id: Int, _ input: VpsNodeInput) async throws -> VpsPayload
+    func removeVpsNode(id: Int) async throws -> VpsPayload
+    func switchVpsIngress(nodeID: Int) async throws -> VpsPayload
+    func switchVpsEgress(nodeID: Int) async throws -> VpsPayload
 }
 
 /// LiveSystemAPI 走 `APIClient` 调后端。
@@ -66,5 +72,36 @@ public struct LiveSystemAPI: SystemAPI {
     /// logs 读本机白名单服务的最近日志；查询条件都走查询串，关键词不放进路径。
     public func logs(_ query: SystemLogsQuery) async throws -> SystemLogsPayload {
         try await client.get(Path.logs, query: query.queryItems)
+    }
+
+    private enum VpsPath {
+        static let root = "/system/vps"
+        static let nodes = "/system/vps/nodes"
+        static let ingress = "/system/vps/ingress"
+        static let egress = "/system/vps/egress"
+    }
+
+    public func vps() async throws -> VpsPayload {
+        try await client.get(VpsPath.root)
+    }
+
+    public func addVpsNode(_ input: VpsNodeInput) async throws -> VpsPayload {
+        try await client.post(VpsPath.nodes, body: try .json(input))
+    }
+
+    public func updateVpsNode(id: Int, _ input: VpsNodeInput) async throws -> VpsPayload {
+        try await client.put("\(VpsPath.nodes)/\(id)", body: try .json(input))
+    }
+
+    public func removeVpsNode(id: Int) async throws -> VpsPayload {
+        try await client.delete("\(VpsPath.nodes)/\(id)")
+    }
+
+    public func switchVpsIngress(nodeID: Int) async throws -> VpsPayload {
+        try await client.post(VpsPath.ingress, body: try .json(VpsSwitchBody(nodeID: nodeID)))
+    }
+
+    public func switchVpsEgress(nodeID: Int) async throws -> VpsPayload {
+        try await client.post(VpsPath.egress, body: try .json(VpsSwitchBody(nodeID: nodeID)))
     }
 }

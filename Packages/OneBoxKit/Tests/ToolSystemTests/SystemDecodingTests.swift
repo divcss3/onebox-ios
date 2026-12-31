@@ -87,6 +87,21 @@ struct SystemDecodingTests {
         #expect(reset.configured == false)
     }
 
+    @Test("VPS 线路：两条线路、当前入口与是否自定义出口都按字段读出来")
+    func vpsPayload() throws {
+        let view = try decode(VpsPayload.self, "vps.json")
+        #expect(view.nodes.map(\.name) == ["日本", "韩国"])
+        #expect(view.nodes[1].id == 2)
+        #expect(view.nodes[1].ip == "43.155.211.71")
+        #expect(view.nodes[1].proxyURL == "socks5://127.0.0.1:1081")
+        #expect(view.nodes[1].createdAt == "2026-12-31T00:00:00Z")
+        #expect(view.nodes[1].updatedAt == "2026-12-31T00:00:00Z")
+        #expect(view.ingressNodeID == 1)
+        #expect(view.egressNodeID == nil)
+        #expect(view.egressProxySet == false)
+        #expect(view.domain == "divcss3.bid")
+    }
+
     @Test("服务器将来加了不认识的类型：按文本对待，整份设置照样读得出来")
     func unknownKindIsText() throws {
         let item = try json(

@@ -42,6 +42,7 @@ public enum SettingLayout {
         "binance.api_key",
         "binance.api_secret",
         "binance.proxy_url",
+        "vps.domain",
         "bark.server",
         "bark.device_key",
         "meter.mqtt_listen",

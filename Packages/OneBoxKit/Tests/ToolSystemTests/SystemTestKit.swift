@@ -109,6 +109,20 @@ let appChoices = [
     AssignableApp(id: "fund", title: "基金"),
 ]
 
+// MARK: VPS 线路的样例数据
+
+let vpsJapan = VpsNode(
+    id: 1, name: "日本", ip: "142.248.137.70", proxyURL: "socks5://127.0.0.1:1080",
+    createdAt: "2026-12-31T00:00:00Z", updatedAt: "2026-12-31T00:00:00Z")
+let vpsKorea = VpsNode(
+    id: 2, name: "韩国", ip: "43.155.211.71", proxyURL: "socks5://127.0.0.1:1081",
+    createdAt: "2026-12-31T00:00:00Z", updatedAt: "2026-12-31T00:00:00Z")
+let emptyVps = VpsPayload(
+    nodes: [], ingressNodeID: nil, egressNodeID: nil, egressProxySet: false, domain: "divcss3.bid")
+let defaultVps = VpsPayload(
+    nodes: [vpsJapan, vpsKorea], ingressNodeID: 1, egressNodeID: nil, egressProxySet: false,
+    domain: "divcss3.bid")
+
 // MARK: 假接口
 
 /// Script 是一个接口调用的剧本：每次调用按顺序取一步，用完后一直重复最后一步。
@@ -159,6 +173,12 @@ final class ScriptedSystemAPI: SystemAPI {
     let setMemberAppsScript: Script<MembersPayload>
     let removeMemberScript: Script<MembersPayload>
     let logsScript: Script<SystemLogsPayload>
+    let vpsScript: Script<VpsPayload>
+    let addVpsNodeScript: Script<VpsPayload>
+    let updateVpsNodeScript: Script<VpsPayload>
+    let removeVpsNodeScript: Script<VpsPayload>
+    let switchVpsIngressScript: Script<VpsPayload>
+    let switchVpsEgressScript: Script<VpsPayload>
 
     private(set) var updateCalls: [SettingsChange] = []
     private(set) var balanceCalls: [String] = []
@@ -167,6 +187,11 @@ final class ScriptedSystemAPI: SystemAPI {
     private(set) var setMemberAppsCalls: [SetMemberAppsCall] = []
     private(set) var removeMemberCalls: [Int] = []
     private(set) var logsCalls: [SystemLogsQuery] = []
+    private(set) var addVpsNodeCalls: [VpsNodeInput] = []
+    private(set) var updateVpsNodeCalls: [(Int, VpsNodeInput)] = []
+    private(set) var removeVpsNodeCalls: [Int] = []
+    private(set) var switchVpsIngressCalls: [Int] = []
+    private(set) var switchVpsEgressCalls: [Int] = []
 
     struct AddMemberCall: Equatable {
         let email: String
@@ -189,7 +214,13 @@ final class ScriptedSystemAPI: SystemAPI {
         addMember: [Script<MembersPayload>.Step] = [.failure(ApiError(status: 500, message: "没有给添加准备剧本"))],
         setMemberApps: [Script<MembersPayload>.Step] = [.failure(ApiError(status: 500, message: "没有给改授权准备剧本"))],
         removeMember: [Script<MembersPayload>.Step] = [.failure(ApiError(status: 500, message: "没有给删除准备剧本"))],
-        logs: [Script<SystemLogsPayload>.Step] = [.value(emptyLogs)]
+        logs: [Script<SystemLogsPayload>.Step] = [.value(emptyLogs)],
+        vps: [Script<VpsPayload>.Step] = [.value(defaultVps)],
+        addVpsNode: [Script<VpsPayload>.Step] = [.failure(ApiError(status: 500, message: "没有给添加线路准备剧本"))],
+        updateVpsNode: [Script<VpsPayload>.Step] = [.failure(ApiError(status: 500, message: "没有给保存线路准备剧本"))],
+        removeVpsNode: [Script<VpsPayload>.Step] = [.failure(ApiError(status: 500, message: "没有给删除线路准备剧本"))],
+        switchVpsIngress: [Script<VpsPayload>.Step] = [.value(defaultVps)],
+        switchVpsEgress: [Script<VpsPayload>.Step] = [.value(defaultVps)]
     ) {
         settingsScript = Script(settings)
         updateScript = Script(update)
@@ -200,6 +231,12 @@ final class ScriptedSystemAPI: SystemAPI {
         setMemberAppsScript = Script(setMemberApps)
         removeMemberScript = Script(removeMember)
         logsScript = Script(logs)
+        vpsScript = Script(vps)
+        addVpsNodeScript = Script(addVpsNode)
+        updateVpsNodeScript = Script(updateVpsNode)
+        removeVpsNodeScript = Script(removeVpsNode)
+        switchVpsIngressScript = Script(switchVpsIngress)
+        switchVpsEgressScript = Script(switchVpsEgress)
     }
 
     var settingsCalls: Int { settingsScript.calls }
@@ -247,6 +284,35 @@ final class ScriptedSystemAPI: SystemAPI {
     func logs(_ query: SystemLogsQuery) async throws -> SystemLogsPayload {
         logsCalls.append(query)
         return try await logsScript.next()
+    }
+
+    func vps() async throws -> VpsPayload {
+        try await vpsScript.next()
+    }
+
+    func addVpsNode(_ input: VpsNodeInput) async throws -> VpsPayload {
+        addVpsNodeCalls.append(input)
+        return try await addVpsNodeScript.next()
+    }
+
+    func updateVpsNode(id: Int, _ input: VpsNodeInput) async throws -> VpsPayload {
+        updateVpsNodeCalls.append((id, input))
+        return try await updateVpsNodeScript.next()
+    }
+
+    func removeVpsNode(id: Int) async throws -> VpsPayload {
+        removeVpsNodeCalls.append(id)
+        return try await removeVpsNodeScript.next()
+    }
+
+    func switchVpsIngress(nodeID: Int) async throws -> VpsPayload {
+        switchVpsIngressCalls.append(nodeID)
+        return try await switchVpsIngressScript.next()
+    }
+
+    func switchVpsEgress(nodeID: Int) async throws -> VpsPayload {
+        switchVpsEgressCalls.append(nodeID)
+        return try await switchVpsEgressScript.next()
     }
 }
 

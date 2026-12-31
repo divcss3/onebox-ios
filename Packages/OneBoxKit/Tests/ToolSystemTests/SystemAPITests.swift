@@ -271,4 +271,80 @@ struct SystemAPITests {
             Issue.record("抛的不是 ApiError：\(error)")
         }
     }
+
+    // MARK: VPS 线路
+
+    private func vpsBody() -> JSONValue {
+        .object([
+            "nodes": .array([
+                .object([
+                    "id": .number(1), "name": .string("日本"), "ip": .string("142.248.137.70"),
+                    "proxy_url": .string("socks5://127.0.0.1:1080"),
+                    "created_at": .string("2026-12-31T00:00:00Z"), "updated_at": .string("2026-12-31T00:00:00Z"),
+                ]),
+                .object([
+                    "id": .number(2), "name": .string("韩国"), "ip": .string("43.155.211.71"),
+                    "proxy_url": .string("socks5://127.0.0.1:1081"),
+                    "created_at": .string("2026-12-31T00:00:00Z"), "updated_at": .string("2026-12-31T00:00:00Z"),
+                ]),
+            ]),
+            "ingress_node_id": .number(1), "egress_node_id": .null, "egress_proxy_set": .bool(false),
+            "domain": .string("divcss3.bid"),
+        ])
+    }
+
+    @Test("读 VPS 线路走 GET /api/system/vps")
+    func readsVps() async throws {
+        let h = APIHarness()
+        h.transport.stub("GET", "/api/system/vps", .ok(vpsBody()))
+        let payload = try await LiveSystemAPI(client: h.api).vps()
+        #expect(payload.nodes.map(\.name) == ["日本", "韩国"])
+        #expect(payload.ingressNodeID == 1)
+        #expect(payload.egressNodeID == nil)
+        #expect(payload.egressProxySet == false)
+        #expect(payload.domain == "divcss3.bid")
+    }
+
+    @Test("线路增删改与两种切换走各自的路径，请求体用下划线字段")
+    func managesVpsNodesAndSwitches() async throws {
+        let h = APIHarness()
+        h.transport.stub("POST", "/api/system/vps/nodes", .ok(vpsBody()))
+        h.transport.stub("PUT", "/api/system/vps/nodes/2", .ok(vpsBody()))
+        h.transport.stub("DELETE", "/api/system/vps/nodes/2", .ok(vpsBody()))
+        h.transport.stub("POST", "/api/system/vps/ingress", .ok(vpsBody()))
+        h.transport.stub("POST", "/api/system/vps/egress", .ok(vpsBody()))
+        let api = LiveSystemAPI(client: h.api)
+        let input = VpsNodeInput(name: "新加坡", ip: "203.0.113.10", proxyURL: "socks5://127.0.0.1:1082")
+
+        _ = try await api.addVpsNode(input)
+        var sent = try #require(h.transport.lastRequest)
+        #expect(sent.path == "/api/system/vps/nodes")
+        var body = try bodyObject(sent)
+        #expect(body["name"] as? String == "新加坡")
+        #expect(body["proxy_url"] as? String == "socks5://127.0.0.1:1082")
+
+        _ = try await api.updateVpsNode(id: 2, input)
+        sent = try #require(h.transport.lastRequest)
+        #expect(sent.method == "PUT")
+        #expect(sent.path == "/api/system/vps/nodes/2")
+
+        _ = try await api.removeVpsNode(id: 2)
+        sent = try #require(h.transport.lastRequest)
+        #expect(sent.method == "DELETE")
+        #expect(sent.path == "/api/system/vps/nodes/2")
+        #expect(sent.body == nil)
+
+        _ = try await api.switchVpsIngress(nodeID: 2)
+        sent = try #require(h.transport.lastRequest)
+        #expect(sent.path == "/api/system/vps/ingress")
+        body = try bodyObject(sent)
+        #expect(Set(body.keys) == ["node_id"])
+        #expect((body["node_id"] as? NSNumber)?.intValue == 2)
+
+        _ = try await api.switchVpsEgress(nodeID: 1)
+        sent = try #require(h.transport.lastRequest)
+        #expect(sent.path == "/api/system/vps/egress")
+        body = try bodyObject(sent)
+        #expect((body["node_id"] as? NSNumber)?.intValue == 1)
+    }
 }
