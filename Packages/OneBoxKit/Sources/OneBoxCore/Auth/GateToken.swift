@@ -12,8 +12,8 @@ public struct GateToken: Sendable, Equatable, CustomStringConvertible, CustomDeb
     /// expiresAt 是令牌失效的时刻。
     public let expiresAt: Date
 
-    /// init 在形状不对时返回 nil：位数、小写、点的位置、前缀是不是纯数字。形状与 VPS 上 Caddy 放行的规则一致，
-    /// 形状不对的令牌发出去只会被 Caddy 直接断开连接，看起来像断网，所以宁可在这里拦下。
+    /// init 在形状不对时返回 nil：位数、小写、点的位置、前缀是不是纯数字。形状与后端 gate 签发的规则一致，
+    /// 形状不对的令牌发出去只会得到 401，所以宁可在这里拦下。
     public init?(_ text: String) {
         let bytes = Array(text.utf8)
         let dot = Self.prefixLength

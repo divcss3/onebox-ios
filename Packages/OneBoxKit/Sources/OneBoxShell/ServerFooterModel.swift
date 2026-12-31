@@ -50,7 +50,7 @@ public final class ServerFooterModel {
     private nonisolated static let quiet = RequestOptions(skipUnauthorizedHandler: true)
 
     private nonisolated static func fetchVersion(_ api: APIClient) async -> String? {
-        // 健康检查在 `/api` 之外；门禁令牌头照常带上，没有它线上的 Caddy 会直接断开连接。
+        // 健康检查在 `/api` 之外；门禁令牌头照常带上，没有它线上会回 401。
         let options = RequestOptions(skipUnauthorizedHandler: true, outsideAPI: true)
         let health: Health? = try? await api.get(healthPath, options: options)
         return health?.version
