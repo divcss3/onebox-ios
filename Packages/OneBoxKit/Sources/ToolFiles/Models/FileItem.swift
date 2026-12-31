@@ -29,3 +29,12 @@ public struct FilePage: Codable, Sendable, Equatable {
         case hasMore = "has_more"
     }
 }
+
+/// FileContent 是可在线编辑的文本内容；保存时原样覆盖回同一个文件。
+public struct FileContent: Codable, Sendable, Equatable {
+    public let content: String
+
+    enum CodingKeys: String, CodingKey {
+        case content
+    }
+}

@@ -187,6 +187,37 @@ final class FilesTests: XCTestCase {
         XCTAssertTrue(hint.exists, "公开链接的风险要常驻在列表顶部")
     }
 
+    // MARK: 在线编辑
+
+    @MainActor
+    func testEditingTextSavesOverTheSameFile() {
+        let app = launch(.light, scenario: "text")
+        let row = app.descendants(matching: .any)["files.row.301"]
+        XCTAssertTrue(row.waitForExistence(timeout: 12))
+
+        row.swipeLeft()
+        let edit = app.buttons["files.edit.301"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "左划文本文件应当露出「编辑」")
+        attachScreenshot("files-swipe-edit-light-standard")
+        tapWhenSettled(edit)
+
+        XCTAssertTrue(app.descendants(matching: .any)["files.editor"].waitForExistence(timeout: 10))
+        let text = app.textViews["files.editor.text"]
+        XCTAssertTrue(text.waitForExistence(timeout: 10))
+        XCTAssertEqual(text.value as? String, "hello")
+        attachScreenshot("files-editor-light-standard")
+
+        tapWhenSettled(text)
+        text.typeText(" world")
+        tapWhenSettled(app.buttons["files.editor.save"])
+
+        XCTAssertTrue(waitForToast("success", containing: "已保存", in: app))
+        XCTAssertTrue(waitForDisappearance(of: app.descendants(matching: .any)["files.editor"]))
+        let updated = app.descendants(matching: .any)["files.row.301"]
+        XCTAssertTrue(updated.waitForExistence(timeout: 10))
+        XCTAssertTrue(updated.label.contains("11 B"), "保存后原行更新为新大小，公开名不变：\(updated.label)")
+    }
+
     @MainActor
     private func launch(
         _ appearance: FixtureAppearance, scenario: String? = nil

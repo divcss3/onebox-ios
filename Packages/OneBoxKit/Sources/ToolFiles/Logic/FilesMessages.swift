@@ -25,4 +25,15 @@ public enum FilesMessages {
     public static func deleteMessage(_ originalName: String) -> String {
         "「\(originalName)」删除后无法恢复，它的公开链接也会立刻失效。"
     }
+
+    public static let edit = "编辑"
+    public static let editTitle = "编辑文件"
+    public static let editContentLabel = "文件内容"
+    public static let editHint = "最多 5 MB"
+    public static let editLoadFailureTitle = "无法读取文件"
+    public static let cancel = "取消"
+    public static let save = "保存"
+    public static let saved = "已保存"
+    public static let emptyContent = "文件是空的"
+    public static let editTooLarge = "在线编辑的文本不能超过 5 MB"
 }

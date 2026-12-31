@@ -8,6 +8,8 @@ public protocol FilesAPI: Sendable {
         fileURL: URL, filename: String, contentType: String, progress: (@Sendable (Double) -> Void)?
     ) async throws -> FileItem
     func remove(name: String) async throws
+    func readContent(name: String) async throws -> String
+    func saveContent(name: String, content: String) async throws -> FileItem
 }
 
 /// LiveFilesAPI 走 `APIClient` 调后端。
@@ -39,5 +41,17 @@ public struct LiveFilesAPI: FilesAPI {
     public func remove(name: String) async throws {
         let path = "/files/\(URLEncoding.encode(name))"
         try await client.delete(path)
+    }
+
+    public func readContent(name: String) async throws -> String {
+        let path = "/files/\(URLEncoding.encode(name))/content"
+        let response: FileContent = try await client.get(path, options: .upload)
+        return response.content
+    }
+
+    public func saveContent(name: String, content: String) async throws -> FileItem {
+        struct Body: Encodable { let content: String }
+        let path = "/files/\(URLEncoding.encode(name))/content"
+        return try await client.put(path, body: .json(Body(content: content)), options: .upload)
     }
 }

@@ -3,13 +3,15 @@ import OneBoxDesign
 import SwiftUI
 
 /// FileRowView 是列表里的一个文件：类型图标块、原名、公开名（等宽）、大小与上传时间；点一下在浏览器里打开，
-/// 右划删除，左划复制链接，长按有完整菜单。删除要先确认，确认框由页面统一弹（`onAskDelete`）。
+/// 左划删除，右划复制链接，纯文本还能在线编辑，长按有完整菜单。删除要先确认，确认框由页面统一弹（`onAskDelete`）。
 /// 行的底、圆角与分隔线由页面按它在卡片里的位置画（`groupedListRow`），这里只管内容与左右的内边距。
 struct FileRowView: View {
     let file: FileItem
     let server: ServerInfo
     let isDeleting: Bool
+    let showsEdit: Bool
     let onCopy: () -> Void
+    let onEdit: () -> Void
     let onAskDelete: () -> Void
 
     @Environment(\.openURL) private var openURL
@@ -35,6 +37,13 @@ struct FileRowView: View {
         // 滑动里的删除不用 `.destructive` 角色：那个角色会让系统当场播放「行被删掉」的动画，
         // 还没确认就把行收走，并且会把紧随其后的确认框一起打断。红色靠 `tint`。
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if showsEdit {
+                Button(action: onEdit) {
+                    Text(FilesMessages.edit)
+                }
+                .tint(Token.accent)
+                .accessibilityIdentifier("files.edit.\(file.id)")
+            }
             Button(action: onAskDelete) {
                 Text("删除")
             }
@@ -49,6 +58,11 @@ struct FileRowView: View {
             .accessibilityIdentifier("files.copy.\(file.id)")
         }
         .contextMenu {
+            if showsEdit {
+                Button(action: onEdit) {
+                    Label(FilesMessages.edit, systemImage: "pencil")
+                }
+            }
             if let viewURL {
                 Link(destination: viewURL) { Label("查看", systemImage: "eye") }
             }

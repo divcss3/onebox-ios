@@ -13,6 +13,13 @@ func sampleFile(_ id: Int) -> FileItem {
         createdAt: "2026-12-01T00:00:00Z")
 }
 
+/// sampleTextFile 造一条可在线编辑的纯文本记录。
+func sampleTextFile(_ id: Int, size: Int = 5) -> FileItem {
+    FileItem(
+        id: id, name: "a\(id).txt", originalName: "n\(id).txt", size: size,
+        contentType: "text/plain; charset=utf-8", createdAt: "2026-12-01T00:00:00Z")
+}
+
 /// filesContext 造一份工具上下文；`api` 默认是没有任何桩的接口，用到了会得到一个明确的失败。
 @MainActor
 func filesContext(api: APIClient = APIHarness().api, toasts: ToastCenter = ToastCenter()) -> ToolContext {
@@ -71,6 +78,10 @@ final class ScriptedFilesAPI: FilesAPI {
     var morePages: [Result<FilePage, ApiError>]
     var removeFailure: ApiError?
     var uploadScript: UploadScript = .succeed(sampleFile(99))
+    /// contentResults 依次回答「读文本」，用完后一直回最后一项。
+    var contentResults: [Result<String, ApiError>] = [.success("")]
+    /// saveResult 回答「覆盖保存」。
+    var saveResult: Result<FileItem, ApiError> = .failure(ApiError(status: 500, message: "没有设置保存结果"))
     /// progressSteps 是上传开始后依次报告的进度。
     var progressSteps: [Double] = []
     /// holdMore 为真时，翻页请求挂起，直到 `releaseMore()`；`holdRemove` 与 `releaseRemove()` 对删除同理。
@@ -78,6 +89,8 @@ final class ScriptedFilesAPI: FilesAPI {
     var holdRemove = false
     /// holdFirst 为真时，读第一页的请求挂起（回答已经定好，只是迟迟不交），直到 `releaseFirst()`。
     var holdFirst = false
+    /// holdSave 为真时，保存请求挂起，直到 `releaseSave()`。
+    var holdSave = false
 
     private(set) var firstPageLoads = 0
     private(set) var morePageLoads = 0
@@ -85,13 +98,18 @@ final class ScriptedFilesAPI: FilesAPI {
     private(set) var uploadCalls = 0
     private(set) var uploadCancellations = 0
     private(set) var removedNames: [String] = []
+    private(set) var readNames: [String] = []
+    private(set) var savedContents: [(name: String, content: String)] = []
+    private var contentLoads = 0
     private var heldMore: [CheckedContinuation<Void, Never>] = []
     private var heldRemove: [CheckedContinuation<Void, Never>] = []
     private var heldFirst: [CheckedContinuation<Void, Never>] = []
+    private var heldSave: [CheckedContinuation<Void, Never>] = []
 
     var heldMoreCount: Int { heldMore.count }
     var heldRemoveCount: Int { heldRemove.count }
     var heldFirstCount: Int { heldFirst.count }
+    var heldSaveCount: Int { heldSave.count }
 
     init(
         first: [Result<FilePage, ApiError>] = [.success(FilePage(items: [], hasMore: false))],
@@ -116,6 +134,12 @@ final class ScriptedFilesAPI: FilesAPI {
     func releaseFirst() {
         let waiting = heldFirst
         heldFirst = []
+        for continuation in waiting { continuation.resume() }
+    }
+
+    func releaseSave() {
+        let waiting = heldSave
+        heldSave = []
         for continuation in waiting { continuation.resume() }
     }
 
@@ -158,5 +182,18 @@ final class ScriptedFilesAPI: FilesAPI {
         removedNames.append(name)
         if holdRemove { await withCheckedContinuation { heldRemove.append($0) } }
         if let removeFailure { throw removeFailure }
+    }
+
+    func readContent(name: String) async throws -> String {
+        readNames.append(name)
+        let index = min(contentLoads, contentResults.count - 1)
+        contentLoads += 1
+        return try contentResults[index].get()
+    }
+
+    func saveContent(name: String, content: String) async throws -> FileItem {
+        savedContents.append((name: name, content: content))
+        if holdSave { await withCheckedContinuation { heldSave.append($0) } }
+        return try saveResult.get()
     }
 }

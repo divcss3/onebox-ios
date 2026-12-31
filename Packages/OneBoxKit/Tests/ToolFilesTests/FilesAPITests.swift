@@ -53,4 +53,34 @@ struct FilesAPITests {
         #expect(body.contains("name=\"file\""))
         #expect(body.contains("filename=\"a.bin\""))
     }
+
+    @Test("读文本按公开名编码，走 /content")
+    func readContent() async throws {
+        let h = APIHarness()
+        h.transport.stub("GET", "/api/files/a%20b.txt/content", .ok(["content": .string("hello\n世界")]))
+        let api = LiveFilesAPI(client: h.api)
+        let content = try await api.readContent(name: "a b.txt")
+        #expect(content == "hello\n世界")
+        #expect(h.transport.requests("GET", "/api/files/a%20b.txt/content").count == 1)
+    }
+
+    @Test("保存文本把内容以 JSON 发到同一个文件的 /content")
+    func saveContent() async throws {
+        let h = APIHarness()
+        h.transport.stub(
+            "PUT", "/api/files/a%20b.txt/content",
+            .ok([
+                "id": .number(1), "name": .string("a b.txt"), "original_name": .string("笔记.txt"),
+                "size": .number(11), "content_type": .string("text/plain; charset=utf-8"),
+                "created_at": .string("2026-01-01T00:00:00Z"),
+            ]))
+        let api = LiveFilesAPI(client: h.api)
+        let updated = try await api.saveContent(name: "a b.txt", content: "hello\n世界")
+        #expect(updated.name == "a b.txt")
+        #expect(updated.size == 11)
+        let request = h.transport.requests("PUT", "/api/files/a%20b.txt/content").last
+        #expect(request?.bodyText?.contains("content") == true)
+        #expect(request?.bodyText?.contains("hello") == true)
+        #expect(request?.bodyText?.contains("世界") == true)
+    }
 }

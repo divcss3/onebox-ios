@@ -7,6 +7,7 @@ import Testing
 struct FileItemDecodingTests {
     private struct PageEnvelope: Decodable { let data: FilePage }
     private struct ItemEnvelope: Decodable { let data: FileItem }
+    private struct ContentEnvelope: Decodable { let data: FileContent }
 
     @Test("第一页夹具 JSON 能解码，每个字段都落到对应的属性上")
     func decodeFirstPage() throws {
@@ -43,5 +44,11 @@ struct FileItemDecodingTests {
         #expect(envelope.data.id == 201)
         #expect(envelope.data.originalName == "新图.jpg")
         #expect(envelope.data.contentType == "image/jpeg")
+    }
+
+    @Test("读文本的响应带 content 字段")
+    func decodeFileContent() throws {
+        let envelope: ContentEnvelope = try Fixture.decode(from: "files/content-text.json")
+        #expect(envelope.data.content == "hello")
     }
 }

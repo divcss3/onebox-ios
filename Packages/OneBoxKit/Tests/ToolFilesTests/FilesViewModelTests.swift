@@ -258,6 +258,32 @@ struct FilesViewModelTests {
         #expect(api.firstPageLoads == 1)
     }
 
+    // MARK: 在线编辑
+
+    @Test("编辑保存后只替换这一项的大小等字段，公开名与列表顺序不变")
+    func editorSaveReplacesTheRow() async {
+        let original = sampleTextFile(7)
+        let updated = sampleTextFile(7, size: 11)
+        let api = ScriptedFilesAPI(first: [.success(FilePage(items: [original, sampleFile(2)], hasMore: false))])
+        api.contentResults = [.success("hello")]
+        api.saveResult = .success(updated)
+        let toasts = ToastCenter()
+        let vm = make(api, toasts: toasts)
+        await vm.load()
+
+        let editor = vm.makeEditor(for: original)
+        await editor.load()
+        editor.draft = "hello world"
+        let saved = await editor.save()
+
+        #expect(saved)
+        #expect(vm.files.map(\.id) == [7, 2])
+        #expect(vm.files.first == updated)
+        #expect(vm.files.first?.name == original.name)
+        #expect(api.savedContents.first?.name == original.name)
+        #expect(toastMessages(toasts, .success) == [FilesMessages.saved])
+    }
+
     // MARK: 复制链接
 
     @Test("复制链接：剪贴板里是同源的公开地址，并提示「已复制链接」")

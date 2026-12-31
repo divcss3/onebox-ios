@@ -151,6 +151,21 @@ public final class FilesViewModel {
         }
     }
 
+    /// makeEditor 为一项文本文件造出编辑弹层的模型；保存成功后只替换这一项的大小等字段，名字和公开地址不变。
+    public func makeEditor(for file: FileItem) -> FilesEditorModel {
+        FilesEditorModel(file: file, api: api, context: context) { [weak self] updated in
+            self?.replace(updated)
+        }
+    }
+
+    private func replace(_ file: FileItem) {
+        guard var state = listState.value, let index = state.items.firstIndex(where: { $0.id == file.id }) else {
+            return
+        }
+        state.items[index] = file
+        listState = .loaded(state)
+    }
+
     private func reportProgress(_ fraction: Double, upload mine: Int) {
         guard uploading, mine == uploadGeneration else { return }
         uploadProgress = min(max(fraction, 0), 1)

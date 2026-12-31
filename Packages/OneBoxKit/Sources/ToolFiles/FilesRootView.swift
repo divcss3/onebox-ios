@@ -32,6 +32,8 @@ private struct FilesPage: View {
     @State private var photoItem: PhotosPickerItem?
     /// pendingDelete 是等着用户确认删除的那一项；确认框挂在页面上而不是行上，滑动操作收起时才不会把它打断。
     @State private var pendingDelete: FileItem?
+    /// editingFile 是正开着的在线编辑弹层；每次打开都造一个新的模型，不带着上一次没保存的草稿。
+    @State private var editingFile: FilesEditorModel?
 
     init(context: ToolContext) {
         self.context = context
@@ -59,6 +61,10 @@ private struct FilesPage: View {
                 }
             } message: { file in
                 Text(FilesMessages.deleteMessage(file.originalName))
+            }
+            .sheet(item: $editingFile) { editor in
+                FilesEditorView(model: editor)
+                    .sheetDetents()
             }
             .fileImporter(isPresented: $showsFileImporter, allowedContentTypes: [.item]) { result in
                 guard case .success(let url) = result else { return }
@@ -113,7 +119,9 @@ private struct FilesPage: View {
         ForEach(Array(state.items.enumerated()), id: \.element.id) { index, file in
             FileRowView(
                 file: file, server: context.server, isDeleting: model.deletingIDs.contains(file.id),
+                showsEdit: FilesEditing.isEditable(file),
                 onCopy: { model.copyLink(for: file) },
+                onEdit: { editingFile = model.makeEditor(for: file) },
                 onAskDelete: { pendingDelete = file }
             )
             .groupedListRow(

@@ -8,6 +8,8 @@ public enum Timeouts {
     public static let upload: Duration = .seconds(600)
     /// maxUploadBytes 是单个上传文件的大小上限（字节）。
     public static let maxUploadBytes = 100_000_000
+    /// maxEditBytes 是可以在线编辑的文本上限（字节）。
+    public static let maxEditBytes = 5_000_000
 }
 
 /// RequestOptions 是单次请求的可选项。
