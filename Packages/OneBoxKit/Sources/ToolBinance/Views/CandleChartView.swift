@@ -73,6 +73,8 @@ struct CandleChartView: View {
                             .font(Typography.caption)
                             .monospacedDigit()
                             .foregroundStyle(.inkSoft)
+                            // 给右侧现价标签留出轴宽：标签贴在绘图区外，不能盖住蜡烛。
+                            .padding(.leading, 20)
                     }
                 }
             }

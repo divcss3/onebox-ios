@@ -35,6 +35,10 @@ struct BinanceKlineOverlay: View {
     private static let crosshairOpacity = 0.35
     /// markerHalfHeight 是右侧现价标签的一半高度，守住绘图区上下边时留出它。
     private static let markerHalfHeight: CGFloat = 18.0
+    /// markerWidth 是右侧现价标签的固定宽度（点），价格与倒计时在里面居中。
+    private static let markerWidth: CGFloat = 58
+    /// markerLineDash 是现价标签左侧虚线的样式。
+    private static let markerLineDash = StrokeStyle(lineWidth: 1, dash: [4, 4])
 
     var body: some View {
         GeometryReader { geometry in
@@ -229,13 +233,24 @@ struct BinanceKlineOverlay: View {
             let minY = plot.minY + Self.markerHalfHeight
             let maxY = max(plot.maxY - Self.markerHalfHeight, minY)
             let shownY = min(max(y, minY), maxY)
-            TimelineView(.periodic(from: Date(), by: 1)) { timeline in
-                let nowMs = Int64(timeline.date.timeIntervalSince1970 * 1000)
-                let countdown = BinanceKlineFormat.countdown(
-                    openTime: candle.openTime, interval: interval, nowMs: nowMs)
-                currentPriceTag(price: candle.close, countdown: countdown)
-                    .frame(width: 0, height: 0, alignment: .trailing)
-                    .position(x: geometry.size.width - 1, y: shownY)
+            let tagLeft = plot.maxX + 4
+            let lineStart = max(plot.minX, plot.maxX - 16)
+            ZStack(alignment: .topLeading) {
+                Path { path in
+                    path.move(to: CGPoint(x: lineStart, y: shownY))
+                    path.addLine(to: CGPoint(x: tagLeft - 3, y: shownY))
+                }
+                .stroke(Token.ink.opacity(0.55), style: Self.markerLineDash)
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .allowsHitTesting(false)
+                TimelineView(.periodic(from: Date(), by: 1)) { timeline in
+                    let nowMs = Int64(timeline.date.timeIntervalSince1970 * 1000)
+                    let countdown = BinanceKlineFormat.countdown(
+                        openTime: candle.openTime, interval: interval, nowMs: nowMs)
+                    currentPriceTag(price: candle.close, countdown: countdown)
+                        .frame(width: 0, height: 0, alignment: .leading)
+                        .position(x: tagLeft, y: shownY)
+                }
             }
         }
     }
@@ -255,18 +270,19 @@ struct BinanceKlineOverlay: View {
     private func currentPriceTag(price: Double, countdown: String) -> some View {
         VStack(spacing: 0) {
             Text(verbatim: BinanceKlineFormat.axisPrice(price, decimals: priceDecimals))
-                .font(Typography.rowDetail.weight(.semibold).monospacedDigit())
+                .font(Typography.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.ink)
             Text(verbatim: countdown)
                 .font(Typography.caption.monospacedDigit())
                 .foregroundStyle(.inkSoft)
         }
         .lineLimit(1)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 3)
+        .minimumScaleFactor(0.85)
+        .frame(width: Self.markerWidth)
+        .padding(.vertical, 2)
         .background(Token.surface, in: .rect(cornerRadius: Radius.thumb))
         .overlay(RoundedRectangle(cornerRadius: Radius.thumb).stroke(Token.line, lineWidth: 0.75))
-        .fixedSize()
+        .fixedSize(horizontal: false, vertical: true)
         .allowsHitTesting(false)
     }
 
