@@ -13,7 +13,7 @@ enum BinancePositionForm: Hashable {
     }
 }
 
-/// PositionCardView 是一张持仓卡：折叠时只有标题、浮盈与盈利进度条，点卡片展开详情；
+/// PositionCardView 是一张持仓卡：折叠时只有标题、浮盈（下方带预估资金费）与盈利进度条，点卡片展开详情；
 /// 详情底部在委托价格或止损价表单展开时显示对应表单，否则显示一键平仓。
 struct PositionCardView: View {
     let position: BinancePosition
@@ -27,6 +27,7 @@ struct PositionCardView: View {
     let stopLossDraft: StopLossDraft?
     let onToggleDetails: @MainActor @Sendable () -> Void
     let detailsOpen: Bool
+    let serverTime: Int64
     let onCloseTap: @MainActor @Sendable () -> Void
     let onCloseConfirm: @MainActor @Sendable () -> Void
     let onToggleForm: @MainActor @Sendable (BinancePositionForm) -> Void
@@ -35,6 +36,8 @@ struct PositionCardView: View {
 
     private var gauge: BinanceGauge { BinanceGauge.make(position: position) }
     private var idKey: String { position.id }
+    // 预估资金费四舍五入到 $0.00 时整块资金费信息都不显示。
+    private var showsFunding: Bool { BinanceFormat.dollar(position.fundingFee) != "$0.00" }
     private var toggleActionName: String {
         detailsOpen ? BinanceMessages.collapseDetails : BinanceMessages.expandDetails
     }
@@ -107,13 +110,24 @@ struct PositionCardView: View {
                     .minimumScaleFactor(0.85)
             }
             Spacer(minLength: Spacing.sm)
-            Text(BinanceFormat.dollar(position.unrealized))
-                .font(Typography.figure)
-                .foregroundStyle(BinanceFormat.tone(position.unrealized).color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .layoutPriority(1)
-                .accessibilityIdentifier("binance.position.\(idKey).pnl")
+            VStack(alignment: .trailing, spacing: Spacing.xs) {
+                Text(BinanceFormat.dollar(position.unrealized))
+                    .font(Typography.figure)
+                    .foregroundStyle(BinanceFormat.tone(position.unrealized).color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .layoutPriority(1)
+                    .accessibilityIdentifier("binance.position.\(idKey).pnl")
+                if showsFunding {
+                    Text(verbatim: "\(BinanceMessages.fundingFeeLabel) \(BinanceFormat.dollar(position.fundingFee))")
+                        .font(Typography.rowDetail)
+                        .foregroundStyle(BinanceFormat.tone(position.fundingFee).color)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .layoutPriority(1)
+                        .accessibilityIdentifier("binance.position.\(idKey).fundingFee")
+                }
+            }
         }
     }
 
@@ -166,7 +180,34 @@ struct PositionCardView: View {
                 BinanceMessages.liquidationPrice,
                 BinanceFormat.liquidationPrice(position.liquidation, decimals: d),
                 identifier: "binance.position.\(idKey).liquidation")
+            if showsFunding {
+                metric(
+                    BinanceMessages.fundingRateLabel,
+                    BinanceFormat.fundingRate(position.fundingRate),
+                    identifier: "binance.position.\(idKey).fundingRate")
+                fundingCountdownMetric
+                metric(
+                    BinanceMessages.estimatedFundingLabel,
+                    BinanceFormat.dollar(position.fundingFee),
+                    tone: BinanceFormat.tone(position.fundingFee),
+                    identifier: "binance.position.\(idKey).fundingFeeDetail")
+            }
         }
+    }
+
+    private var fundingCountdownMetric: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(BinanceMessages.nextFundingLabel)
+                .font(Typography.rowDetail)
+                .foregroundStyle(.inkSoft)
+            FundingCountdownText(
+                nextFundingTime: position.nextFundingTime, serverTime: serverTime,
+                identifier: "binance.position.\(idKey).fundingCountdown"
+            )
+            .font(Typography.rowTitle.weight(.medium))
+            .foregroundStyle(Token.ink)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// metricEnabled 让已展开的表单仍可点合上，即使行情暂时停用写入或正在处理别的操作。
@@ -248,6 +289,45 @@ struct PositionCardView: View {
                 .accessibilityIdentifier(identifier ?? "")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// FundingCountdownText 用云服务的当前时刻做锚点，每秒刷新下次资金费的倒计时，避免客户端时钟偏差。
+private struct FundingCountdownText: View {
+    let nextFundingTime: Int64
+    let serverTime: Int64
+    let identifier: String
+
+    @State private var baseServerTime: Int64
+    @State private var baseDate: Date
+
+    init(nextFundingTime: Int64, serverTime: Int64, identifier: String) {
+        self.nextFundingTime = nextFundingTime
+        self.serverTime = serverTime
+        self.identifier = identifier
+        _baseServerTime = State(initialValue: serverTime)
+        _baseDate = State(initialValue: Date())
+    }
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            Text(countdown(now: context.date))
+                .accessibilityIdentifier(identifier)
+        }
+        .onChange(of: serverTime) { _, value in
+            baseServerTime = value
+            baseDate = Date()
+        }
+        .onChange(of: nextFundingTime) { _, _ in
+            baseServerTime = serverTime
+            baseDate = Date()
+        }
+    }
+
+    private func countdown(now: Date) -> String {
+        guard nextFundingTime > 0 else { return Format.noFigure }
+        let serverNow = Double(baseServerTime) + now.timeIntervalSince(baseDate) * 1000
+        return BinanceFormat.countdown(remainingMs: Double(nextFundingTime) - serverNow)
     }
 }
 

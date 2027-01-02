@@ -106,6 +106,9 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
     public let unrealized: Double
     public let closePrice: Double
     public let liquidation: Double
+    public let fundingRate: Double
+    public let nextFundingTime: Int64
+    public let fundingFee: Double
     public let target: Double
     public let stopLoss: Double
     public let stopLossAmount: Double
@@ -124,6 +127,9 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
         case unrealized
         case closePrice = "close_price"
         case liquidation
+        case fundingRate = "funding_rate"
+        case nextFundingTime = "next_funding_time"
+        case fundingFee = "funding_fee"
         case target
         case stopLoss = "stop_loss"
         case stopLossAmount = "stop_loss_amount"
@@ -144,6 +150,9 @@ public struct BinancePosition: Sendable, Equatable, Decodable, Identifiable {
         unrealized = try c.decode(Double.self, forKey: .unrealized)
         closePrice = try c.decodeIfPresent(Double.self, forKey: .closePrice) ?? 0
         liquidation = try c.decodeIfPresent(Double.self, forKey: .liquidation) ?? 0
+        fundingRate = try c.decodeIfPresent(Double.self, forKey: .fundingRate) ?? 0
+        nextFundingTime = try c.decodeIfPresent(Int64.self, forKey: .nextFundingTime) ?? 0
+        fundingFee = try c.decodeIfPresent(Double.self, forKey: .fundingFee) ?? 0
         target = try c.decodeIfPresent(Double.self, forKey: .target) ?? 0
         stopLoss = try c.decodeIfPresent(Double.self, forKey: .stopLoss) ?? 0
         stopLossAmount = try c.decodeIfPresent(Double.self, forKey: .stopLossAmount) ?? 0

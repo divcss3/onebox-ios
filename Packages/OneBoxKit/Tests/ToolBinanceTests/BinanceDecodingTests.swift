@@ -22,7 +22,11 @@ import Testing
         #expect(account.positions[0].progress == 0.5)
         #expect(account.positions[0].liquidation == 495.2)
         #expect(account.positions[0].last == 505)
+        #expect(account.positions[0].fundingRate == 0.0001)
+        #expect(account.positions[0].nextFundingTime == 1_796_660_130_000)
+        #expect(account.positions[0].fundingFee == -0.505)
         #expect(account.positions[1].liquidation == 9.1)
+        #expect(account.positions[1].fundingFee == 0)
         #expect(account.orders[0].positionSide == .long)
         #expect(account.orders[0].last == 505)
         #expect(account.orders[0].progress == 0.77)
@@ -43,6 +47,17 @@ import Testing
         #expect(reply.state?.positions.isEmpty == true)
         #expect(reply.state?.orders.isEmpty == true)
         #expect(reply.stats == nil)
+    }
+
+    @Test func missingFundingFieldsDefaultToZero() throws {
+        let json = """
+            {"link":{"status":"ok","message":""},"pairs":[],"state":{"server_time":1,"observed_at":1,"stale":false,"problem":null,"positions":[{"symbol":"QQQUSDT","side":"long","qty":1,"entry":500,"mark":505,"last":505,"unrealized":5,"close_price":506,"liquidation":495,"target":510,"progress":0.5,"configured":true,"price_decimals":2,"qty_decimals":2,"stop_loss":0,"stop_loss_amount":0}],"orders":[]},"stats":null}
+            """
+        let reply = try JSONDecoder().decode(BinanceReply.self, from: Data(json.utf8))
+        let position = try #require(reply.state?.positions.first)
+        #expect(position.fundingRate == 0)
+        #expect(position.nextFundingTime == 0)
+        #expect(position.fundingFee == 0)
     }
 
     @Test func decodesUnreachable() throws {

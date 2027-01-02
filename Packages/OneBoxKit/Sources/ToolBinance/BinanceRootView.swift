@@ -248,6 +248,7 @@ private struct BinancePage: View {
             stopLossDraft: stopLossDrafts[position.id],
             onToggleDetails: { toggleDetails(position.id) },
             detailsOpen: expandedPositions.contains(position.id),
+            serverTime: model.state?.serverTime ?? Int64(Date().timeIntervalSince1970 * 1000),
             onCloseTap: { handleCloseTap(position) },
             onCloseConfirm: { confirmClose(position) },
             onToggleForm: { toggleForm(position, form: $0, proxy: proxy) },

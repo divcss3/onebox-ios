@@ -54,6 +54,25 @@ public enum BinanceFormat {
         return sign ? "+" + body : body
     }
 
+    /// fundingRate 把小数费率写成带符号的百分比并保留四位小数；0 不带符号。
+    public static func fundingRate(_ rate: Double) -> String {
+        guard rate.isFinite else { return Format.noFigure }
+        let percent = rate * 100
+        let body = Format.grouped(abs(percent), minFraction: 4, maxFraction: 4) + "%"
+        if body == "0.0000%" { return body }
+        return percent < 0 ? "-" + body : "+" + body
+    }
+
+    /// countdown 把剩余毫秒写成 HH:MM:SS，按整秒向下取整；到点或无效值为 00:00:00。
+    public static func countdown(remainingMs: Double) -> String {
+        guard remainingMs.isFinite, remainingMs > 0 else { return "00:00:00" }
+        let total = Int(remainingMs / 1000)
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        let seconds = total % 60
+        return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
+    }
+
     public static func tone(_ value: Double) -> BinanceTone {
         if Format.grouped(abs(value), minFraction: 2, maxFraction: 2) == zero { return .neutral }
         return value > 0 ? .rise : .fall

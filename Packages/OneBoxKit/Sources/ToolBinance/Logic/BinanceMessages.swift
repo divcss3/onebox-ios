@@ -61,6 +61,10 @@ public enum BinanceMessages {
     public static let lastLabel = "最新价"
     public static let stopLossLabel = "止损价"
     public static let liquidationPrice = "强平价格"
+    public static let fundingFeeLabel = "资金费"
+    public static let fundingRateLabel = "资金费率"
+    public static let nextFundingLabel = "下次资金费"
+    public static let estimatedFundingLabel = "预估资金费"
     public static let floatingProfit = "浮盈"
     public static let floatingLoss = "浮亏"
 

@@ -111,6 +111,8 @@ final class BinanceTradeTests: XCTestCase {
         let app = launchTool("binance", .light)
         let card = app.descendants(matching: .any)["binance.position.QQQUSDT-long"]
         XCTAssertTrue(card.waitForExistence(timeout: 12))
+        XCTAssertEqual(
+            app.descendants(matching: .any)["binance.position.QQQUSDT-long.fundingFee"].label, "资金费 -$0.51")
         reveal(card, in: app)
         tapWhenSettled(card)
         XCTAssertTrue(card.buttons["一键平仓"].waitForExistence(timeout: 5))
@@ -119,6 +121,14 @@ final class BinanceTradeTests: XCTestCase {
             app.descendants(matching: .any)["binance.position.QQQUSDT-long.liquidation"].waitForExistence(timeout: 8))
         XCTAssertEqual(app.descendants(matching: .any)["binance.position.QQQUSDT-long.last"].label, "505.00")
         XCTAssertTrue(app.descendants(matching: .any)["binance.position.QQQUSDT-long.stopLoss"].exists)
+        XCTAssertEqual(
+            app.descendants(matching: .any)["binance.position.QQQUSDT-long.fundingRate"].label, "+0.0100%")
+        XCTAssertEqual(
+            app.descendants(matching: .any)["binance.position.QQQUSDT-long.fundingFeeDetail"].label, "-$0.51")
+        let countdown = app.descendants(matching: .any)["binance.position.QQQUSDT-long.fundingCountdown"]
+        XCTAssertTrue(countdown.waitForExistence(timeout: 2))
+        XCTAssertEqual(countdown.label.count, 8)
+        reveal(app.descendants(matching: .any)["binance.position.QQQUSDT-long.fundingFeeDetail"], in: app)
         attachScreenshot("binance-position-expanded-light-standard")
     }
 
@@ -131,6 +141,7 @@ final class BinanceTradeTests: XCTestCase {
         tapWhenSettled(card)
         XCTAssertTrue(
             app.descendants(matching: .any)["binance.position.QQQUSDT-long.liquidation"].waitForExistence(timeout: 8))
+        reveal(app.descendants(matching: .any)["binance.position.QQQUSDT-long.fundingFeeDetail"], in: app)
         attachScreenshot("binance-position-expanded-dark-standard")
     }
 

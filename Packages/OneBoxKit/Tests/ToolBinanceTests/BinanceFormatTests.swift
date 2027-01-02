@@ -31,4 +31,18 @@ struct BinanceFormatTests {
         #expect(BinanceFormat.liquidationPrice(100_000.01, decimals: 2) == "--")
         #expect(BinanceFormat.liquidationPrice(0, decimals: 2) == "—")
     }
+
+    @Test func fundingRate() {
+        #expect(BinanceFormat.fundingRate(0.0001) == "+0.0100%")
+        #expect(BinanceFormat.fundingRate(-0.0002) == "-0.0200%")
+        #expect(BinanceFormat.fundingRate(0) == "0.0000%")
+        #expect(BinanceFormat.fundingRate(.nan) == "—")
+    }
+
+    @Test func fundingCountdown() {
+        #expect(BinanceFormat.countdown(remainingMs: 3_723_000) == "01:02:03")
+        #expect(BinanceFormat.countdown(remainingMs: 999) == "00:00:00")
+        #expect(BinanceFormat.countdown(remainingMs: 0) == "00:00:00")
+        #expect(BinanceFormat.countdown(remainingMs: -1) == "00:00:00")
+    }
 }
