@@ -38,7 +38,8 @@ enum BinanceLivePrice {
         var next = candles
         next[next.count - 1] = BinanceCandle(
             openTime: latest.openTime, open: latest.open, high: max(latest.high, quote.last),
-            low: min(latest.low, quote.last), close: quote.last, volume: latest.volume)
+            low: min(latest.low, quote.last), close: quote.last, volume: latest.volume,
+            quoteVolume: latest.quoteVolume)
         return next
     }
 }

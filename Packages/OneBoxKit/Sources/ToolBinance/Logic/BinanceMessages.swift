@@ -187,6 +187,18 @@ public enum BinanceMessages {
 
     public static func klineShowing(from: String, to: String) -> String { "图上是 \(from) 到 \(to)" }
 
+    /// 十字线详情卡片的字段名，与 Web 的 `KlineChart.vue` 一致。
+    public static let klineCardTime = "时间"
+    public static let klineCardOpen = "开"
+    public static let klineCardHigh = "高"
+    public static let klineCardLow = "低"
+    public static let klineCardClose = "收"
+    public static let klineCardChange = "涨跌"
+    public static let klineCardChangePercent = "涨跌幅"
+    public static let klineCardAmplitude = "振幅"
+    public static let klineCardVolume = "量"
+    public static let klineCardQuoteVolume = "额"
+
     /// klineCrosshairPrice 是读屏软件读的水平十字线价格。iOS 独有：Web 的图不给读屏软件读这条线的价格。
     public static func klineCrosshairPrice(_ price: String) -> String { "水平线 \(price)" }
 

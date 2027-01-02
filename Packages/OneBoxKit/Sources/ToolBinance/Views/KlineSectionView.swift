@@ -6,6 +6,8 @@ import SwiftUI
 struct KlineSectionView: View {
     let chart: BinanceChartModel
     let cross: BinanceCrossModel
+    let priceDecimals: Int
+    let qtyDecimals: Int
 
     @ScaledMetric(relativeTo: .caption) private var plotHeight = BinanceKlineFrame.plotPoints
 
@@ -52,6 +54,9 @@ struct KlineSectionView: View {
                 interval: chart.interval,
                 selection: chart.selectedOpenTime.flatMap { frame.slot(ofOpenTime: $0) },
                 crosshairPrice: chart.crosshairPrice,
+                latestCandle: chart.candles.last,
+                priceDecimals: priceDecimals,
+                qtyDecimals: qtyDecimals,
                 offset: chart.offset,
                 onCrosshair: { slot, price in chart.placeCrosshair(slot: slot, price: price) },
                 onHoldBegan: { chart.beginCrosshairHold() },
@@ -75,7 +80,8 @@ struct KlineSectionView: View {
         if let price = chart.crosshairPrice, let selected = chart.selectedOpenTime,
             frame.slot(ofOpenTime: selected) != nil
         {
-            parts.append(BinanceMessages.klineCrosshairPrice(BinanceKlineFormat.axisPrice(price)))
+            parts.append(
+                BinanceMessages.klineCrosshairPrice(BinanceKlineFormat.axisPrice(price, decimals: priceDecimals)))
         }
         return parts.joined(separator: "；")
     }

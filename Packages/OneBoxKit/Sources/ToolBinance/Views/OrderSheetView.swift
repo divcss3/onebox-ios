@@ -68,7 +68,11 @@ struct OrderSheetView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.lg) {
                     header
-                    OneBoxCard { KlineSectionView(chart: chart, cross: cross) }
+                    OneBoxCard {
+                        KlineSectionView(
+                            chart: chart, cross: cross, priceDecimals: pair.priceDecimals,
+                            qtyDecimals: pair.qtyDecimals)
+                    }
                     if writesBlocked {
                         Text(blockReason)
                             .font(Typography.rowDetail)

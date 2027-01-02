@@ -17,6 +17,10 @@ struct CandleChartView: View {
     let selection: Int?
     /// crosshairPrice 是水平十字线的价格；十字线隐藏时是 nil。
     let crosshairPrice: Double?
+    /// latestCandle 是完整 K 线里的最后一根（不在当前这一屏时也要能标出现价与倒计时）。
+    let latestCandle: BinanceCandle?
+    let priceDecimals: Int
+    let qtyDecimals: Int
     /// offset 是图此刻往回翻了多少根；onPan 请求翻到离最新 `offset` 根的位置，收进范围是调用方的事。
     let offset: Int
     /// onCrosshair 把跟手的十字线放到这一格与这个价格。
@@ -65,7 +69,7 @@ struct CandleChartView: View {
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Token.line.opacity(0.7))
                 if let price = mark.as(Double.self) {
                     AxisValueLabel {
-                        Text(verbatim: BinanceKlineFormat.axisPrice(price))
+                        Text(verbatim: BinanceKlineFormat.axisPrice(price, decimals: priceDecimals))
                             .font(Typography.caption)
                             .monospacedDigit()
                             .foregroundStyle(.inkSoft)
@@ -80,7 +84,8 @@ struct CandleChartView: View {
         .chartOverlay { proxy in
             BinanceKlineOverlay(
                 proxy: proxy, frame: frame, interval: interval, selection: selection,
-                crosshairPrice: crosshairPrice, onCrosshair: onCrosshair, onHoldBegan: onHoldBegan,
+                crosshairPrice: crosshairPrice, latestCandle: latestCandle, priceDecimals: priceDecimals,
+                qtyDecimals: qtyDecimals, onCrosshair: onCrosshair, onHoldBegan: onHoldBegan,
                 onHoldEnded: onHoldEnded, onHoldCancelled: onHoldCancelled)
         }
         .frame(height: plotHeight)

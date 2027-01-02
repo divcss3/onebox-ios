@@ -36,14 +36,20 @@ public struct BinanceCandle: Sendable, Equatable, Decodable {
     public let low: Double
     public let close: Double
     public let volume: Double
+    /// quoteVolume 是成交额（计价币，如 USDT），币安 K 线的第 8 项。
+    public let quoteVolume: Double
 
-    public init(openTime: Int64, open: Double, high: Double, low: Double, close: Double, volume: Double) {
+    public init(
+        openTime: Int64, open: Double, high: Double, low: Double, close: Double, volume: Double,
+        quoteVolume: Double
+    ) {
         self.openTime = openTime
         self.open = open
         self.high = high
         self.low = low
         self.close = close
         self.volume = volume
+        self.quoteVolume = quoteVolume
     }
 
     enum CodingKeys: String, CodingKey {
@@ -53,6 +59,7 @@ public struct BinanceCandle: Sendable, Equatable, Decodable {
         case low = "l"
         case close = "c"
         case volume = "v"
+        case quoteVolume = "qv"
     }
 
     /// isRising 为真时这根画涨色：收盘不低于开盘（平盘也算涨，和图表库的习惯一致）。

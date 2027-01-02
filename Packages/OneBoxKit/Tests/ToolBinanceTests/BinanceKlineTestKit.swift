@@ -15,7 +15,7 @@ func candle(_ index: Int, close: Double? = nil) -> BinanceCandle {
     let close = close ?? 600 + Double(index) * 0.5
     return BinanceCandle(
         openTime: klineStart + Int64(index) * klineStep, open: close - 0.25, high: close + 1, low: close - 1,
-        close: close, volume: 10)
+        close: close, volume: 10, quoteVolume: 10 * close)
 }
 
 /// candles 是序号 `from` 到 `to`（含）的三分钟 K 线。

@@ -40,9 +40,7 @@ enum BinanceKlineFormat {
     }
 
     /// bar 是读数的第一行：「12-08 18:30 · 开 612.03 · 高 612.60 · 低 611.92 · 收 612.34」，写法与 Web 一致。
-    private static let priceDecimals = 2
-
-    static func bar(_ candle: BinanceCandle, interval: BinanceKlineInterval) -> String {
+    static func bar(_ candle: BinanceCandle, interval: BinanceKlineInterval, priceDecimals: Int = 2) -> String {
         let time = barTime(candle.openTime, interval: interval)
         let d = priceDecimals
         let open = BinanceFormat.price(candle.open, decimals: d)
@@ -52,13 +50,19 @@ enum BinanceKlineFormat {
         return "\(time) · 开 \(open) · 高 \(high) · 低 \(low) · 收 \(close)"
     }
 
-    /// axisPrice 是纵轴与水平十字线的价格：最多两位小数，去掉末尾没有信息的 0（680.00 写成 680，675.36 保留）。
-    static func axisPrice(_ value: Double) -> String {
+    /// axisPrice 是纵轴与水平十字线的价格：最多 `priceDecimals` 位小数，去掉末尾没有信息的 0（680.00 写成 680，675.36 保留）。
+    static func axisPrice(_ value: Double, decimals: Int = 2) -> String {
         guard value.isFinite else { return Format.noFigure }
-        var text = BinanceFormat.price(value, decimals: priceDecimals)
+        var text = BinanceFormat.price(value, decimals: decimals)
         guard text.contains(".") else { return text }
         while text.hasSuffix("0") { text.removeLast() }
         if text.hasSuffix(".") { text.removeLast() }
         return text
+    }
+
+    /// countdown 是当前蜡烛收盘还剩多久：从开盘时刻加一个周期长度算起，过期收到 00:00:00。
+    static func countdown(openTime: Int64, interval: BinanceKlineInterval, nowMs: Int64) -> String {
+        let end = openTime + BinanceLivePrice.span(of: interval)
+        return BinanceFormat.countdown(remainingMs: Double(max(0, end - nowMs)))
     }
 }

@@ -2,14 +2,18 @@ import Charts
 import OneBoxDesign
 import SwiftUI
 
-/// BinanceKlineOverlay 盖在 K 线上：横轴时刻按绘图区宽度抽稀、长按触发的跟手十字线，以及竖线底部的时间、水平线右侧的价格。
-/// 对应 Web 的 lightweight-charts 十字光标与币安 App 的读数方式；画布里的字读屏软件读不到，图上的读数另有无障碍值（见 `KlineSectionView`）。
+/// BinanceKlineOverlay 盖在 K 线上：横轴时刻按绘图区宽度抽稀、长按触发的跟手十字线、竖线底部的时间与右侧价格，
+/// 十字线点中一根时在另一侧显示蜡烛详情卡片，并在右侧价格轴上标出当前价与当前蜡烛的收盘倒计时。
+/// 对应 Web 的 lightweight-charts 叠加层与币安 App 的读数方式；画布里的字读屏软件读不到，图上的读数另有无障碍值（见 `KlineSectionView`）。
 struct BinanceKlineOverlay: View {
     let proxy: ChartProxy
     let frame: BinanceKlineFrame
     let interval: BinanceKlineInterval
     let selection: Int?
     let crosshairPrice: Double?
+    let latestCandle: BinanceCandle?
+    let priceDecimals: Int
+    let qtyDecimals: Int
     let onCrosshair: @MainActor (Int, Double) -> Void
     let onHoldBegan: @MainActor () -> Void
     let onHoldEnded: @MainActor () -> Void
@@ -23,10 +27,14 @@ struct BinanceKlineOverlay: View {
     @ScaledMetric(relativeTo: .caption2) private var labelCharWidth = 7.0
     /// axisBand 与 `CandleChartView` 横轴占位字的高度一致，横轴的字与选中时间的标签写在同一条带子里。
     @ScaledMetric(relativeTo: .caption2) private var axisBand = 20.0
+    /// cardWidth 是十字线详情卡片的宽度（点），跟着字号缩放；绘图区更窄时再收一点，别压到竖线。
+    @ScaledMetric(relativeTo: .caption) private var cardWidth: CGFloat = 132
     private static let axisGap = 4.0
     private static let crosshairLine = StrokeStyle(lineWidth: 1, dash: [4, 4])
     /// crosshairOpacity 是虚线的不透明度；标签底用 ink、字用 surface，浅色与深色两套都反着来。
     private static let crosshairOpacity = 0.35
+    /// markerHalfHeight 是右侧现价标签的一半高度，守住绘图区上下边时留出它。
+    private static let markerHalfHeight: CGFloat = 18.0
 
     var body: some View {
         GeometryReader { geometry in
@@ -53,10 +61,19 @@ struct BinanceKlineOverlay: View {
                         crosshairLines(x: x, in: plot, geometry: geometry)
                         if let price = crosshairPrice {
                             priceLabel(
-                                BinanceKlineFormat.axisPrice(price), y: priceY(price, in: plot),
+                                BinanceKlineFormat.axisPrice(price, decimals: priceDecimals),
+                                y: priceY(price, in: plot),
                                 geometry: geometry)
                         }
                         timeLabel(bar, x: x, in: plot)
+                    }
+                    currentPriceMarker(in: plot, geometry: geometry)
+                    if let bar = selectedBar,
+                        let card = BinanceKlineCard(
+                            candle: bar.candle, interval: interval, priceDecimals: priceDecimals,
+                            qtyDecimals: qtyDecimals)
+                    {
+                        cardOverlay(card, for: bar, in: plot)
                     }
                 }
                 .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
@@ -141,6 +158,116 @@ struct BinanceKlineOverlay: View {
             .padding(.vertical, 2)
             .background(Token.ink, in: .rect(cornerRadius: Radius.thumb))
             .fixedSize()
+    }
+
+    // MARK: 十字线详情卡片
+
+    private func cardOverlay(_ card: BinanceKlineCard, for bar: BinanceKlineFrame.Bar, in plot: CGRect) -> some View {
+        let x = slotX(bar.slot, in: plot)
+        let side = BinanceKlineCardSide.forCrosshair(x: Double(x), plotWidth: Double(plot.width))
+        let width = min(cardWidth, max(104, plot.width * 0.46))
+        let left = side == .left ? plot.minX + Spacing.xs : plot.maxX - width - Spacing.xs
+        return cardView(card)
+            .frame(width: width, alignment: .leading)
+            .offset(x: left, y: plot.minY + Spacing.xs)
+    }
+
+    private func cardView(_ card: BinanceKlineCard) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            cardRow(BinanceMessages.klineCardTime, card.time)
+            cardRow(BinanceMessages.klineCardOpen, card.open)
+            cardRow(BinanceMessages.klineCardHigh, card.high)
+            cardRow(BinanceMessages.klineCardLow, card.low)
+            cardRow(BinanceMessages.klineCardClose, card.close)
+            cardRow(BinanceMessages.klineCardChange, card.change, tone: card.tone)
+            cardRow(BinanceMessages.klineCardChangePercent, card.changePercent, tone: card.tone)
+            cardRow(BinanceMessages.klineCardAmplitude, card.amplitude)
+            cardRow(BinanceMessages.klineCardVolume, card.volume)
+            cardRow(BinanceMessages.klineCardQuoteVolume, card.quoteVolume)
+        }
+        .font(Typography.caption.monospacedDigit())
+        .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, Spacing.xs)
+        .background(Token.canvas, in: .rect(cornerRadius: Radius.thumb))
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.thumb).stroke(Token.line.opacity(0.7), lineWidth: 0.5)
+        )
+        .elevation(Shadow.card)
+        .allowsHitTesting(false)
+    }
+
+    private func cardRow(_ label: String, _ value: String, tone: BinanceTone? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            Text(label)
+                .foregroundStyle(.inkSoft)
+            Spacer(minLength: Spacing.xs)
+            Text(value)
+                .foregroundStyle(valueColor(tone))
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
+    }
+
+    private func valueColor(_ tone: BinanceTone?) -> Color {
+        guard let tone else { return Token.ink }
+        switch tone {
+        case .rise: return Token.rise
+        case .fall: return Token.fall
+        case .neutral: return Token.ink
+        }
+    }
+
+    // MARK: 当前价与倒计时
+
+    @ViewBuilder
+    private func currentPriceMarker(in plot: CGRect, geometry: GeometryProxy) -> some View {
+        if let candle = latestCandle, frame.yDomain.contains(candle.close),
+            !currentMarkerCollidesWithCrosshair(candle.close, in: plot),
+            !currentMarkerHidesForCard(in: plot)
+        {
+            let y = priceY(candle.close, in: plot)
+            let minY = plot.minY + Self.markerHalfHeight
+            let maxY = max(plot.maxY - Self.markerHalfHeight, minY)
+            let shownY = min(max(y, minY), maxY)
+            TimelineView(.periodic(from: Date(), by: 1)) { timeline in
+                let nowMs = Int64(timeline.date.timeIntervalSince1970 * 1000)
+                let countdown = BinanceKlineFormat.countdown(
+                    openTime: candle.openTime, interval: interval, nowMs: nowMs)
+                currentPriceTag(price: candle.close, countdown: countdown)
+                    .frame(width: 0, height: 0, alignment: .trailing)
+                    .position(x: geometry.size.width - 1, y: shownY)
+            }
+        }
+    }
+
+    private func currentMarkerCollidesWithCrosshair(_ price: Double, in plot: CGRect) -> Bool {
+        guard let crosshairPrice else { return false }
+        return abs(priceY(price, in: plot) - priceY(crosshairPrice, in: plot)) < 32
+    }
+
+    /// 卡片贴在右边（竖线在左半边）时会占住现价标签的右半边，先把现价标签让开，避免字被压在卡片下面。
+    private func currentMarkerHidesForCard(in plot: CGRect) -> Bool {
+        guard let bar = selectedBar else { return false }
+        let x = slotX(bar.slot, in: plot)
+        return BinanceKlineCardSide.forCrosshair(x: Double(x), plotWidth: Double(plot.width)) == .right
+    }
+
+    private func currentPriceTag(price: Double, countdown: String) -> some View {
+        VStack(spacing: 0) {
+            Text(verbatim: BinanceKlineFormat.axisPrice(price, decimals: priceDecimals))
+                .font(Typography.rowDetail.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.ink)
+            Text(verbatim: countdown)
+                .font(Typography.caption.monospacedDigit())
+                .foregroundStyle(.inkSoft)
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .background(Token.surface, in: .rect(cornerRadius: Radius.thumb))
+        .overlay(RoundedRectangle(cornerRadius: Radius.thumb).stroke(Token.line, lineWidth: 0.75))
+        .fixedSize()
+        .allowsHitTesting(false)
     }
 
     // MARK: 坐标与手势

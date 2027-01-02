@@ -84,7 +84,8 @@ struct BinanceSparkTests {
 
     private func sessionCandle(_ time: Int64, open: Double, close: Double) -> BinanceCandle {
         BinanceCandle(
-            openTime: time, open: open, high: max(open, close), low: min(open, close), close: close, volume: 1)
+            openTime: time, open: open, high: max(open, close), low: min(open, close), close: close, volume: 1,
+            quoteVolume: 1)
     }
 
     private var regularSession: BinanceMarketSession {

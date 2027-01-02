@@ -31,6 +31,7 @@ struct BinanceKlineDecodingTests {
         #expect(last.low == 96433.811281)
         #expect(last.close == 96500)
         #expect(last.volume == 216.6)
+        #expect(last.quoteVolume == 20_901_900)
         #expect(last.isRising)
     }
 
@@ -71,17 +72,17 @@ struct BinanceKlineDecodingTests {
 
     @Test("开盘时间是超过 32 位的整数：照原样读出来，不丢位")
     func readsAMillisecondTimestampExactly() throws {
-        let json = #"{"interval":"3m","candles":[{"t":1796726340001,"o":1,"h":2,"l":0.5,"c":1.5,"v":3}]}"#
+        let json = #"{"interval":"3m","candles":[{"t":1796726340001,"o":1,"h":2,"l":0.5,"c":1.5,"v":3,"qv":4}]}"#
         let reply = try JSONDecoder().decode(BinanceKlines.self, from: Data(json.utf8))
         #expect(reply.candles.first?.openTime == 1_796_726_340_001)
     }
 
-    @Test("多出来的字段不碍事；缺了开高低收成交量里任何一个都是解码失败，不是 0")
+    @Test("多出来的字段不碍事；缺了开高低收成交量成交额里任何一个都是解码失败，不是 0")
     func extraKeysAreIgnoredAndMissingOnesFail() {
-        let extra = #"{"t":1,"o":1,"h":2,"l":0.5,"c":1.5,"v":3,"n":9}"#
+        let extra = #"{"t":1,"o":1,"h":2,"l":0.5,"c":1.5,"v":3,"qv":4,"n":9}"#
         #expect((try? JSONDecoder().decode(BinanceCandle.self, from: Data(extra.utf8))) != nil)
-        for missing in ["t", "o", "h", "l", "c", "v"] {
-            var object: [String: Any] = ["t": 1, "o": 1, "h": 2, "l": 0.5, "c": 1.5, "v": 3]
+        for missing in ["t", "o", "h", "l", "c", "v", "qv"] {
+            var object: [String: Any] = ["t": 1, "o": 1, "h": 2, "l": 0.5, "c": 1.5, "v": 3, "qv": 4]
             object[missing] = nil
             let data = (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
             #expect((try? JSONDecoder().decode(BinanceCandle.self, from: data)) == nil, "缺了 \(missing) 应当解码失败")
@@ -90,8 +91,10 @@ struct BinanceKlineDecodingTests {
 
     @Test("平盘（收盘等于开盘）算涨：和图表库的习惯一致")
     func aDojiIsRising() {
-        #expect(BinanceCandle(openTime: 0, open: 5, high: 6, low: 4, close: 5, volume: 1).isRising)
-        #expect(!BinanceCandle(openTime: 0, open: 5, high: 6, low: 4, close: 4.99, volume: 1).isRising)
+        #expect(
+            BinanceCandle(openTime: 0, open: 5, high: 6, low: 4, close: 5, volume: 1, quoteVolume: 1).isRising)
+        #expect(
+            !BinanceCandle(openTime: 0, open: 5, high: 6, low: 4, close: 4.99, volume: 1, quoteVolume: 1).isRising)
     }
 
     @Test("订阅夹具：没有订阅是空串，订阅了就是周期名")

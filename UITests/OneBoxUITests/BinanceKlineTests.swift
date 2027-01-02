@@ -65,6 +65,7 @@ final class BinanceKlineTests: XCTestCase {
         XCTAssertTrue(pressed.contains("水平线"), "长按后要出现水平线与价格：\(pressed)")
         let pressedPrice = crosshairPrice(pressed)
         XCTAssertFalse(pressedPrice.isEmpty, "长按后要读出水平线价格：\(pressed)")
+        attachScreenshot("binance-kline-crosshair-left-card-light-standard")
 
         // 手指离开 1 秒后隐藏，读屏读数回到最新一根。
         waitUntil(chart, "NOT (value CONTAINS '水平线')", "手指离开 1 秒后十字线要隐藏", timeout: 5)

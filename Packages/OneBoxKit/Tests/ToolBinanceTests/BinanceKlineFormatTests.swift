@@ -47,7 +47,8 @@ struct BinanceKlineFormatTests {
     @Test("读数的第一行：时间与开高低收，价格两位小数")
     func bar() {
         let sample = BinanceCandle(
-            openTime: evening, open: 612.03, high: 612.6, low: 611.92, close: 612.34, volume: 216.6)
+            openTime: evening, open: 612.03, high: 612.6, low: 611.92, close: 612.34, volume: 216.6,
+            quoteVolume: 132_000)
         #expect(
             BinanceKlineFormat.bar(sample, interval: .minutes15)
                 == "12-08 18:30 · 开 612.03 · 高 612.60 · 低 611.92 · 收 612.34")

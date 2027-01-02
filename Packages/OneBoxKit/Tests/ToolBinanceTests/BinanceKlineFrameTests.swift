@@ -17,7 +17,7 @@ struct BinanceKlineFrameTests {
     private func flat(_ price: Double, at index: Int = 0) -> BinanceCandle {
         BinanceCandle(
             openTime: klineStart + Int64(index) * klineStep, open: price, high: price, low: price, close: price,
-            volume: 1)
+            volume: 1, quoteVolume: 1)
     }
 
     // MARK: 格子
@@ -147,7 +147,10 @@ struct BinanceKlineFrameTests {
 
     @Test("价格只动了不到 1 块：照样按差价的 8% 留空，不当成一动不动")
     func smallSpan() {
-        let list = [BinanceCandle(openTime: klineStart, open: 100, high: 100.5, low: 100, close: 100.5, volume: 1)]
+        let list = [
+            BinanceCandle(
+                openTime: klineStart, open: 100, high: 100.5, low: 100, close: 100.5, volume: 1, quoteVolume: 1)
+        ]
         let shown = frame(list)
         #expect(abs(shown.yDomain.lowerBound - 99.96) < 1e-9)
         #expect(abs(shown.yDomain.upperBound - 100.54) < 1e-9)
@@ -172,9 +175,10 @@ struct BinanceKlineFrameTests {
 
     @Test("涨跌分明的 K 线：实体就是开盘与收盘之间，不管涨跌")
     func bodyBetweenOpenAndClose() {
-        let rising = BinanceCandle(openTime: klineStart, open: 100, high: 110, low: 95, close: 105, volume: 1)
+        let rising = BinanceCandle(
+            openTime: klineStart, open: 100, high: 110, low: 95, close: 105, volume: 1, quoteVolume: 1)
         let falling = BinanceCandle(
-            openTime: klineStart + klineStep, open: 105, high: 108, low: 98, close: 100, volume: 1)
+            openTime: klineStart + klineStep, open: 105, high: 108, low: 98, close: 100, volume: 1, quoteVolume: 1)
         let shown = frame([rising, falling])
         #expect(shown.bars[0].bodyLow == 100)
         #expect(shown.bars[0].bodyHigh == 105)
@@ -184,7 +188,8 @@ struct BinanceKlineFrameTests {
 
     @Test("开盘等于收盘的平盘：实体至少有 1 点高，画出来不会什么都看不见，且仍以收盘价为中心")
     func dojiHasAMinimumBody() {
-        let doji = BinanceCandle(openTime: klineStart, open: 100, high: 110, low: 90, close: 100, volume: 1)
+        let doji = BinanceCandle(
+            openTime: klineStart, open: 100, high: 110, low: 90, close: 100, volume: 1, quoteVolume: 1)
         let shown = frame([doji])
         let span = shown.yDomain.upperBound - shown.yDomain.lowerBound
         let body = shown.bars[0]
@@ -194,7 +199,8 @@ struct BinanceKlineFrameTests {
 
     @Test("实体几乎是平的（开盘与收盘只差几分）也加厚到 1 点高，以两者的中点为中心")
     func nearDojiIsThickenedAroundItsMiddle() {
-        let near = BinanceCandle(openTime: klineStart, open: 100, high: 110, low: 90, close: 100.04, volume: 1)
+        let near = BinanceCandle(
+            openTime: klineStart, open: 100, high: 110, low: 90, close: 100.04, volume: 1, quoteVolume: 1)
         let shown = frame([near])
         let span = shown.yDomain.upperBound - shown.yDomain.lowerBound
         let body = shown.bars[0]

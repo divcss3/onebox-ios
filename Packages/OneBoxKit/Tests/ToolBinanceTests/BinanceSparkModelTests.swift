@@ -144,7 +144,7 @@ struct BinanceSparkModelTests {
             let close = start + Double(index)
             return BinanceCandle(
                 openTime: session.startTime + Int64(index) * 300_000,
-                open: close - 0.5, high: close + 1, low: close - 1, close: close, volume: 1)
+                open: close - 0.5, high: close + 1, low: close - 1, close: close, volume: 1, quoteVolume: 1)
         }
     }
 
